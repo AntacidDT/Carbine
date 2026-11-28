@@ -29,6 +29,8 @@ pub(crate) struct EntityData {
     /// Whether the body stays in the world, inert and still falling, once its
     /// health is gone. Off means the node is destroyed with its children.
     pub(crate) stay_after_death: bool,
+    /// The spawn point this actor came from, if any.
+    pub(crate) spawn_location: Option<NodeId>,
 }
 
 impl EntityData {
@@ -78,6 +80,9 @@ impl Scene {
             None => "Entity".to_owned(),
         });
 
+        let default_spawn = self.spawn_point();
+        let used_default = position.is_none() && default_spawn.is_some();
+        let position = position.or_else(|| default_spawn.map(|_| self.spawn_position()));
         let id = self.reserve();
         let handle = self.next_mesh_handle();
         let mut entity = self.world.spawn((
@@ -95,6 +100,7 @@ impl Scene {
                 hurt: 0.0,
                 hit_pause: DEFAULT_HIT_PAUSE,
                 stay_after_death: true,
+                spawn_location: if used_default { default_spawn } else { None },
             },
             Motion::default(),
             Parent(parent_id),
@@ -124,6 +130,49 @@ impl Scene {
         self.world
             .entity_mut(self.entity(id)?)
             .remove::<EntityData>();
+        Ok(())
+    }
+
+    /// The spawn point this actor came from, if it was written with one.
+    pub fn spawn_location(&self, id: NodeId) -> Result<Option<NodeId>, SceneError> {
+        let entity = self.entity(id)?;
+        Ok(self
+            .world
+            .get::<EntityData>(entity)
+            .map(|data| data.spawn_location)
+            .unwrap_or(None))
+    }
+
+    /// Points an actor at a spawn point and puts it there now. `None` clears the
+    /// link, leaving the actor where it stands.
+    pub fn set_spawn_location(
+        &mut self,
+        id: NodeId,
+        location: Option<NodeId>,
+    ) -> Result<(), SceneError> {
+        let at = match location {
+            Some(spawn) => {
+                let entity = self.entity(spawn)?;
+                if self.world.get::<crate::world::SpawnPoint>(entity).is_none() {
+                    return Err(SceneError::MissingComponent);
+                }
+                Some(
+                    self.global_matrix(spawn)?
+                        .transform_point3(glam::Vec3::ZERO),
+                )
+            }
+            None => None,
+        };
+        let entity = self.entity(id)?;
+        {
+            let Some(mut data) = self.world.get_mut::<EntityData>(entity) else {
+                return Err(SceneError::NotAnEntity);
+            };
+            data.spawn_location = location;
+        }
+        if let Some(at) = at {
+            self.set_vec_field(id, crate::node::VecField::Position, at)?;
+        }
         Ok(())
     }
 

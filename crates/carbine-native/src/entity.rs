@@ -3,6 +3,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyAny;
 
 use crate::math::{PyQuat, PyVec3};
+use crate::node_id_of;
 use crate::object::{
     Object, add_child_on, anchored_of, children_of, collider_type_of, collision_of, find_under,
     gravity_of, gravity_pull_of, handle_id, kind_of, mass_of, model_of, name_of, parent_of,
@@ -62,6 +63,20 @@ impl Entity {
         } else {
             None
         })
+    }
+
+    /// The spawn point this actor came from, or `None`. Writing one puts the actor
+    /// there at once; an entity with no place of its own uses the world's spawnpoint.
+    #[getter(spawnlocation)]
+    fn spawn_location(&self) -> PyResult<Option<Object>> {
+        let location = with_scene(|scene| scene.spawn_location(self.id))?;
+        Ok(location.map(Object::from_id))
+    }
+
+    #[setter(spawnlocation)]
+    fn set_spawn_location(&self, value: Option<Bound<'_, PyAny>>) -> PyResult<()> {
+        let location = value.as_ref().map(node_id_of).transpose()?;
+        with_scene(|scene| scene.set_spawn_location(self.id, location))
     }
 
     /// The node this actor hangs under. An actor is a node in the same tree as any

@@ -160,6 +160,7 @@ impl Scene {
             hurt: 0.0,
             hit_pause: data.hit_pause,
             stay_after_death: data.stay_after_death,
+            spawn_location: data.spawn_location,
         });
         let lamp = self.world.get::<crate::light::Lamp>(source).copied();
         // A copy of a model node wears the same file, and its children come along as the

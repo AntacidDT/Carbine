@@ -1,4 +1,4 @@
-use carbine_core::{NodeId, VecField};
+use carbine_core::{Ease, NodeId, VecField};
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -951,6 +951,64 @@ impl Object {
 
     fn destroy(&self) -> PyResult<()> {
         with_scene(|scene| scene.destroy(self.id))
+    }
+
+    /// Starts a value flowing to another over `duration` seconds. Name exactly one
+    /// of `position`, `scale` or `size`; `easing` is `smooth` (the default) or
+    /// `linear`. Works on world objects and overlay elements alike.
+    #[pyo3(signature = (*, position=None, scale=None, size=None, duration=1.0, easing="smooth"))]
+    fn animate(
+        &self,
+        position: Option<Bound<'_, PyAny>>,
+        scale: Option<Bound<'_, PyAny>>,
+        size: Option<Bound<'_, PyAny>>,
+        duration: f64,
+        easing: &str,
+    ) -> PyResult<()> {
+        let (field, value) = if let Some(value) = position {
+            (VecField::Position, crate::math::extract_vec3(&value)?)
+        } else if let Some(value) = scale {
+            (VecField::Scale, crate::math::extract_vec3(&value)?)
+        } else if let Some(value) = size {
+            (VecField::Size, crate::math::extract_vec3(&value)?)
+        } else {
+            return Err(PyValueError::new_err(
+                "name one of position, scale or size to animate",
+            ));
+        };
+        let ease = Ease::from_name(easing)
+            .ok_or_else(|| PyValueError::new_err("easing is smooth or linear"))?;
+        with_scene(|scene| {
+            scene.animate(
+                self.id,
+                field,
+                value,
+                if duration.is_finite() {
+                    duration.max(0.0) as f32
+                } else {
+                    0.0
+                },
+                ease,
+            )
+        })
+    }
+
+    /// Cancels a running animation, leaving the node where it currently stands.
+    #[pyo3(name = "stopAnimation")]
+    fn stop_animation(&self) -> PyResult<()> {
+        with_scene(|scene| scene.stop_animation(self.id))
+    }
+
+    /// On a skyceiling: whether writing a very low height prints a warning.
+    /// Other objects report the default `True` and cannot write it.
+    #[getter(warnIfLow)]
+    fn warn_if_low(&self) -> PyResult<bool> {
+        with_scene(|scene| scene.skyceiling_warn_if_low(self.id))
+    }
+
+    #[setter(warnIfLow)]
+    fn set_warn_if_low(&self, warn: bool) -> PyResult<()> {
+        with_scene(|scene| scene.set_skyceiling_warn_if_low(self.id, warn))
     }
 
     fn __repr__(&self) -> String {

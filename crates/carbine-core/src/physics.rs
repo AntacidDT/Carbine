@@ -63,6 +63,7 @@ impl Scene {
     pub fn step(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, MAX_STEP);
         self.contacts.clear();
+        self.step_animations(dt);
         self.step_player(dt);
         self.count_down_hits(dt);
         self.run_disasters(dt);

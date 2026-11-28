@@ -1,3 +1,4 @@
+mod animation;
 mod atmosphere;
 mod building;
 mod camera;
@@ -26,7 +27,9 @@ mod texture;
 mod ui;
 mod vehicle;
 mod video;
+mod world;
 
+pub use animation::Ease;
 pub use atmosphere::{
     Atmosphere, DeviceKind, Gpu, Light, LightQuality, LightType, Precipitation, auto_quality,
 };
@@ -67,6 +70,7 @@ pub use texture::{
 pub use ui::{UiItem, UiText};
 pub use vehicle::{DRIVER_SEAT_KIND, HandlingType, KIND as VEHICLE_KIND, SEAT_KIND};
 pub use video::{KIND as VIDEO_KIND, VideoNode};
+pub use world::{GROUNDPLANE_KIND, SKY_KIND, SKYCEILING_KIND, SPAWNPOINT_KIND, WORLD_KIND};
 
 /// A packed skin written to the temporary directory, for tests that only care that a
 /// scene remembers a path. A skin has to be a real file now that the scene checks one.

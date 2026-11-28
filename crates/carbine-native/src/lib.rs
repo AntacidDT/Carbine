@@ -1,7 +1,9 @@
+mod actions;
 mod atmosphere;
 mod audio;
 mod camera;
 mod chess_bind;
+mod clock;
 mod disaster;
 mod entity;
 mod film;
@@ -30,9 +32,11 @@ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyBytes};
 
+use crate::actions::PyActions;
 use crate::atmosphere::PyAtmosphere;
 use crate::camera::PyCamera;
 use crate::chess_bind::PyChess;
+use crate::clock::PyClock;
 use crate::disaster::{Disaster, PyPhysics};
 use crate::entity::Entity;
 use crate::input::PyMouse;
@@ -89,12 +93,45 @@ fn remembered() -> Limits {
     LIMITS.with(|cell| *cell.borrow())
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum ClockMode {
+    Variable,
+    Fixed,
+    Manual,
+}
+
+impl ClockMode {
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Variable => "variable",
+            Self::Fixed => "fixed",
+            Self::Manual => "manual",
+        }
+    }
+
+    pub(crate) fn from_name(name: &str) -> Option<Self> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "variable" | "wall" | "wallclock" => Some(Self::Variable),
+            "fixed" | "sim" => Some(Self::Fixed),
+            "manual" | "none" => Some(Self::Manual),
+            _ => None,
+        }
+    }
+}
+
 struct Clock {
     previous: Option<Instant>,
     delta: f32,
     elapsed: Duration,
     frames: u64,
     fps: f64,
+    mode: ClockMode,
+    fixed_step: f32,
+    max_catch_up: u32,
+    accumulator: f32,
+    simulated: f64,
+    ticks: u64,
+    alpha: f32,
 }
 
 impl Clock {
@@ -105,7 +142,64 @@ impl Clock {
             elapsed: Duration::ZERO,
             frames: 0,
             fps: 0.0,
+            mode: ClockMode::Variable,
+            fixed_step: 1.0 / 60.0,
+            max_catch_up: 5,
+            accumulator: 0.0,
+            simulated: 0.0,
+            ticks: 0,
+            alpha: 0.0,
         }
+    }
+
+    /// The steps this frame should hand to the simulation. Variable mode keeps
+    /// the old behaviour; fixed mode spends whole ticks from an accumulator;
+    /// manual mode never steps on its own.
+    fn plan(&mut self, dt: f32) -> Vec<f32> {
+        match self.mode {
+            ClockMode::Variable => {
+                if dt > 0.0 {
+                    self.simulated += dt as f64;
+                    self.ticks += 1;
+                    vec![dt]
+                } else {
+                    Vec::new()
+                }
+            }
+            ClockMode::Fixed => {
+                let cap = self.fixed_step * self.max_catch_up.max(1) as f32;
+                self.accumulator += dt.max(0.0).min(cap);
+                let mut steps = Vec::new();
+                while self.accumulator >= self.fixed_step {
+                    self.accumulator -= self.fixed_step;
+                    self.simulated += self.fixed_step as f64;
+                    self.ticks += 1;
+                    steps.push(self.fixed_step);
+                }
+                self.alpha = self.accumulator / self.fixed_step;
+                steps
+            }
+            ClockMode::Manual => Vec::new(),
+        }
+    }
+
+    /// A script's own `step(seconds)` still counts as simulated time.
+    fn record_manual(&mut self, seconds: f32) {
+        self.simulated += seconds as f64;
+        self.ticks += 1;
+    }
+
+    /// Clears frame state without losing the mode a script chose before `init()`.
+    fn reset_runtime(&mut self) {
+        self.previous = None;
+        self.delta = 0.0;
+        self.elapsed = Duration::ZERO;
+        self.frames = 0;
+        self.fps = 0.0;
+        self.accumulator = 0.0;
+        self.simulated = 0.0;
+        self.ticks = 0;
+        self.alpha = 0.0;
     }
 
     fn tick(&mut self, now: Instant) -> f32 {
@@ -131,7 +225,64 @@ fn tick() -> f32 {
 }
 
 fn reset_clock() {
-    CLOCK.with(|cell| *cell.borrow_mut() = Clock::new());
+    CLOCK.with(|cell| cell.borrow_mut().reset_runtime());
+}
+
+pub(crate) fn clock_plan(dt: f32) -> Vec<f32> {
+    CLOCK.with(|cell| cell.borrow_mut().plan(dt))
+}
+
+pub(crate) fn clock_record_manual(seconds: f32) {
+    CLOCK.with(|cell| cell.borrow_mut().record_manual(seconds));
+}
+
+pub(crate) fn clock_mode() -> ClockMode {
+    CLOCK.with(|cell| cell.borrow().mode)
+}
+
+pub(crate) fn set_clock_mode(mode: ClockMode) {
+    CLOCK.with(|cell| {
+        let mut clock = cell.borrow_mut();
+        clock.mode = mode;
+        clock.accumulator = 0.0;
+        clock.alpha = 0.0;
+    });
+}
+
+pub(crate) fn clock_fixed_step() -> f32 {
+    CLOCK.with(|cell| cell.borrow().fixed_step)
+}
+
+pub(crate) fn set_clock_fixed_step(seconds: f32) {
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return;
+    }
+    CLOCK.with(|cell| {
+        let mut clock = cell.borrow_mut();
+        clock.fixed_step = seconds;
+        clock.accumulator = 0.0;
+        clock.alpha = 0.0;
+    });
+}
+
+pub(crate) fn clock_max_catch_up() -> u32 {
+    CLOCK.with(|cell| cell.borrow().max_catch_up)
+}
+
+pub(crate) fn set_clock_max_catch_up(count: u32) {
+    CLOCK.with(|cell| cell.borrow_mut().max_catch_up = count.max(1));
+}
+
+pub(crate) fn clock_elapsed() -> f64 {
+    CLOCK.with(|cell| cell.borrow().simulated)
+}
+
+pub(crate) fn clock_tick_count() -> u64 {
+    CLOCK.with(|cell| cell.borrow().ticks)
+}
+
+pub(crate) fn clock_alpha() -> f32 {
+    CLOCK.with(|cell| cell.borrow().alpha)
 }
 
 pub(crate) fn scene_handle() -> &'static Mutex<Scene> {
@@ -297,12 +448,15 @@ fn render() -> PyResult<()> {
         let mut slot = cell.borrow_mut();
         let renderer = slot.as_mut().ok_or_else(needs_renderer)?;
         let dt = tick();
+        let steps = clock_plan(dt);
         let frame = renderer.poll();
         let mut scene = locked()?;
         scene.update_input(&frame);
-        scene.step(dt);
-        audio::sync(&mut scene, dt, true);
-        film::sync(&mut scene, Some(renderer), dt);
+        for step in steps {
+            scene.step(step);
+            audio::sync(&mut scene, step, true);
+            film::sync(&mut scene, Some(renderer), step);
+        }
         let wants = scene.wants_pointer_grab();
         renderer.set_pointer_grab(wants);
         renderer.render(&scene).map_err(render_error)
@@ -356,6 +510,7 @@ fn step(seconds: f64) -> PyResult<()> {
         scene.step(seconds);
         audio::sync(scene, seconds, false);
         film::sync(scene, None, seconds);
+        clock_record_manual(seconds);
         Ok(())
     })
 }
@@ -596,6 +751,11 @@ fn kinds() -> Vec<&'static str> {
     kinds.push(carbine_core::TERRAIN_KIND);
     kinds.push(carbine_core::SOUND_KIND);
     kinds.push(carbine_core::VIDEO_KIND);
+    kinds.push(carbine_core::WORLD_KIND);
+    kinds.push(carbine_core::GROUNDPLANE_KIND);
+    kinds.push(carbine_core::SKYCEILING_KIND);
+    kinds.push(carbine_core::SKY_KIND);
+    kinds.push(carbine_core::SPAWNPOINT_KIND);
     kinds
 }
 
@@ -641,7 +801,9 @@ fn handling_types() -> Vec<&'static str> {
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyActions>()?;
     module.add_class::<PyChess>()?;
+    module.add_class::<PyClock>()?;
     module.add_class::<Object>()?;
     module.add_class::<Entity>()?;
     module.add_class::<Particle>()?;
@@ -674,6 +836,8 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(fps_limit, module)?)?;
     module.add_function(wrap_pyfunction!(alien, module)?)?;
     module.add_function(wrap_pyfunction!(chess, module)?)?;
+    module.add_function(wrap_pyfunction!(clock::clock, module)?)?;
+    module.add_function(wrap_pyfunction!(actions::actions, module)?)?;
     module.add_function(wrap_pyfunction!(dt, module)?)?;
     module.add_function(wrap_pyfunction!(fps, module)?)?;
     module.add_function(wrap_pyfunction!(step, module)?)?;

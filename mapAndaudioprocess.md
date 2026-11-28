@@ -120,6 +120,14 @@ Update after every chunk. No commits unless asked.
 - [x] Mini chess: `carbine.chess()` rules in core (legal moves, castling, en passant,
   promotion, checkmate/stalemate), Python `Chess` handle. The click-to-play demo and
   its CC BY-SA artwork were removed — share-alike would reach the engine.
+- [x] Foundations: `carbine.clock` (variable/fixed/manual, accumulator, tick
+  count, `tickRate`, `maxStepsPerFrame`, `betweenTicks`), `carbine.actions` (bindings, axes, contexts, buffered presses). Raw
+  key/step calls remain untouched. An event bus was tried and removed: direct
+  calls are simpler for this architecture.
+- [x] World defaults: `carbine.new("World")` brings groundplane, skyceiling (z=3000,
+  x/y locked, low warning + `warnIfLow`), sky, spawnpoint and the sun. Entities
+  spawn at the spawnpoint and carry `spawnlocation`. Weather falls from the ceiling.
+- [x] Animation: `obj.animate(...)` tweens position/scale/size in the core step.
 - [x] PERMANENT easter egg: `carbine.alien()` rolls one of seven alien sayings — with thanks to Witty Alien. Do not remove.
 
 ## Current state
@@ -129,4 +137,4 @@ grounding, `procedural.map()`, 17 pytest cases. Audio: `.wav`/`.mp3`, Sound node
 mixer, cpal; 18 pytest cases. Video: `.mp4`, Video node, ffmpeg frames, AAC sound;
 18 pytest cases, plus UI image/video cases. Verification: `cargo fmt --all`, clippy 0 warnings,
 `cargo test -p carbine-core` 376 passed, `cargo test -p carbine-audio` 17 passed,
-whole `.venv/bin/pytest` 458 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).
+whole `.venv/bin/pytest` 467 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).

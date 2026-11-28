@@ -5,8 +5,10 @@ from types import ModuleType
 from . import _native
 from ._native import (
     Atmosphere,
+    Actions,
     Camera,
     Chess,
+    Clock,
     DestroyedError,
     Disaster,
     Entity,
@@ -28,6 +30,7 @@ from ._native import (
     Ui,
     Vec3,
     __version__,
+    actions,
     alien,
     camera,
     chess,
@@ -62,6 +65,8 @@ from ._native import (
     viewport,
 )
 
+clock = _native.clock()
+actions = _native.actions()
 scene = _native.get_scene()
 ui = _native.get_ui()
 physics = _native.physics()
@@ -132,8 +137,10 @@ sys.modules[__name__].__class__ = _Carbine
 
 __all__ = [
     "Atmosphere",
+    "Actions",
     "Camera",
     "Chess",
+    "Clock",
     "DestroyedError",
     "Disaster",
     "Entity",
@@ -155,8 +162,10 @@ __all__ = [
     "Ui",
     "Vec3",
     "__version__",
+    "actions",
     "alien",
     "atmosphere",
+    "clock",
     "chess",
     "camera",
     "close",

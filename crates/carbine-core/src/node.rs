@@ -460,6 +460,14 @@ impl Scene {
         if kind == crate::video::KIND {
             return self.create_video(name, parent);
         }
+        match kind.as_str() {
+            crate::world::WORLD_KIND => return self.create_world(name, parent),
+            crate::world::GROUNDPLANE_KIND => return self.create_groundplane(name, parent),
+            crate::world::SKYCEILING_KIND => return self.create_skyceiling(name, parent),
+            crate::world::SKY_KIND => return self.create_sky(name, parent),
+            crate::world::SPAWNPOINT_KIND => return self.create_spawnpoint(name, parent),
+            _ => {}
+        }
         if kind == crate::vehicle::KIND {
             return self.create_vehicle(name, parent);
         }
@@ -754,6 +762,11 @@ impl Scene {
         }
 
         let extent = self.natural_extent(id)?;
+        let value = if field == VecField::Position {
+            self.constrain_sky_position(id, value)
+        } else {
+            value
+        };
         let mut transform = self.component_mut::<Transform>(id)?;
         match field {
             VecField::Position => transform.position = value,
@@ -771,7 +784,7 @@ impl Scene {
         id: NodeId,
         field: VecField,
         axis: Axis,
-        value: f32,
+        mut value: f32,
     ) -> Result<(), SceneError> {
         if matches!(field, VecField::Color) {
             let mut color = self.component::<ObjectColor>(id)?.0;
@@ -781,6 +794,15 @@ impl Scene {
 
         let extent = self.natural_extent(id)?;
         let mut transform = *self.component::<Transform>(id)?;
+        if field == VecField::Position && axis != Axis::Z && self.is_skyceiling(id).unwrap_or(false)
+        {
+            return Ok(());
+        }
+        if field == VecField::Position && axis == Axis::Z {
+            let mut full = transform.position;
+            set_axis(&mut full, Axis::Z, value);
+            value = self.constrain_sky_position(id, full).z;
+        }
         match field {
             VecField::Position => set_axis(&mut transform.position, axis, value),
             VecField::Scale => set_axis(&mut transform.scale, axis, value),

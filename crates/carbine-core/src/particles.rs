@@ -777,10 +777,17 @@ impl Scene {
     fn spawn_origin(&self, id: NodeId) -> Result<Vec3, SceneError> {
         let particles = self.particles(id)?;
         if particles.on_sky {
-            // The crowd is laid *over* the eyes, not through them: a box centred on
-            // the viewer buries the whole lower half of the sky, and every drop in it
-            // splashes on the ground the frame the system is meant to be falling in.
-            return Ok(self.eyes() + Vec3::new(0.0, 0.0, particles.area.z * 0.5));
+            let eyes = self.eyes();
+            if self.has_sky_ceiling() {
+                // A world with a ceiling lays its weather over that height, following
+                // the viewer in x and y. A bare scene keeps the old veil over the eyes.
+                return Ok(Vec3::new(
+                    eyes.x,
+                    eyes.y,
+                    self.sky_ceiling_height() - particles.area.z * 0.5,
+                ));
+            }
+            return Ok(eyes + Vec3::new(0.0, 0.0, particles.area.z * 0.5));
         }
         Ok(self.global_matrix(id)?.transform_point3(Vec3::ZERO))
     }

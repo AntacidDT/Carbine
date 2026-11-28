@@ -29,6 +29,11 @@ def test_kinds_are_advertised():
         "terrain",
         "sound",
         "video",
+        "world",
+        "groundplane",
+        "skyceiling",
+        "sky",
+        "spawnpoint",
     ]
 
 

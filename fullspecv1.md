@@ -81,13 +81,58 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `procedural` | The `Procedural` generators. |
 | `packager` | The `Packager` importer: `image()` and `model()`. |
 | `chess()` | A fresh `Chess` board; the rules live in `carbine-core`. |
+| `clock` | Frame timing: variable/fixed/manual, accumulator, tick count. |
+| `actions` | Optional named inputs over raw keys and mouse buttons. |
 | `camera()` | The `Camera` handle. |
 | `player()` | The `Player` controller handle. |
 | `mouse()` | The `Mouse` read-only state. |
-| `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, light, model, vehicle, seat, driverSeat, terrain, sound, video`. |
+| `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, light, model, vehicle, seat, driverSeat, terrain, sound, video, world, groundplane, skyceiling, sky, spawnpoint`. |
 | `collisionTypes()` | `["box", "sphere", "mesh"]`. |
 | `lightTypes()` | `["straight", "blocky"]` (shade-edge looks). |
 | `handlingTypes()` | `["arcade", "drift"]`. |
+
+### `world` and the things it brings
+`new("World")` is a node holding the five objects a playable world starts with: a
+green `groundplane` (a 1000 m plane, authored content you can delete), an invisible
+`skyceiling` at **z = 3000**, a `sky` marker, a `spawnpoint`, and the scene's sun
+adopted as a child. All are ordinary objects with the normal node surface.
+
+`skyceiling` is the height weather is laid over: in a world that has one, rain, snow
+and ash spawn above it and follow the viewer in x and y. A bare scene with no ceiling
+keeps its old veil around the eyes. Its own x and y cannot be written — the ceiling is
+always overhead. A height below **z = 15** prints:
+
+```
+[WARNING]: Skyceiling is very low. To turn off warning, add skyceiling.warnIfLow = False.
+```
+
+`warnIfLow` is on by default; `skyceiling.warnIfLow = False` silences it.
+
+`spawnpoint` is where an entity with no position of its own appears. An `Entity`'s
+`spawnlocation` reads the point it came from; writing one puts the actor there at once.
+
+### Clock and actions
+Two optional layers sit beside the raw API; nothing is replaced.
+
+`carbine.clock` has `mode` (`variable` default, `fixed`, `manual`), `tickRate`
+(ticks per simulated second, like Minecraft's 20 TPS — default 60) and
+`maxStepsPerFrame` (how many missed ticks one frame may run after a stall — default
+5). Read-only: `elapsed`, `tickCount`, `betweenTicks`, `dt`, `fps`. Fixed mode spends
+whole ticks from an accumulator; manual mode leaves stepping to `carbine.step()`.
+`clock.manual()` and `clock.reset()` are helpers. The older `fixedStep`,
+`maxCatchUp` and `alpha` names remain as aliases.
+
+`carbine.actions` names inputs over the unchanged raw keys: `bind("jump", ["space",
+"w"])`, `axis("moveX", "a", "d")`, `pushContext`/`popContext`, then `down`,
+`pressed`, `released`, `buffered` and `value`. Mouse buttons are `mouse.left`,
+`mouse.right`, `mouse.middle`. Topmost context wins; `clear()` resets everything.
+
+### Flows, not teleports
+Any world object or overlay element can animate a value:
+`obj.animate(position=(x, y, z), duration=1.0, easing="smooth")` — name one of
+`position`, `scale` or `size`. `smooth` (the default) eases in and out; `linear`
+moves at one pace. The core advances the tween each step, so it is deterministic.
+`obj.stopAnimation()` leaves the node where it currently stands.
 
 ### The alien — permanent
 `carbine.alien() -> str` is a permanent easter egg. It rolls one of the alien sayings each call — `"ONLY AN ALIEN
