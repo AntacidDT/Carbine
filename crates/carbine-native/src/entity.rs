@@ -166,7 +166,7 @@ impl Entity {
     }
 
     /// Accepts a `Vec3`, a three tuple, or a hex string such as `"#eb7a34"`, the
-    /// same way an object's colour does.
+    /// same way an object's color does.
     #[setter]
     fn set_color(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
         set_color_on(self.id, &value)
@@ -183,7 +183,7 @@ impl Entity {
         set_texture_on(self.id, value)
     }
 
-    /// How many metres of this actor's body one tile of its skin covers. `0` writes
+    /// How many meters of this actor's body one tile of its skin covers. `0` writes
     /// the whole picture across each face instead.
     #[getter(textureTiling)]
     fn texture_tiling(&self) -> PyResult<f32> {
@@ -277,7 +277,7 @@ impl Entity {
     }
 
     /// Kilograms, or what the actor's box weighs at two hundred to the cubic
-    /// metre while nobody has said.
+    /// meter while nobody has said.
     #[getter]
     fn mass(&self) -> PyResult<f32> {
         mass_of(self.id)

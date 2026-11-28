@@ -15,7 +15,7 @@ def headless():
         adapter = carbine.init(WIDTH, HEIGHT, window=False)
     except RuntimeError as error:
         pytest.skip(f"no GPU renderer available: {error}")
-    # Every exact colour in this suite was measured against the bare lambert world,
+    # Every exact color in this suite was measured against the bare lambert world,
     # and a rung above it shades, tints and glares. Left to `auto` the numbers would
     # mean whatever the card in the machine picked, so a fixture that reads one says
     # which rung it reads it on.
@@ -28,9 +28,9 @@ def headless():
 
 @pytest.fixture
 def flat(headless):
-    """The framing the exact colour assertions are written against: no backdrop,
-    the light straight overhead, and an orthographic camera showing two metres of
-    world across the frame. One metre is 32 pixels and the origin is dead centre.
+    """The framing the exact color assertions are written against: no backdrop,
+    the light straight overhead, and an orthographic camera showing two meters of
+    world across the frame. One meter is 32 pixels and the origin is dead center.
 
     A test needs this framing, not the next one, so the camera and the backdrop are
     handed back as they were found afterwards."""
@@ -97,17 +97,17 @@ def authored(tmp_path):
 
 @pytest.fixture
 def picture(authored):
-    """Four colour blocks: red top left, green top right, blue bottom left, white
+    """Four color blocks: red top left, green top right, blue bottom left, white
     bottom right. Eight pixels a side, so the middle of a block sits well away from
     every edge and the sampler has nothing to blend across."""
     size = 8
 
-    def colour(x, y):
+    def color(x, y):
         if y < size // 2:
             return (255, 0, 0) if x < size // 2 else (0, 255, 0)
         return (0, 0, 255) if x < size // 2 else (255, 255, 255)
 
-    return authored("quadrants.bmp", [[colour(x, y) for x in range(size)] for y in range(size)])
+    return authored("quadrants.bmp", [[color(x, y) for x in range(size)] for y in range(size)])
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 //! `carbine.procedural` — the generators that make content instead of asking for it.
 //!
 //! The first of them is the particle generator, and it is not a weather switch: it
-//! takes a shape, a colour or an image and turns it into a crowd of things flying
+//! takes a shape, a color or an image and turns it into a crowd of things flying
 //! through the world. What each one is doing there - where it stands, how fast it
 //! falls, what it splashes into - is the core's business, so an editor and a script
 //! get the same weather.
@@ -14,7 +14,7 @@
 //!
 //! A system is a node, which is why `particles()` hands back a `Particle` and not a
 //! register: it can hang on a chimney and fly from its top, or stand on its own in
-//! the middle of the sky. Because it is a node, it is parented, moved, coloured and
+//! the middle of the sky. Because it is a node, it is parented, moved, colored and
 //! destroyed the way any other object is, and because it has no body, the knobs it
 //! adds are about its crowd rather than about a shape.
 
@@ -138,7 +138,7 @@ impl PyProcedural {
             Ok(())
         })?;
 
-        // A colour is written the way any node's is, which may name one axis at a
+        // A color is written the way any node's is, which may name one axis at a
         // time, so it goes through the object's own setter rather than the scene's.
         if let Some(color) = color.as_ref() {
             set_color_on(id, color)?;
@@ -252,10 +252,10 @@ impl PyProcedural {
 
     /// Lays a map into the world and hands back its handle: ground that is somewhere
     /// to stand instead of a flat plane. Every knob is optional; one left out keeps
-    /// the value the engine gives a fresh map, so `map()` alone is a 64-metre hill
+    /// the value the engine gives a fresh map, so `map()` alone is a 64-meter hill
     /// field and `map(size=(256, 256), relief=20, seed="valley")` is a wide valley.
     ///
-    /// `size` is how far the ground reaches along length and width, in metres;
+    /// `size` is how far the ground reaches along length and width, in meters;
     /// `relief` is how tall the hills stand above the node; `quality` is how finely
     /// the ground is counted - `mapQualities()` is the list - and a finer grid is the
     /// same hills seen closer. The hills come out of `seed`, so the same word lays the
@@ -265,7 +265,7 @@ impl PyProcedural {
     /// each is written. A map is scenery: it holds its place, is walked on by anything
     /// the floor catches, and is not a body the solver shoves. Skin it the way any
     /// object is skinned - `ground.texture = carbine.procedural.texture("grass")` -
-    /// and the tile is laid by the metre across it.
+    /// and the tile is laid by the meter across it.
     #[pyo3(name = "map")]
     #[pyo3(signature = (*, name=None, parent=None, size=None, relief=None, quality=None,
                         seed=None, biome=None, trees=None))]
@@ -332,10 +332,10 @@ impl PyProcedural {
     }
 
     /// Raises a building: a root node with a floor, four walls, a couple of windows
-    /// per storey and a roof, all hanging as ordinary nodes a script can move or skin.
+    /// per story and a roof, all hanging as ordinary nodes a script can move or skin.
     /// Everything is rolled from `seed` before the first piece is laid, so the same
     /// word raises the same building for anybody. `style` is one of
-    /// `buildingStyles()`; `floors`, `width` and `depth` are in metres and storeys.
+    /// `buildingStyles()`; `floors`, `width` and `depth` are in meters and stories.
     #[pyo3(name = "building")]
     #[pyo3(signature = (*, name=None, parent=None, position=None, floors=None,
                         width=None, depth=None, style=None, seed=None))]
@@ -625,7 +625,7 @@ impl Particle {
         with_scene(|scene| scene.set_particle_direction(self.id, direction))
     }
 
-    /// The box new drops are placed in, meters, centred on the node.
+    /// The box new drops are placed in, meters, centered on the node.
     #[getter]
     fn area(&self) -> PyResult<PyVec3> {
         self.read(|scene| Ok(PyVec3::plain(scene.particle_area(self.id)?)))
@@ -722,7 +722,7 @@ impl Particle {
         with_scene(|scene| scene.set_particles_on_sky(self.id, value))
     }
 
-    /// The colour the drops are painted, from a `Vec3`, a three tuple, or a hex
+    /// The color the drops are painted, from a `Vec3`, a three tuple, or a hex
     /// string such as `"#eb7a34"`. Each drop keeps a random part of it, which is
     /// what stops a thousand drops reading as one flat sheet.
     #[getter]
@@ -735,7 +735,7 @@ impl Particle {
         set_color_on(self.id, &value)
     }
 
-    /// The colour as `#rrggbb`, the way a design tool writes it.
+    /// The color as `#rrggbb`, the way a design tool writes it.
     #[getter(colorHex)]
     fn color_hex(&self) -> PyResult<String> {
         with_scene(|scene| scene.color_hex(self.id))
@@ -826,7 +826,7 @@ impl Particle {
 /// One map: a node wearing the ground it draws. It is scenery rather than a body, so
 /// the knobs it adds are about the ground - how far it reaches, how tall its hills
 /// stand, how finely it is counted and the dice it was rolled from - rather than about
-/// a shape the solver shoves. It is parented, moved, coloured, skinned and destroyed
+/// a shape the solver shoves. It is parented, moved, colored, skinned and destroyed
 /// the way any other node is.
 #[pyclass(module = "carbine", name = "Terrain")]
 #[derive(Clone, Copy)]
@@ -908,7 +908,7 @@ impl Terrain {
         remove_child_on(self.id, &child)
     }
 
-    /// Meters from the scene origin. The map is laid centred on the node, so moving
+    /// Meters from the scene origin. The map is laid centered on the node, so moving
     /// it carries the ground - and the floor anything standing on it is caught by -
     /// to the new place.
     #[getter]
@@ -945,10 +945,10 @@ impl Terrain {
         set_vec3(self.id, VecField::RotationEuler, &value)
     }
 
-    /// How far the ground reaches along length and width, in metres, as a
+    /// How far the ground reaches along length and width, in meters, as a
     /// `(length, width)` pair. Writing a new one lays the ground again at the new
     /// reach; the hills keep their shape, counted across the map rather than by the
-    /// metre. A `Vec3` is read for its first two axes.
+    /// meter. A `Vec3` is read for its first two axes.
     #[getter]
     fn size(&self) -> PyResult<(f32, f32)> {
         self.read(|scene| {
@@ -963,7 +963,7 @@ impl Terrain {
         with_scene(|scene| scene.set_terrain_size(self.id, size))
     }
 
-    /// How tall the hills stand above the node, in metres. Zero lays the ground flat;
+    /// How tall the hills stand above the node, in meters. Zero lays the ground flat;
     /// writing a new one sums the heights again, so the same hills rise to the new
     /// relief.
     #[getter]
@@ -1037,7 +1037,7 @@ impl Terrain {
         with_scene(|scene| scene.set_terrain_tree_count(self.id, count))
     }
 
-    /// The colour the ground is painted, from a `Vec3`, a three tuple, a named colour
+    /// The color the ground is painted, from a `Vec3`, a three tuple, a named color
     /// or a hex string such as `"#eb7a34"`.
     #[getter]
     fn color(&self) -> PyResult<PyVec3> {
@@ -1049,14 +1049,14 @@ impl Terrain {
         set_color_on(self.id, &value)
     }
 
-    /// The colour as `#rrggbb`, the way a design tool writes it.
+    /// The color as `#rrggbb`, the way a design tool writes it.
     #[getter(colorHex)]
     fn color_hex(&self) -> PyResult<String> {
         with_scene(|scene| scene.color_hex(self.id))
     }
 
     /// The packed `.ktx2` the ground is skinned with, as a path. `None` paints it flat.
-    /// The tile is laid by the metre across the map, so a grass skin reads as one
+    /// The tile is laid by the meter across the map, so a grass skin reads as one
     /// lawn rather than a picture stretched over the hills.
     #[getter]
     fn texture(&self) -> PyResult<Option<String>> {
@@ -1068,7 +1068,7 @@ impl Terrain {
         set_texture_on(self.id, value)
     }
 
-    /// Metres one tile of the skin covers. `1.0` lays a tile every metre; `0` smears
+    /// Meters one tile of the skin covers. `1.0` lays a tile every meter; `0` smears
     /// the picture once across the whole map.
     #[getter(textureTiling)]
     fn texture_tiling(&self) -> PyResult<f32> {

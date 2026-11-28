@@ -2,7 +2,7 @@
 //!
 //! A disaster is not a body. It has no collider, no position of its own in the
 //! tree, and nothing to destroy by accident. It is a rule that says how hard, and
-//! in which direction, the world is shoved at any given metre - which makes it the
+//! in which direction, the world is shoved at any given meter - which makes it the
 //! same kind of thing as `gravityPull`, except turned on for a while and shaped
 //! like weather. So it runs inside [`Scene::step`], where every other movement in
 //! the engine is decided, and a script channel and an editor channel get the same
@@ -13,7 +13,7 @@
 
 use glam::Vec3;
 
-use crate::motion::{MASS_PER_CUBIC_METRE, Motion};
+use crate::motion::{MASS_PER_CUBIC_METER, Motion};
 use crate::node::{NodeId, Scene, SceneError};
 
 /// The shove a magnitude-5 event lays on the world, in meters per second squared.
@@ -55,11 +55,11 @@ pub(crate) const MAX_CAMERA_SWING: f32 = 0.09;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DisasterKind {
     /// The ground jitters sideways and up and down, least where you are farthest
-    /// from the epicentre.
+    /// from the epicenter.
     Earthquake,
     /// One way, with gusts, whatever `direction` says.
     Wind,
-    /// Drawn in towards a centre and spun around it, and thrown up inside the
+    /// Drawn in towards a center and spun around it, and thrown up inside the
     /// funnel that reaches it.
     Tornado,
     /// Outward from one point, once, then over.
@@ -116,12 +116,12 @@ pub struct Disaster {
     /// How far it has run, which is also the clock its shaking is read from.
     elapsed: f32,
     /// Where it is worst, in meters. Overridden by `node`.
-    epicentre: Vec3,
+    epicenter: Vec3,
     /// How many meters away it stops being felt. Zero is the whole world.
     reach: f32,
-    /// Which way a wind blows. Read back as given, normalised or not.
+    /// Which way a wind blows. Read back as given, normalized or not.
     direction: Vec3,
-    /// The object this one rides: the centre is that node's place in the world, so
+    /// The object this one rides: the center is that node's place in the world, so
     /// a funnel bolted to a fan follows the fan.
     node: Option<NodeId>,
     running: bool,
@@ -154,8 +154,8 @@ impl Disaster {
         self.elapsed
     }
 
-    pub fn epicentre(&self) -> Vec3 {
-        self.epicentre
+    pub fn epicenter(&self) -> Vec3 {
+        self.epicenter
     }
 
     pub fn reach(&self) -> f32 {
@@ -174,34 +174,34 @@ impl Disaster {
         self.running
     }
 
-    /// Meters per second squared this event is worth at its centre.
+    /// Meters per second squared this event is worth at its center.
     pub fn acceleration(&self) -> f32 {
         (BASE_ACCEL * 2.0f32.powf(self.magnitude - REFERENCE_MAGNITUDE)).max(0.0)
     }
 
-    /// 1 at the centre, 0 at `reach` meters away, and 1 everywhere when the reach
+    /// 1 at the center, 0 at `reach` meters away, and 1 everywhere when the reach
     /// is zero. Linear, because a script can see what it is being told: half the
     /// distance left is half the shaking.
-    fn weight(&self, centre: Vec3, at: Vec3, flat: bool) -> f32 {
+    fn weight(&self, center: Vec3, at: Vec3, flat: bool) -> f32 {
         if self.reach <= 0.0 {
             return 1.0;
         }
         let away = if flat {
-            Vec3::new(at.x - centre.x, at.y - centre.y, 0.0).length()
+            Vec3::new(at.x - center.x, at.y - center.y, 0.0).length()
         } else {
-            (at - centre).length()
+            (at - center).length()
         };
         (1.0 - away / self.reach).clamp(0.0, 1.0)
     }
 
     /// How hard, and which way, this disaster shoves at one point in the world.
-    /// `centre` is where it sits, which is its epicentre or wherever the object it
+    /// `center` is where it sits, which is its epicenter or wherever the object it
     /// rides has got to.
-    pub fn acceleration_at(&self, centre: Vec3, at: Vec3) -> Vec3 {
+    pub fn acceleration_at(&self, center: Vec3, at: Vec3) -> Vec3 {
         let clock = self.elapsed;
         match self.kind {
             DisasterKind::Earthquake => {
-                let shove = self.acceleration() * self.weight(centre, at, false);
+                let shove = self.acceleration() * self.weight(center, at, false);
                 if shove <= 0.0 {
                     return Vec3::ZERO;
                 }
@@ -215,18 +215,18 @@ impl Disaster {
                 ) * shove
             }
             DisasterKind::Wind => {
-                let shove = self.acceleration() * self.weight(centre, at, false);
+                let shove = self.acceleration() * self.weight(center, at, false);
                 let gust = 0.75 + 0.25 * (clock * std::f32::consts::TAU).sin();
                 self.direction.normalize_or_zero() * shove * gust
             }
             DisasterKind::Tornado => {
                 // A funnel stands up, so how far you are from it is measured on the
                 // ground rather than through the air.
-                let shove = self.acceleration() * self.weight(centre, at, true);
+                let shove = self.acceleration() * self.weight(center, at, true);
                 if shove <= 0.0 {
                     return Vec3::ZERO;
                 }
-                let towards = Vec3::new(centre.x - at.x, centre.y - at.y, 0.0);
+                let towards = Vec3::new(center.x - at.x, center.y - at.y, 0.0);
                 let away = towards.length();
                 let inward = towards.normalize_or_zero();
                 let around = Vec3::new(-inward.y, inward.x, 0.0);
@@ -241,11 +241,11 @@ impl Disaster {
                 inward * shove * 0.7 + around * shove + Vec3::Z * lift
             }
             DisasterKind::Blast => {
-                let shove = self.acceleration() * self.weight(centre, at, false);
+                let shove = self.acceleration() * self.weight(center, at, false);
                 if shove <= 0.0 {
                     return Vec3::ZERO;
                 }
-                let outward = (at - centre).normalize_or_zero();
+                let outward = (at - center).normalize_or_zero();
                 // A blast that starts exactly on top of a body has no direction of
                 // its own to throw it by, so it goes up.
                 let outward = if outward.length_squared() > 0.0 {
@@ -273,7 +273,7 @@ impl Scene {
             magnitude: REFERENCE_MAGNITUDE,
             duration: kind.default_duration(),
             elapsed: 0.0,
-            epicentre: Vec3::ZERO,
+            epicenter: Vec3::ZERO,
             reach: 0.0,
             direction: Vec3::X,
             node: None,
@@ -356,8 +356,8 @@ impl Scene {
         Ok(())
     }
 
-    pub fn set_disaster_epicentre(&mut self, id: u64, at: Vec3) -> Result<(), SceneError> {
-        self.disaster_mut(id)?.epicentre = at;
+    pub fn set_disaster_epicenter(&mut self, id: u64, at: Vec3) -> Result<(), SceneError> {
+        self.disaster_mut(id)?.epicenter = at;
         Ok(())
     }
 
@@ -373,8 +373,8 @@ impl Scene {
         Ok(())
     }
 
-    /// Bolts the disaster to an object, so its centre is that node's place in the
-    /// world and it follows the node about. `None` puts the epicentre back.
+    /// Bolts the disaster to an object, so its center is that node's place in the
+    /// world and it follows the node about. `None` puts the epicenter back.
     pub fn set_disaster_node(&mut self, id: u64, node: Option<NodeId>) -> Result<(), SceneError> {
         if let Some(node) = node {
             self.entity(node)?;
@@ -398,7 +398,7 @@ impl Scene {
     pub fn acceleration_at(&self, at: Vec3) -> Vec3 {
         let mut push = Vec3::ZERO;
         for event in self.disasters.iter().filter(|event| event.running) {
-            push += event.acceleration_at(self.disaster_centre(event), at);
+            push += event.acceleration_at(self.disaster_center(event), at);
         }
         push
     }
@@ -412,7 +412,7 @@ impl Scene {
         if !event.running {
             return Ok(Vec3::ZERO);
         }
-        Ok(event.acceleration_at(self.disaster_centre(event), at))
+        Ok(event.acceleration_at(self.disaster_center(event), at))
     }
 
     /// Runs every disaster for `dt` seconds: the clock moves, an event whose time
@@ -431,13 +431,13 @@ impl Scene {
             }
         }
 
-        // Centres once each, so a node walk never has to ask where the fan got to for
+        // Centers once each, so a node walk never has to ask where the fan got to for
         // every body in the world.
         let active: Vec<(Vec3, Disaster)> = self
             .disasters
             .iter()
             .filter(|event| event.running)
-            .map(|event| (self.disaster_centre(event), event.clone()))
+            .map(|event| (self.disaster_center(event), event.clone()))
             .collect();
         if active.is_empty() {
             self.shake = Vec3::ZERO;
@@ -457,9 +457,9 @@ impl Scene {
             if shove.length_squared() <= 0.0 {
                 continue;
             }
-            // Weight is what a quake has to shift, so a body heavier than a metre
+            // Weight is what a quake has to shift, so a body heavier than a meter
             // cube of the world's own stuff takes a smaller share of the shove.
-            let share = (MASS_PER_CUBIC_METRE / self.mass_of(id)).clamp(0.0, 1.0);
+            let share = (MASS_PER_CUBIC_METER / self.mass_of(id)).clamp(0.0, 1.0);
             let Ok(mut motion) = self.component_mut::<Motion>(id) else {
                 continue;
             };
@@ -475,10 +475,10 @@ impl Scene {
         self.shake = self.quake_shake(&active);
     }
 
-    fn disaster_centre(&self, event: &Disaster) -> Vec3 {
+    fn disaster_center(&self, event: &Disaster) -> Vec3 {
         match event.node {
-            Some(node) => self.world_position(node).unwrap_or(event.epicentre),
-            None => event.epicentre,
+            Some(node) => self.world_position(node).unwrap_or(event.epicenter),
+            None => event.epicenter,
         }
     }
 
@@ -496,11 +496,11 @@ impl Scene {
     fn quake_shake(&self, active: &[(Vec3, Disaster)]) -> Vec3 {
         let eyes = self.eyes();
         let mut offset = Vec3::ZERO;
-        for (centre, event) in active
+        for (center, event) in active
             .iter()
             .filter(|(_, event)| event.kind == DisasterKind::Earthquake)
         {
-            offset += event.acceleration_at(*centre, eyes) * CAMERA_SHAKE_PER_ACCEL;
+            offset += event.acceleration_at(*center, eyes) * CAMERA_SHAKE_PER_ACCEL;
         }
         let length = offset.length();
         if length > MAX_CAMERA_SHAKE {
@@ -522,11 +522,11 @@ impl Scene {
     }
 }
 
-/// What the running disasters shove at one point, each from its own centre.
+/// What the running disasters shove at one point, each from its own center.
 fn shove_at(active: &[(Vec3, Disaster)], at: Vec3) -> Vec3 {
     active
         .iter()
-        .map(|(centre, event)| event.acceleration_at(*centre, at))
+        .map(|(center, event)| event.acceleration_at(*center, at))
         .sum()
 }
 
@@ -611,22 +611,22 @@ mod tests {
         let mut scene = Scene::new();
         let crate_ = loose(&mut scene, Vec3::new(0.0, 0.0, 5.0));
         let anvil = loose(&mut scene, Vec3::new(0.0, 0.0, 5.0));
-        scene.set_mass(anvil, 10.0 * MASS_PER_CUBIC_METRE).unwrap();
+        scene.set_mass(anvil, 10.0 * MASS_PER_CUBIC_METER).unwrap();
 
         let quake = written(&mut scene, "earthquake");
         scene.set_disaster_magnitude(quake, 7.0).unwrap();
         scene
-            .set_disaster_epicentre(quake, Vec3::new(0.0, 0.0, 5.0))
+            .set_disaster_epicenter(quake, Vec3::new(0.0, 0.0, 5.0))
             .unwrap();
         scene.start_disaster(quake).unwrap();
 
         scene.step(1.0 / 60.0);
         let light = velocity(&scene, crate_);
         let heavy = velocity(&scene, anvil);
-        assert!(light.length() > 0.0, "a metre cube takes all of it");
+        assert!(light.length() > 0.0, "a meter cube takes all of it");
         assert!(
             (heavy.length() - light.length() * 0.1).abs() < light.length() * 0.01,
-            "ten metre cubes take a tenth of the shove: {heavy} against {light}"
+            "ten meter cubes take a tenth of the shove: {heavy} against {light}"
         );
     }
 
@@ -661,10 +661,10 @@ mod tests {
         scene.start_disaster(gale).unwrap();
 
         let at = |scene: &Scene, away: f32| scene.acceleration_at(Vec3::new(away, 0.0, 0.0)).x;
-        let at_centre = at(&scene, 0.0);
-        assert!(at_centre > 0.0, "a wind pointed down +x shoves down +x");
+        let at_center = at(&scene, 0.0);
+        assert!(at_center > 0.0, "a wind pointed down +x shoves down +x");
         assert!(
-            (at(&scene, 5.0) - at_centre * 0.5).abs() < 1e-4,
+            (at(&scene, 5.0) - at_center * 0.5).abs() < 1e-4,
             "half the distance left is half the shove"
         );
         assert_eq!(
@@ -686,7 +686,7 @@ mod tests {
         let quake = written(&mut scene, "earthquake");
         scene.set_disaster_magnitude(quake, 7.0).unwrap();
         scene
-            .set_disaster_epicentre(quake, Vec3::new(0.0, 0.0, 5.0))
+            .set_disaster_epicenter(quake, Vec3::new(0.0, 0.0, 5.0))
             .unwrap();
         scene.start_disaster(quake).unwrap();
 
@@ -729,7 +729,7 @@ mod tests {
         let quake = written(&mut scene, "earthquake");
         scene.set_disaster_magnitude(quake, 7.0).unwrap();
         scene
-            .set_disaster_epicentre(quake, Vec3::new(0.0, 0.0, GROUND_HEIGHT))
+            .set_disaster_epicenter(quake, Vec3::new(0.0, 0.0, GROUND_HEIGHT))
             .unwrap();
         scene.start_disaster(quake).unwrap();
 
@@ -787,7 +787,7 @@ mod tests {
             "the funnel is bolted to the fan"
         );
 
-        // Standing half a metre from the fan, inside its funnel: pulled towards it,
+        // Standing half a meter from the fan, inside its funnel: pulled towards it,
         // and up.
         let near = scene.acceleration_at(Vec3::new(0.5, 0.0, 0.0));
         assert!(near.x < 0.0, "tornados do not push you away: {near}");

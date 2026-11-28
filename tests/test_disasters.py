@@ -44,7 +44,7 @@ def calm():
 
 
 def crate(*, at=(0.0, 0.0, 0.0), falls=True):
-    """A metre cube, either loose enough for the weather to move or scenery that
+    """A meter cube, either loose enough for the weather to move or scenery that
     holds its ground."""
     body = carbine.new("cube", name="Crate")
     body.size = (1.0, 1.0, 1.0)
@@ -67,7 +67,7 @@ def test_a_disaster_is_written_switched_off(calm):
         assert quake.reach == 0.0, "zero means the whole world"
         assert quake.duration == 8.0
         assert quake.elapsed == 0.0
-        assert tuple(quake.epicentre) == (0.0, 0.0, 0.0)
+        assert tuple(quake.epicenter) == (0.0, 0.0, 0.0)
         assert quake.node is None
         assert quake not in carbine.physics.running()
 
@@ -128,10 +128,10 @@ def test_a_reach_makes_it_quiet_far_away(calm):
     gale.reach = 10.0
     try:
         gale.start()
-        at_centre = gale.accelerationAt((0.0, 0.0, 0.0))
+        at_center = gale.accelerationAt((0.0, 0.0, 0.0))
         halfway = gale.accelerationAt((5.0, 0.0, 0.0))
-        assert at_centre.x > 0.0
-        assert abs(halfway.x - 0.5 * at_centre.x) < 1e-3, "half the distance, half the shove"
+        assert at_center.x > 0.0
+        assert abs(halfway.x - 0.5 * at_center.x) < 1e-3, "half the distance, half the shove"
         assert tuple(gale.accelerationAt((20.0, 0.0, 0.0))) == (0.0, 0.0, 0.0)
     finally:
         gale.destroy()
@@ -242,7 +242,7 @@ def test_stop_all_leaves_what_the_weather_already_did(calm):
     body.gravityPull = 0.0
     quake = carbine.physics.new("earthquake")
     quake.magnitude = 8.0
-    quake.epicentre = (0.0, 0.0, 5.0)
+    quake.epicenter = (0.0, 0.0, 5.0)
     try:
         quake.start()
         for _ in range(60):

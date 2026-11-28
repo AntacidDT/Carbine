@@ -6,7 +6,7 @@ use crate::with_scene;
 
 /// The backdrop and the one light the whole world is shaded by.
 ///
-/// Colours are sRGB channels in 0..1, or a hex string such as `"#2f6cb3"`.
+/// Colors are sRGB channels in 0..1, or a hex string such as `"#2f6cb3"`.
 #[pyclass(frozen, module = "carbine", name = "Sky")]
 pub struct PySky;
 
@@ -34,7 +34,7 @@ fn assign_color(
 
 #[pymethods]
 impl PySky {
-    /// False paints the plain clear colour behind everything instead.
+    /// False paints the plain clear color behind everything instead.
     #[getter]
     fn enabled(&self) -> PyResult<bool> {
         with_scene(|scene| Ok(scene.sky().enabled))
@@ -80,7 +80,7 @@ impl PySky {
         )
     }
 
-    /// Both backdrop colours at once, as hex strings.
+    /// Both backdrop colors at once, as hex strings.
     fn colors(&self, zenith: &str, horizon: &str) -> PyResult<()> {
         with_scene(|scene| scene.set_sky_colors_hex(zenith, horizon))
     }

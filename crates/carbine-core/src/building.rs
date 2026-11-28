@@ -15,7 +15,7 @@ use crate::procgen::{Rng, Seed, salt};
 /// The kind word on the building root's component, for a script that asks what it is.
 pub const KIND: &str = "building";
 
-/// How many metres one storey stands.
+/// How many meters one story stands.
 const FLOOR_HEIGHT: f32 = 3.0;
 
 /// The silhouettes the generator knows.
@@ -46,7 +46,7 @@ impl BuildingStyle {
         }
     }
 
-    /// Wall, roof and floor, as display-encoded colours the renderer takes directly.
+    /// Wall, roof and floor, as display-encoded colors the renderer takes directly.
     fn palette(self) -> (Vec3, Vec3, Vec3) {
         match self {
             Self::House => (
@@ -81,7 +81,7 @@ pub struct Building {
 
 impl Scene {
     /// Raises a building: a root with one floor slab, four walls and a couple of
-    /// windows per storey, and a roof over the lot. Every knob is written before the
+    /// windows per story, and a roof over the lot. Every knob is written before the
     /// first node is spawned, so the whole thing arrives as one shape.
     #[allow(clippy::too_many_arguments)]
     pub fn create_building(
@@ -157,7 +157,7 @@ impl Scene {
                 self.piece(panel, at, size, wall)?;
             }
 
-            // A dice per storey: how many windows and how far apart they stand.
+            // A dice per story: how many windows and how far apart they stand.
             let mut dice = Rng::new(salt(seed, 100 + floor));
             let windows = dice.count(2, 4) as usize;
             let wobble = dice.between(-0.4, 0.4);
@@ -198,7 +198,7 @@ impl Scene {
     }
 
     /// Writes one box of a building: its place relative to the floor it hangs on, its
-    /// size in metres, its colour, and its pinned place so the solver leaves it be.
+    /// size in meters, its color, and its pinned place so the solver leaves it be.
     fn piece(&mut self, id: NodeId, at: Vec3, size: Vec3, color: Vec3) -> Result<(), SceneError> {
         self.set_vec_field(id, crate::node::VecField::Position, at)?;
         self.set_vec_field(id, crate::node::VecField::Size, size)?;

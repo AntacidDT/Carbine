@@ -1,5 +1,7 @@
 # Map generator + Audio + Video — working process log
 
+Version 0.2.0: runtime, media, world defaults, animation, projects on disk.
+
 Written while working so a context freeze can be caught up from this file alone.
 Update after every chunk. No commits unless asked.
 
@@ -57,7 +59,7 @@ Update after every chunk. No commits unless asked.
 ### Video
 - `.mp4` only. `play()` probes with `ffprobe`, spawns `ffmpeg` on a worker thread
   for RGBA frames, and decodes the AAC track into the same mixer.
-- `carbine.new("Video")` is a rectangle (one metre high, film aspect) whose draw
+- `carbine.new("Video")` is a rectangle (one meter high, film aspect) whose draw
   item asks for a per-node GPU texture; frames are uploaded as the playhead passes.
 - `carbine-render` owns the video texture cache; `Gpu::upload_video` pads rows to
   the 256-byte copy alignment.
@@ -80,7 +82,7 @@ Update after every chunk. No commits unless asked.
   caps 4K phone video at 1280 px wide.
 - Packager model conversion is complete: `carbine.packager.model()` reads OBJ (tobj)
   and STL (stl_io), writes GLB through `carbine-glb`, and keeps the same destination
-  rules as `image()`. Flat colours, transforms and triangles survive; skins and
+  rules as `image()`. Flat colors, transforms and triangles survive; skins and
   animation have nowhere to live in a Carbine GLB.
 - `examples/video.py` is the walk-around demo: the MIT carbine character GLB as the
   player's body, a procedural map, a world screen, a HUD video, a packed logo image
@@ -121,13 +123,17 @@ Update after every chunk. No commits unless asked.
   promotion, checkmate/stalemate), Python `Chess` handle. The click-to-play demo and
   its CC BY-SA artwork were removed — share-alike would reach the engine.
 - [x] Foundations: `carbine.clock` (variable/fixed/manual, accumulator, tick
-  count, `tickRate`, `maxStepsPerFrame`, `betweenTicks`), `carbine.actions` (bindings, axes, contexts, buffered presses). Raw
+  count, `tickRate`, `maxStepsPerFrame`, `betweenTicks`), `carbine.actions` (bindings, axes, contexts, buffered presses, `Action` handles
+  with `keybind`). Raw
   key/step calls remain untouched. An event bus was tried and removed: direct
   calls are simpler for this architecture.
 - [x] World defaults: `carbine.new("World")` brings groundplane, skyceiling (z=3000,
   x/y locked, low warning + `warnIfLow`), sky, spawnpoint and the sun. Entities
   spawn at the spawnpoint and carry `spawnlocation`. Weather falls from the ceiling.
 - [x] Animation: `obj.animate(...)` tweens position/scale/size in the core step.
+- [x] Projects on disk: `saveProject`/`loadProject` mirror the scene as folders;
+  geometry `.glb`, audio `.wav`/`.mp3`, video `.mp4`, skins `.ktx2`, knobs RON.
+- [x] Demo: `examples/pawn_walk.py` walks the MIT `carbinepawn.glb` as the player through a seeded scatter of crates and balls in a default World.
 - [x] PERMANENT easter egg: `carbine.alien()` rolls one of seven alien sayings — with thanks to Witty Alien. Do not remove.
 
 ## Current state
@@ -137,4 +143,4 @@ grounding, `procedural.map()`, 17 pytest cases. Audio: `.wav`/`.mp3`, Sound node
 mixer, cpal; 18 pytest cases. Video: `.mp4`, Video node, ffmpeg frames, AAC sound;
 18 pytest cases, plus UI image/video cases. Verification: `cargo fmt --all`, clippy 0 warnings,
 `cargo test -p carbine-core` 376 passed, `cargo test -p carbine-audio` 17 passed,
-whole `.venv/bin/pytest` 467 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).
+whole `.venv/bin/pytest` 472 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).

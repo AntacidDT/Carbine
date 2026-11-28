@@ -97,7 +97,7 @@ impl Rng {
         low + (high - low) * self.next_f32()
     }
 
-    /// A point inside a box of these dimensions centred on the origin, which is
+    /// A point inside a box of these dimensions centered on the origin, which is
     /// the shape of every spawn area a generator asks for.
     pub fn inside(&mut self, area: Vec3) -> Vec3 {
         Vec3::new(

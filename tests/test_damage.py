@@ -23,7 +23,7 @@ def settle(seconds=5.0):
 
 
 def actor(*, at=(0.0, 0.0, 0.0), health=40.0, damage=0.0, collides=True, falls=False):
-    """A metre cube with a collider and hit points: the smallest thing that can
+    """A meter cube with a collider and hit points: the smallest thing that can
     both bite and be bitten."""
     body = carbine.spawnEntity(
         "cube", position=at, health=health, damage=damage

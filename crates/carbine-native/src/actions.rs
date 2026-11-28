@@ -6,6 +6,7 @@
 //! and axes rather than hardware names.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use carbine_core::{Key, MouseButton};
@@ -121,22 +122,208 @@ fn edge(source: Source, pressed: bool) -> PyResult<bool> {
     })
 }
 
+fn sources_for(table: &ActionTable, action: &str) -> Vec<Source> {
+    table.binding(action).cloned().unwrap_or_default()
+}
+
+fn axis_for(table: &ActionTable, action: &str) -> Option<(Source, Source)> {
+    table.axis(action).copied()
+}
+
+fn is_down(sources: Vec<Source>) -> PyResult<bool> {
+    for source in sources {
+        if held(source)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn was_pressed(
+    sources: Vec<Source>,
+    action: &str,
+    table: &Arc<std::sync::Mutex<ActionTable>>,
+) -> PyResult<bool> {
+    for source in &sources {
+        if edge(*source, true)? {
+            table
+                .lock()
+                .unwrap()
+                .last_press
+                .insert(action.to_owned(), Instant::now());
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn was_released(sources: Vec<Source>) -> PyResult<bool> {
+    for source in sources {
+        if edge(source, false)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn axis_value(axis: Option<(Source, Source)>) -> PyResult<i8> {
+    let Some((negative, positive)) = axis else {
+        return Ok(0);
+    };
+    let low = held(negative)?;
+    let high = held(positive)?;
+    Ok(i8::from(high) - i8::from(low))
+}
+
+/// One named action. The handle is a live view of the binding in the register.
+#[pyclass(frozen, module = "carbine", name = "Action")]
+#[derive(Clone)]
+pub struct PyAction {
+    table: Arc<std::sync::Mutex<ActionTable>>,
+    name: String,
+    context: String,
+}
+
+#[pymethods]
+impl PyAction {
+    #[getter]
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The raw keys or buttons bound to this action, as one name or a list.
+    #[getter]
+    fn keybind(&self) -> Py<PyAny> {
+        Python::attach(|py| {
+            let table = self.table.lock().unwrap();
+            let names: Vec<String> = table
+                .bindings
+                .get(&(self.context.clone(), self.name.clone()))
+                .map(|sources| sources.iter().map(|source| source.name()).collect())
+                .unwrap_or_default();
+            if names.len() == 1 {
+                names[0].clone().into_pyobject(py).unwrap().unbind().into()
+            } else {
+                PyList::new(py, names).unwrap().into_any().unbind()
+            }
+        })
+    }
+
+    #[setter]
+    fn set_keybind(&self, keys: Bound<'_, PyAny>) -> PyResult<()> {
+        let sources = names(&keys)?
+            .into_iter()
+            .map(|name| source(&name))
+            .collect::<PyResult<Vec<_>>>()?;
+        let mut table = self.table.lock().unwrap();
+        table
+            .bindings
+            .insert((self.context.clone(), self.name.clone()), sources);
+        Ok(())
+    }
+
+    /// Which context this action belongs to.
+    #[getter]
+    fn context(&self) -> &str {
+        &self.context
+    }
+
+    fn down(&self) -> PyResult<bool> {
+        let sources = sources_for(&self.table.lock().unwrap(), &self.name);
+        is_down(sources)
+    }
+
+    fn pressed(&self) -> PyResult<bool> {
+        let sources = sources_for(&self.table.lock().unwrap(), &self.name);
+        was_pressed(sources, &self.name, &self.table)
+    }
+
+    fn released(&self) -> PyResult<bool> {
+        let sources = sources_for(&self.table.lock().unwrap(), &self.name);
+        was_released(sources)
+    }
+
+    /// A press still usable inside `seconds`.
+    #[pyo3(signature = (seconds=0.15))]
+    fn buffered(&self, seconds: f64) -> bool {
+        let table = self.table.lock().unwrap();
+        table
+            .last_press
+            .get(&self.name)
+            .is_some_and(|at| at.elapsed() <= Duration::from_secs_f64(seconds.max(0.0)))
+    }
+
+    /// For an axis action, -1, 0 or 1.
+    fn value(&self) -> PyResult<i8> {
+        let axis = axis_for(&self.table.lock().unwrap(), &self.name);
+        axis_value(axis)
+    }
+
+    fn __repr__(&self) -> String {
+        format!("<Action {} in {}>", self.name, self.context)
+    }
+}
+
 /// The actions register, `carbine.actions`.
 #[pyclass(frozen, module = "carbine", name = "Actions")]
 pub struct PyActions {
-    table: std::sync::Mutex<ActionTable>,
+    table: Arc<std::sync::Mutex<ActionTable>>,
 }
 
 impl PyActions {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn create() -> Self {
         Self {
-            table: std::sync::Mutex::new(ActionTable::new()),
+            table: Arc::new(std::sync::Mutex::new(ActionTable::new())),
         }
     }
 }
 
 #[pymethods]
 impl PyActions {
+    /// Makes a named action in the current context and returns its handle.
+    #[allow(clippy::wrong_self_convention, clippy::new_ret_no_self)]
+    fn new(&self, name: String) -> PyAction {
+        let mut table = self.table.lock().unwrap();
+        let context = table.context().to_owned();
+        table
+            .bindings
+            .entry((context.clone(), name.clone()))
+            .or_default();
+        PyAction {
+            table: self.table.clone(),
+            name,
+            context,
+        }
+    }
+
+    /// Finds an action by name in any active context.
+    fn get(&self, name: &str) -> Option<PyAction> {
+        let table = self.table.lock().unwrap();
+        for context in table.contexts.iter().rev() {
+            let key = (context.clone(), name.to_owned());
+            if table.bindings.contains_key(&key) || table.axes.contains_key(&key) {
+                return Some(PyAction {
+                    table: self.table.clone(),
+                    name: name.to_owned(),
+                    context: context.clone(),
+                });
+            }
+        }
+        None
+    }
+
+    /// Removes a named action, including its axis if it has one.
+    fn remove(&self, name: &str) -> bool {
+        let mut table = self.table.lock().unwrap();
+        let mut found = false;
+        for context in table.contexts.clone() {
+            let key = (context, name.to_owned());
+            found |= table.bindings.remove(&key).is_some();
+            found |= table.axes.remove(&key).is_some();
+        }
+        found
+    }
+
     /// Binds an action to one key/button or a list of them in the current context.
     #[pyo3(signature = (action, keys))]
     fn bind(&self, action: String, keys: Bound<'_, PyAny>) -> PyResult<()> {
@@ -307,5 +494,5 @@ impl PyActions {
 /// The actions register, `carbine.actions`.
 #[pyfunction]
 pub(crate) fn actions() -> PyActions {
-    PyActions::new()
+    PyActions::create()
 }

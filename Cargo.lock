@@ -463,14 +463,14 @@ dependencies = [
 
 [[package]]
 name = "carbine-audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "symphonia",
 ]
 
 [[package]]
 name = "carbine-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bevy_ecs",
  "carbine-glb",
@@ -480,14 +480,14 @@ dependencies = [
 
 [[package]]
 name = "carbine-glb"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glam 0.34.1",
 ]
 
 [[package]]
 name = "carbine-ktx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "bcn-decode",
  "ktx2",
@@ -496,11 +496,12 @@ dependencies = [
 
 [[package]]
 name = "carbine-native"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "carbine-audio",
  "carbine-core",
  "carbine-pack",
+ "carbine-project",
  "carbine-render",
  "cpal",
  "glam 0.34.1",
@@ -509,7 +510,7 @@ dependencies = [
 
 [[package]]
 name = "carbine-pack"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "carbine-glb",
  "carbine-ktx",
@@ -520,8 +521,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "carbine-project"
+version = "0.2.0"
+dependencies = [
+ "carbine-core",
+ "carbine-glb",
+ "glam 0.34.1",
+ "ron",
+ "serde",
+]
+
+[[package]]
 name = "carbine-render"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ash",
  "bytemuck",
@@ -2213,6 +2225,19 @@ name = "renderdoc-sys"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832"
+
+[[package]]
+name = "ron"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97b3fe97c18ff24299ea56f802c5693eb34266fb0bc8317f4e101debc8a3ceaf"
+dependencies = [
+ "bitflags 2.13.2",
+ "serde",
+ "serde_derive",
+ "typeid",
+ "unicode-ident",
+]
 
 [[package]]
 name = "rustc-hash"

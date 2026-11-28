@@ -42,7 +42,7 @@ impl PyPackager {
     /// Converts an authored `.obj` or `.stl` to `.glb`, the one model format the
     /// engine reads, and returns the path it wrote. The destination follows the same
     /// rules as `image()`. Hand the answer straight to `obj.model`; the file's nodes
-    /// arrive as children. Flat colours survive; skins and animation do not.
+    /// arrive as children. Flat colors survive; skins and animation do not.
     /// Anything but OBJ/STL raises `ValueError`, an unwriteable target `OSError`.
     #[pyo3(signature = (path, *, out = None))]
     fn model(&self, path: PathBuf, out: Option<PathBuf>) -> PyResult<String> {

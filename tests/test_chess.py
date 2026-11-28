@@ -38,7 +38,7 @@ def test_a_square_offers_only_legal_moves():
         game.moves("z9")
 
 
-def test_moves_alternate_colours_and_can_be_refused():
+def test_moves_alternate_colors_and_can_be_refused():
     game = carbine.chess()
     game.play("e2", "e4")
     assert game.turn == "black"

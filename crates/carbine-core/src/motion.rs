@@ -3,14 +3,14 @@ use glam::Vec3;
 
 use crate::node::{NodeId, Scene, SceneError, VecField};
 
-/// Earth gravity expressed the Carbine way: `gravityPull` is metres per second
+/// Earth gravity expressed the Carbine way: `gravityPull` is meters per second
 /// squared, so 10 is "normal" and 1.6 would be the Moon.
 pub const EARTH_GRAVITY_PULL: f32 = 10.0;
 
-/// Kilograms per cubic metre a body is taken to weigh when nobody has said. A
-/// metre cube is therefore 200 kg, and the weight a script has to beat to shove
+/// Kilograms per cubic meter a body is taken to weigh when nobody has said. A
+/// meter cube is therefore 200 kg, and the weight a script has to beat to shove
 /// one aside.
-pub const MASS_PER_CUBIC_METRE: f32 = 200.0;
+pub const MASS_PER_CUBIC_METER: f32 = 200.0;
 
 /// How a node relates to the physics step.
 #[derive(Component)]
@@ -89,8 +89,8 @@ impl Scene {
     }
 
     /// What this node weighs in kilograms: the mass written on it, or what its
-    /// box weighs at `MASS_PER_CUBIC_METRE` while nobody has said. A node whose
-    /// size cannot be read is taken for a metre cube.
+    /// box weighs at `MASS_PER_CUBIC_METER` while nobody has said. A node whose
+    /// size cannot be read is taken for a meter cube.
     pub fn mass(&self, id: NodeId) -> Result<f32, SceneError> {
         self.component::<Motion>(id)?;
         Ok(self.mass_of(id))
@@ -102,8 +102,8 @@ impl Scene {
     pub(crate) fn mass_of(&self, id: NodeId) -> f32 {
         let written = self.component::<Motion>(id).ok().and_then(|m| m.mass);
         written.unwrap_or_else(|| match self.vec_field(id, VecField::Size) {
-            Ok(size) => (size.x * size.y * size.z).max(0.0) * MASS_PER_CUBIC_METRE,
-            Err(_) => MASS_PER_CUBIC_METRE,
+            Ok(size) => (size.x * size.y * size.z).max(0.0) * MASS_PER_CUBIC_METER,
+            Err(_) => MASS_PER_CUBIC_METER,
         })
     }
 
@@ -212,15 +212,15 @@ mod tests {
         let mut scene = Scene::new();
         let crate_ = scene.create("cube", None, None).unwrap();
 
-        // The cube primitive at its own size is a metre cube.
-        assert_eq!(scene.mass(crate_).unwrap(), MASS_PER_CUBIC_METRE);
+        // The cube primitive at its own size is a meter cube.
+        assert_eq!(scene.mass(crate_).unwrap(), MASS_PER_CUBIC_METER);
 
         scene
             .set_vec_field(crate_, VecField::Size, Vec3::new(2.0, 3.0, 1.0))
             .unwrap();
         assert_eq!(
             scene.mass(crate_).unwrap(),
-            6.0 * MASS_PER_CUBIC_METRE,
+            6.0 * MASS_PER_CUBIC_METER,
             "six of them"
         );
 

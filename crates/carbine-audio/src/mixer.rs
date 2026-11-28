@@ -16,7 +16,7 @@ struct Voice {
     /// Position in the clip's frames, fractional so resampling stays smooth.
     cursor: f64,
     volume: f32,
-    /// -1 hard left, 0 centred, 1 hard right. Only stereo output reads it.
+    /// -1 hard left, 0 centered, 1 hard right. Only stereo output reads it.
     pan: f32,
     /// Distance attenuation applied on top of the script's volume.
     gain: f32,
@@ -297,7 +297,7 @@ impl Mixer {
     }
 }
 
-/// Stereo balance without losing level at the centre: the two gains add to one.
+/// Stereo balance without losing level at the center: the two gains add to one.
 /// A mono device ignores pan, which is all it can do.
 fn channel_gain(channel: usize, output_channels: usize, pan: f32) -> f32 {
     if output_channels < 2 {

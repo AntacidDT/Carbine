@@ -140,16 +140,27 @@ impl Disaster {
     }
 
     /// Where it is worst, in meters. Ignored while `node` is set, because the
-    /// object it rides is the centre then.
+    /// object it rides is the center then.
     #[getter]
-    fn epicentre(&self) -> PyResult<PyVec3> {
-        self.read(|event| PyVec3::plain(event.epicentre()))
+    fn epicenter(&self) -> PyResult<PyVec3> {
+        self.read(|event| PyVec3::plain(event.epicenter()))
     }
 
     #[setter]
-    fn set_epicentre(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
+    fn set_epicenter(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
         let value = extract_vec3(&value)?;
-        with_scene(|scene| scene.set_disaster_epicentre(self.id, value))
+        with_scene(|scene| scene.set_disaster_epicenter(self.id, value))
+    }
+
+    /// British spelling kept as an alias for older scripts.
+    #[getter(epicentre)]
+    fn epicentre_alias(&self) -> PyResult<PyVec3> {
+        self.epicenter()
+    }
+
+    #[setter(epicentre)]
+    fn set_epicentre_alias(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
+        self.set_epicenter(value)
     }
 
     /// Meters before it stops being felt. Zero, which is how every event starts,
@@ -177,8 +188,8 @@ impl Disaster {
         with_scene(|scene| scene.set_disaster_direction(self.id, value))
     }
 
-    /// The object this one rides: its place in the world becomes the centre, so a
-    /// funnel bolted to a fan follows the fan about. `None` puts the epicentre back.
+    /// The object this one rides: its place in the world becomes the center, so a
+    /// funnel bolted to a fan follows the fan about. `None` puts the epicenter back.
     #[getter]
     fn node<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyAny>>> {
         let node = self.read(|event| event.node())?;

@@ -168,7 +168,7 @@ impl PyPlayer {
         })
     }
 
-    /// Metres per second squared. 10 is Earth, 1.6 would be the Moon.
+    /// Meters per second squared. 10 is Earth, 1.6 would be the Moon.
     #[getter(gravityPull)]
     fn gravity_pull(&self) -> PyResult<f32> {
         with_scene(|scene| Ok(scene.player_gravity_pull()))

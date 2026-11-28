@@ -59,7 +59,7 @@ def from_the_side():
 
 def close_the_sky_over(system):
     """A real veil is spread over the whole map, and a 64 pixel frame only ever
-    holds a two metre box of it. Closing the box in on the eyes - and giving its
+    holds a two meter box of it. Closing the box in on the eyes - and giving its
     drops a size the sampler can resolve - is the only way a test can count them."""
     system.area = (2.0, 2.0, 2.0)
     system.count = 300
@@ -81,8 +81,8 @@ def fall(system, seconds):
 
 
 def card(at, color):
-    """A forty centimetre plate at whatever height the eyes are looking down past,
-    so the only thing that can change its colour is the air in front of it."""
+    """A forty centimeter plate at whatever height the eyes are looking down past,
+    so the only thing that can change its color is the air in front of it."""
     plate = carbine.new("rectangle")
     plate.size = (0.4, 0.4, 1.0)
     plate.position = at
@@ -206,7 +206,7 @@ def test_fog_is_a_knob_and_not_something_that_falls(clear_air):
     assert carbine.atmosphere.fog == 0.0, "and clear air is the other end"
 
 
-def test_a_fog_colour_can_be_written_the_way_an_object_writes_one(clear_air):
+def test_a_fog_color_can_be_written_the_way_an_object_writes_one(clear_air):
     carbine.atmosphere.fogColor = "#eb7a34"
     assert tuple(carbine.atmosphere.fogColor) == pytest.approx(
         (235 / 255, 122 / 255, 52 / 255), abs=1e-3
@@ -218,7 +218,7 @@ def test_a_fog_colour_can_be_written_the_way_an_object_writes_one(clear_air):
     carbine.atmosphere.fogColor = carbine.Vec3(0.25, 0.5, 0.75)
     assert tuple(carbine.atmosphere.fogColor) == pytest.approx((0.25, 0.5, 0.75), abs=1e-6)
 
-    with pytest.raises(ValueError, match="not a colour"):
+    with pytest.raises(ValueError, match="not a color"):
         carbine.atmosphere.fogColor = "nope"
 
 
@@ -243,7 +243,7 @@ def test_a_time_that_is_not_a_time_is_refused(clear_air):
         carbine.atmosphere.time([7, 30])
 
 
-def test_the_clock_moves_the_sun_and_colours_the_sky(clear_air):
+def test_the_clock_moves_the_sun_and_colors_the_sky(clear_air):
     sky = carbine.atmosphere.sky()
 
     carbine.atmosphere.time("12:00")
@@ -352,7 +352,7 @@ def test_a_sky_veil_follows_where_the_eyes_are(flat, clear_air):
         assert pixel(dry, 32, 32) == CLEAR
         assert flecks(carbine.readPixels(), dry) > 400, "no drops over these eyes"
 
-        # The next crowd is laid where the eyes have got to, five hundred metres on.
+        # The next crowd is laid where the eyes have got to, five hundred meters on.
         camera.position = (500.0, -4.0, 1.0)
         camera.target = (500.0, 0.0, 1.0)
         rain.restart()
@@ -398,8 +398,8 @@ def test_a_fog_takes_the_far_side_of_a_field_away(flat, clear_air):
         beside = pixel(pixels, 32, 32)
         away = pixel(pixels, 48, 32)
 
-        assert beside[0] == away[0] == 255, "fog never dims the colour it is mixed to"
-        assert away[1] - beside[1] > 40, f"the far card should grey out first: {beside} vs {away}"
+        assert beside[0] == away[0] == 255, "fog never dims the color it is mixed to"
+        assert away[1] - beside[1] > 40, f"the far card should gray out first: {beside} vs {away}"
 
         carbine.atmosphere.fog = 0.0
         assert pixel(carbine.readPixels(), 48, 32) == (255, 0, 0), "the clear air came back"
@@ -414,7 +414,7 @@ def test_a_shower_and_a_fog_share_the_frame(flat, clear_air):
     still cut across in front of it."""
     from_the_side()
     # The eyes look along the ground, so the sun has to come down the same line for
-    # the face they see to keep the colour it was given.
+    # the face they see to keep the color it was given.
     carbine.atmosphere.sky().sun = (0.0, -1.0, 0.0)
 
     wall = carbine.new("cube", name="Far wall")
@@ -429,7 +429,7 @@ def test_a_shower_and_a_fog_share_the_frame(flat, clear_air):
     try:
         rain.active = False
         dry = carbine.readPixels()
-        assert pixel(dry, 32, 32) == (255, 0, 0), "ten metres of clear air, red wall"
+        assert pixel(dry, 32, 32) == (255, 0, 0), "ten meters of clear air, red wall"
 
         rain.active = True
         falling = flecks(carbine.readPixels(), dry)
@@ -439,7 +439,7 @@ def test_a_shower_and_a_fog_share_the_frame(flat, clear_air):
         carbine.atmosphere.fog = 60.0
         rain.active = False
         only_fog = carbine.readPixels()
-        assert pixel(only_fog, 32, 32)[0] == 255, "fog never dims the colour it is mixed to"
+        assert pixel(only_fog, 32, 32)[0] == 255, "fog never dims the color it is mixed to"
         assert pixel(only_fog, 32, 32)[1] > 150, "the fog has swallowed the far wall"
 
         rain.active = True

@@ -25,7 +25,7 @@ def scenery(*, at, size, kind="cube"):
 
 
 def crate(*, at, collide=True, falls=True):
-    """A one metre cube with its collider switched on and gravity owning it."""
+    """A one meter cube with its collider switched on and gravity owning it."""
     box = carbine.new("cube")
     box.size = (1.0, 1.0, 1.0)
     box.position = at
@@ -114,7 +114,7 @@ def test_a_crate_lands_on_a_table_and_names_it():
     box = crate(at=(0.0, 0.0, 3.0))
     settle()
 
-    # The table's top face is 1.1 up, so a one metre cube rests half a metre on.
+    # The table's top face is 1.1 up, so a one meter cube rests half a meter on.
     assert box.position.z == pytest.approx(1.6, abs=1e-3), box.position
     assert box.touching() == [table]
     assert type(box.touching()[0]) is carbine.Object, "scenery comes back as scenery"
@@ -143,7 +143,7 @@ def test_an_anvil_barely_gives_way_to_a_bolt():
     anvil.mass = 2000.0
     bolt.mass = 0.05
 
-    # Twenty centimetres the two boxes share, handed out between them.
+    # Twenty centimeters the two boxes share, handed out between them.
     carbine.step(SECOND)
 
     assert bolt.position.x - 0.8 > 0.19, "the bolt takes nearly all of it"

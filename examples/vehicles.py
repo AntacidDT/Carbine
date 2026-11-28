@@ -2,8 +2,8 @@
 
     python examples/vehicles.py
 
-`carbine.new("Vehicle")` writes a hatchback - 4.4 by 2 by 1.2 metres, 2112 kilograms at
-the world's own two hundred to the cubic metre - already in the solver, already held by
+`carbine.new("Vehicle")` writes a hatchback - 4.4 by 2 by 1.2 meters, 2112 kilograms at
+the world's own two hundred to the cubic meter - already in the solver, already held by
 gravity, because only a body the engine moves can answer a wheel. Everything about how
 it handles is a knob written on that one node: `type` ("arcade" or "drift", and
 `carbine.handlingTypes()` lists them), `topSpeed`, `turnRate`, `grip`. What a driver
@@ -17,8 +17,8 @@ somewhere to sit and rides along; `new("DriverSeat", parent=car)` is the seat th
 drives, and it drives the object directly above it. The kind word said it, so there is
 no `driveParent` to remember to throw. A seat draws nothing and collides with nothing -
 it is a place in the car the solver can hold a body at. Its position is written in the
-car's own metres, so the parent's size scales it: the two below land 1.1 m ahead of the
-centre, 0.44 m to one side and 0.24 m up, where a driver and a stowaway read as being in
+car's own meters, so the parent's size scales it: the two below land 1.1 m ahead of the
+center, 0.44 m to one side and 0.24 m up, where a driver and a stowaway read as being in
 the chassis rather than stuck through the nose of it.
 
 `E` puts you in the nearest empty driver seat and takes you out again. While you are in
@@ -42,7 +42,7 @@ of it. A car at full throttle stops with its nose on the face and the face stays
 it was put. The cones are there for the other half of the same weight: a pair that
 rides into each other trades pace, so a cone gets nearly the whole of the speed the car
 came with and the car keeps the part its own weight is worth. A shove moves a body by
-giving it the speed of the shove, not by dragging it a few centimetres a step.
+giving it the speed of the shove, not by dragging it a few centimeters a step.
 
 The orange car also carries a stowaway in its passenger seat - an entity, sitting in a
 plain seat, riding along and driving nothing - which is the difference between the two
@@ -64,14 +64,14 @@ import carbine
 
 ORANGE = "#eb7a34"
 NAVY = "#2f6cb3"
-GREY = "#6b7280"
+GRAY = "#6b7280"
 
-# (name, colour, handling) for the two cars, parked side by side facing down the track.
+# (name, color, handling) for the two cars, parked side by side facing down the track.
 CARS = [("Arcade", ORANGE, "arcade"), ("Slide", NAVY, "drift")]
 
 # Where the two seats sit inside the chassis. A child's position is in its parent's
 # own meters, so it is scaled by the parent's size: 0.25 of a 4.4 m hatchback is 1.1 m
-# ahead of the centre, and 0.22 of a 2 m wide one is 0.44 m to the left of it.
+# ahead of the center, and 0.22 of a 2 m wide one is 0.44 m to the left of it.
 DRIVER_SEAT = (0.25, 0.22, 0.2)
 PASSENGER_SEAT = (0.25, -0.22, 0.2)
 
@@ -95,7 +95,7 @@ def wheel_of(body):
 
 
 def nearest(parked, at):
-    """The car whose centre is closest to `at`, with its driver seat, and how far off it
+    """The car whose center is closest to `at`, with its driver seat, and how far off it
     is. A car is a body the solver moves, so asking it where it got to is the whole of
     what a person walking up to a row of them does."""
     best, best_distance = None, None
@@ -135,7 +135,7 @@ def main() -> None:
     wall = carbine.new("cube", name="Wall")
     wall.size = (0.8, 40.0, 3.0)
     wall.position = (40.0, 0.0, 1.5)
-    wall.color = GREY
+    wall.color = GRAY
     wall.collision = True
     wall.anchored = True
 

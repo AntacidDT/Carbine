@@ -48,7 +48,7 @@ pub(crate) const FLOAT: u32 = 5126;
 ///
 /// Written as a matrix rather than as a quarter-turn quaternion because every entry is 0, 1 or
 /// -1. A `cos(90°)` in `f32` is not quite zero, and a mesh that only ever crosses this way would
-/// come out a tenth of a micrometre off its own corners for no reason.
+/// come out a tenth of a micrometer off its own corners for no reason.
 pub(crate) fn up_fix() -> glam::Mat4 {
     glam::Mat4::from_cols_array(&[
         1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
@@ -93,14 +93,14 @@ impl Transform {
         Transform::from_matrix(flip * self.matrix() * flip.transpose())
     }
 
-    /// The same crossing travelled backwards, for writing a model out again.
+    /// The same crossing traveled backwards, for writing a model out again.
     fn to_y_up(self) -> Transform {
         let flip = up_fix();
         Transform::from_matrix(flip.transpose() * self.matrix() * flip)
     }
 }
 
-/// Surface colour. glTF's `baseColorFactor` is linear light and Carbine's palette is
+/// Surface color. glTF's `baseColorFactor` is linear light and Carbine's palette is
 /// display-referred, so the components arrive already moved into the space the renderer expects.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Material {

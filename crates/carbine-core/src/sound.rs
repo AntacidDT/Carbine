@@ -161,7 +161,7 @@ impl Scene {
     /// non-looping clip and turn this back off; that write comes from the audio
     /// layer, not from a script.
     /// Whether the voice is placed in the world: panned around the listener and
-    /// faded with distance. Off keeps the old centre-only playback.
+    /// faded with distance. Off keeps the old center-only playback.
     pub fn sound_spatial(&self, id: NodeId) -> Result<bool, SceneError> {
         Ok(self.sound(id)?.spatial)
     }

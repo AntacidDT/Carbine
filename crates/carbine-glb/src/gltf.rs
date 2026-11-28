@@ -201,12 +201,12 @@ fn part(file: &File, primitive: &Json) -> Result<Part> {
     })
 }
 
-/// A colour in the space the renderer works in.
+/// A color in the space the renderer works in.
 ///
 /// glTF writes `baseColorFactor` as linear light and Carbine's whole palette is display-referred,
-/// so the three colour channels are gamma-encoded on the way in. Alpha stays as the file wrote it
-/// — it is a coverage rather than a colour, and the shader blend treats it as one. A `MASK`
-/// material keeps its colour and is drawn solid, because there is no discard anywhere here.
+/// so the three color channels are gamma-encoded on the way in. Alpha stays as the file wrote it
+/// — it is a coverage rather than a color, and the shader blend treats it as one. A `MASK`
+/// material keeps its color and is drawn solid, because there is no discard anywhere here.
 fn material(value: &Json) -> Material {
     let factor = value
         .get("pbrMetallicRoughness")
@@ -243,7 +243,7 @@ fn encode_srgb(linear: f32) -> f32 {
 /// Normals built from the triangles themselves, for a file that shipped none.
 ///
 /// Each face normal is added to its three corners weighted by its own area, which is the cross
-/// product's length, and the sums are normalised. A corner no triangle reaches gets the up axis
+/// product's length, and the sums are normalized. A corner no triangle reaches gets the up axis
 /// instead of a NaN.
 fn face_normals(positions: &[Vec3], indices: &[u32]) -> Vec<Vec3> {
     let mut normals = vec![Vec3::ZERO; positions.len()];

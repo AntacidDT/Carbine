@@ -68,7 +68,7 @@ def test_the_keyboard_walks_the_player_forward(walker):
     walk_forward()
 
     where = walker.position
-    # One second at six metres a second, less the short ramp up to speed.
+    # One second at six meters a second, less the short ramp up to speed.
     assert 5.4 <= where.x <= 6.1, where
     assert where.y == pytest.approx(0.0, abs=0.01)
     assert where.z == 0.0

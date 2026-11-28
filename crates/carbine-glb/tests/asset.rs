@@ -129,13 +129,13 @@ fn stands_the_asset_up_without_moving_anything_it_should_not() {
         plane.distance(Vec3::new(73.0, 62.55, 19.09)) < 0.02,
         "Transport Plane came out {plane}"
     );
-    // A tank that is 2.2 m wide, 6.8 m along its nose, and a metre tall is a tank in metres.
+    // A tank that is 2.2 m wide, 6.8 m along its nose, and a meter tall is a tank in meters.
     let heavy = extent(&model, "Heavy Tank");
     assert!(
         heavy.distance(Vec3::new(2.21, 6.78, 1.03)) < 0.02,
         "Heavy Tank came out {heavy}"
     );
-    // The jet is the small one, not the 73 metre thing — which is the whole file's box.
+    // The jet is the small one, not the 73 meter thing — which is the whole file's box.
     assert!(extent(&model, "Fighter Jet").z < 2.0);
 }
 
@@ -186,7 +186,7 @@ fn writes_the_asset_out_and_reads_the_same_asset_back() {
             assert_eq!(part.indices, other.indices);
             assert_eq!(part.uvs, other.uvs);
             assert!(part.material.name == other.material.name);
-            // A colour goes linear -> displayed on the way in and back on the way out, so
+            // A color goes linear -> displayed on the way in and back on the way out, so
             // what survives is the picture, not the exact bits.
             for (channel, other) in part.material.color.iter().zip(other.material.color) {
                 assert!((channel - other).abs() < 1e-5, "{channel} != {other}");

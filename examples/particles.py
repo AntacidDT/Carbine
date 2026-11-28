@@ -8,7 +8,7 @@ embers hang off a chimney, so the box they fly out of is the chimney's place in 
 world rather than a coordinate someone typed.
 
 The knobs are the ones a script gets - shape, count, size, speed, direction, area,
-lifetime, seed, colour, image, collide, splash, recycle - and the maths behind them
+lifetime, seed, color, image, collide, splash, recycle - and the maths behind them
 lives in Rust: where a drop is born, how far it travels in a step, what stops it and
 what it throws back when it does. So this file only says what is flying.
 
@@ -34,8 +34,8 @@ ORANGE = "#eb7a34"
 ICE = "#bad3e6"
 SNOW = "#fff8f0"
 
-# The chimney the embers ride, and the height their box is centred at: a cube of six
-# metres standing on the ground has its top at six.
+# The chimney the embers ride, and the height their box is centered at: a cube of six
+# meters standing on the ground has its top at six.
 CHIMNEY_TOP = 6.0
 
 

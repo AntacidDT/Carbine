@@ -16,13 +16,13 @@ def pixel(data, x, y, width=WIDTH):
 
 
 def near(found, want, tolerance=6):
-    """Whether a pixel is the colour it was asked for, allowing for the couple of
+    """Whether a pixel is the color it was asked for, allowing for the couple of
     steps BC7 spends and for whatever the light in the scene decided to do to it."""
     return all(abs(a - b) <= tolerance for a, b in zip(found, want))
 
 
 def painted(data):
-    """Every pixel brighter than the clear colour, that is everything the world
+    """Every pixel brighter than the clear color, that is everything the world
     objects actually painted."""
     return [tuple(data[i : i + 3]) for i in range(0, len(data), 4) if data[i] > 40]
 
@@ -91,7 +91,7 @@ def test_an_invisible_object_leaves_the_frame(flat):
         card.destroy()
 
 
-def test_an_empty_scene_is_only_the_clear_colour(flat):
+def test_an_empty_scene_is_only_the_clear_color(flat):
     pixels = carbine.readPixels()
     assert pixel(pixels, 32, 32) == CLEAR
     assert pixel(pixels, 0, 0) == CLEAR
@@ -177,7 +177,7 @@ def test_a_cube_shows_a_lit_top_and_a_wall_in_ambient(headless):
         cube.color = (1.0, 0.0, 0.0)
         reds = [rgb[0] for rgb in painted(carbine.readPixels()) if rgb[0] > rgb[1] + 20]
 
-        # The face pointing into the light keeps the full colour; a wall facing
+        # The face pointing into the light keeps the full color; a wall facing
         # away from it falls to the scene's ambient level.
         assert max(reds) > 250, reds
         assert 70 <= min(reds) <= 82, min(reds)
@@ -236,7 +236,7 @@ def test_the_sky_graduates_from_horizon_to_zenith(headless):
 
     pixels = carbine.readPixels()
     # Looking along the ground: the top of the frame is sky, the bottom is under
-    # the horizon and stays at the horizon colour.
+    # the horizon and stays at the horizon color.
     assert pixel(pixels, 32, 2)[0] < 120, pixel(pixels, 32, 2)
     assert pixel(pixels, 32, 62) == (255, 255, 255)
 
@@ -262,7 +262,7 @@ def test_grain_roughens_the_backdrop_without_hiding_it(headless):
 
 def roughness(line):
     """How much a run changes by more than the ground it lies on asks for: the mean of
-    its second differences, which a haze a pixel shares with its neighbours answers with
+    its second differences, which a haze a pixel shares with its neighbors answers with
     about a level and a throw of the dice in every pixel answers with seven."""
     steps = [line[i] - 2 * line[i + 1] + line[i + 2] for i in range(len(line) - 2)]
     return sum(abs(step) for step in steps) / len(steps)
@@ -285,7 +285,7 @@ def skyward(headless):
     The haze is laid about a degree and a half wide, so here one blob covers a dozen
     pixels and a run down the frame is a handful of blobs; through the wide lens a world
     opens on the same haze is finer than a pixel, and no test could tell it from a
-    static. The backdrop keeps the colours it was given, because the ask is how its dust
+    static. The backdrop keeps the colors it was given, because the ask is how its dust
     is laid and not what the gradient looks like."""
     sky = carbine.atmosphere.sky()
     camera = carbine.camera()
@@ -334,7 +334,7 @@ def test_the_backdrop_carries_its_dust_as_a_haze_and_not_a_static(skyward):
         assert rough <= 2.0, f"the backdrop is laid {rough} levels rough: {with_dust}"
         gave_back = reversals(with_dust)
         assert gave_back <= 24, f"the backdrop gives back {gave_back} levels: {with_dust}"
-        # Centred, so the dust never tints the gradient it lies on.
+        # Centered, so the dust never tints the gradient it lies on.
         assert abs(sum(with_dust) - sum(without)) <= 2.0 * HEIGHT, (without, with_dust)
 
 
@@ -347,7 +347,7 @@ def test_a_texture_paints_the_object(flat, skin):
         assert tile.texture == skin
 
         # A packed skin is BC7, which spends a couple of steps even on a flat block,
-        # so the ask is the colour the picture carries, not the byte it was drawn with.
+        # so the ask is the color the picture carries, not the byte it was drawn with.
         pixels = carbine.readPixels()
         assert near(pixel(pixels, 24, 24), (255, 0, 0)), "top left"
         assert near(pixel(pixels, 40, 24), (0, 255, 0)), "top right"

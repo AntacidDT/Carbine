@@ -55,7 +55,7 @@ impl PyLight {
         with_scene(|scene| Ok(scene.light().softness))
     }
 
-    /// Metres around the eyes the cast reaches. Anything past it is lit and casts
+    /// Meters around the eyes the cast reaches. Anything past it is lit and casts
     /// nothing.
     #[getter]
     fn reach(&self) -> PyResult<f32> {

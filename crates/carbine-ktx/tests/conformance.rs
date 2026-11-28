@@ -12,7 +12,7 @@ const LEVEL_INDEX: usize = 24;
 const HEADER: usize = 80;
 
 /// A picture with hard edges, a diagonal, a ramp and a hole, so a codec cannot pass by
-/// averaging a flat colour.
+/// averaging a flat color.
 fn picture(width: u32, height: u32) -> Vec<u8> {
     let mut pixels = Vec::with_capacity((width * height * 4) as usize);
     for y in 0..height {
@@ -159,22 +159,22 @@ fn the_gpu_reads_back_the_picture_that_was_packed() {
     assert_eq!(decoded.len(), source.len());
 
     // Alpha is the channel a script blends on, so it has to survive nearly exactly;
-    // BC7 spends its bits on colour and gives a hard-edged picture a few levels a channel.
+    // BC7 spends its bits on color and gives a hard-edged picture a few levels a channel.
     let mut worst_alpha = 0u32;
     for (source, decoded) in source.chunks(4).zip(decoded.chunks(4)) {
         worst_alpha = worst_alpha.max(source[3].abs_diff(decoded[3]) as u32);
     }
     assert!(worst_alpha <= 2, "alpha drifted by {worst_alpha}");
 
-    let colour = psnr(&source, &decoded);
-    assert!(colour > 35.0, "a colour psnr of {colour:.1} dB");
+    let color = psnr(&source, &decoded);
+    assert!(color > 35.0, "a color psnr of {color:.1} dB");
 }
 
 #[test]
-fn a_flat_colour_keeps_its_own_through_a_block() {
+fn a_flat_color_keeps_its_own_through_a_block() {
     // The renderer's pixel tests lean on this: a skin of flat halves arrives as those
     // halves, give or take a BC7 step, because every block it is cut from holds one
-    // colour and one alpha and the encoder has nothing to spend bits on.
+    // color and one alpha and the encoder has nothing to spend bits on.
     let mut pixels = Vec::new();
     for row in 0..8 {
         for _ in 0..8 {

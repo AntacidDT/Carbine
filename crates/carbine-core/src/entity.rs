@@ -44,7 +44,7 @@ impl EntityData {
     /// pause from the last one has to have run out.
     ///
     /// "Run out" allows for a tenth of a millisecond, because the timer is
-    /// subtracted a frame at a time in the metre-sized floats the world is written
+    /// subtracted a frame at a time in the meter-sized floats the world is written
     /// in. A script that waits exactly `hitPause` deserves its hit, not a rounding
     /// error that swallows it.
     fn can_be_hit(&self) -> bool {

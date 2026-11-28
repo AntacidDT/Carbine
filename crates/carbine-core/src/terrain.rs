@@ -163,7 +163,7 @@ impl Terrain {
         self.size * 0.5
     }
 
-    /// The height of the ground at a place in the node's own metres, or `None` outside
+    /// The height of the ground at a place in the node's own meters, or `None` outside
     /// the map. Between grid points the four around it are blended by how close it is,
     /// which is the same smooth the mesh is drawn with.
     fn sample(&self, x: f32, y: f32) -> Option<f32> {
@@ -189,7 +189,7 @@ impl Terrain {
 }
 
 /// How many hills lie across the map. The noise is counted in these rather than in
-/// metres, so the same seed names the same shape whichever size it is stretched to.
+/// meters, so the same seed names the same shape whichever size it is stretched to.
 const FEATURES: f32 = 3.0;
 
 /// The ceiling a generator may plant on one map.
@@ -443,7 +443,7 @@ impl Scene {
         self.component::<Terrain>(id)
     }
 
-    /// Metres the map reaches along the ground, length and width.
+    /// Meters the map reaches along the ground, length and width.
     pub fn terrain_size(&self, id: NodeId) -> Result<Vec2, SceneError> {
         Ok(self.terrain(id)?.size)
     }
@@ -456,7 +456,7 @@ impl Scene {
         })
     }
 
-    /// How tall the hills stand above the node, in metres.
+    /// How tall the hills stand above the node, in meters.
     pub fn terrain_relief(&self, id: NodeId) -> Result<f32, SceneError> {
         Ok(self.terrain(id)?.relief)
     }
@@ -593,7 +593,7 @@ impl Scene {
 }
 
 /// A map has to reach somewhere to be ground: a nil or negative side is folded to a
-/// metre so a stray knob never lays a map with no area to stand on.
+/// meter so a stray knob never lays a map with no area to stand on.
 fn sane_size(size: Vec2) -> Vec2 {
     Vec2::new(
         if size.x.is_finite() && size.x > 0.0 {
@@ -679,20 +679,20 @@ mod tests {
     fn the_floor_under_a_spot_is_the_map_there() {
         let mut scene = Scene::new();
         let id = map(&mut scene, Seed::of("floor"));
-        // Raise the whole map a metre so the answer is clearly the map's and not the
+        // Raise the whole map a meter so the answer is clearly the map's and not the
         // flat ground it stands on.
         scene
             .set_vec_field(id, VecField::Position, Vec3::new(0.0, 0.0, 1.0))
             .unwrap();
 
         let mesh = scene.mesh(id).unwrap();
-        // A grid point's height is the mesh's own, plus the metre the node was lifted.
-        let centre = mesh.positions[32 * 65 + 32].z;
+        // A grid point's height is the mesh's own, plus the meter the node was lifted.
+        let center = mesh.positions[32 * 65 + 32].z;
         let floor = scene.floor_at(0.0, 0.0);
         assert!(
-            (floor - (centre + 1.0)).abs() < 1e-3,
+            (floor - (center + 1.0)).abs() < 1e-3,
             "{floor} vs {}",
-            centre + 1.0
+            center + 1.0
         );
 
         // Outside the map the flat ground answers instead.
@@ -742,7 +742,7 @@ mod tests {
         }
         let at = scene.vec_field(crate_, VecField::Position).unwrap();
         let floor = scene.floor_at(at.x, at.y);
-        // The crate's underside is half a metre below its pivot.
+        // The crate's underside is half a meter below its pivot.
         assert!(
             (at.z - 0.25 - floor).abs() < 1e-2,
             "the crate rests on the hill: {at:?} floor {floor}"
@@ -891,7 +891,7 @@ mod tests {
             scene.mesh(id).unwrap().positions,
             "the copy draws the same hills"
         );
-        // Lift the copy and ask the floor under its centre: the copy's own ground
+        // Lift the copy and ask the floor under its center: the copy's own ground
         // answers, so a walker would stand on it.
         scene
             .set_vec_field(copy, VecField::Position, Vec3::new(40.0, 0.0, 2.0))

@@ -11,7 +11,7 @@ use crate::input::Key;
 use crate::motion::EARTH_GRAVITY_PULL;
 use crate::node::{NodeId, Scene, SceneError, VecField};
 
-/// Metres per second a player walks by default.
+/// Meters per second a player walks by default.
 pub const WALK_SPEED: f32 = 5.0;
 
 /// Degrees of turn per pixel of mouse movement.
@@ -544,7 +544,7 @@ mod tests {
         let position = scene.player_position();
         assert!(
             (5.4..=6.05).contains(&position.x),
-            "one second at six metres a second, less the short ramp up to speed: {position}"
+            "one second at six meters a second, less the short ramp up to speed: {position}"
         );
         assert!(position.y.abs() < 0.01);
         assert_eq!(position.z, GROUND_HEIGHT);
@@ -673,7 +673,7 @@ mod tests {
         scene.set_player_distance(4.0);
         scene.step(0.0);
         let third = scene.camera();
-        // Looking along +x, so the camera parks four metres back at the height of
+        // Looking along +x, so the camera parks four meters back at the height of
         // the head it is following.
         let near = |a: Vec3, b: Vec3| (a - b).length() < 1e-4;
         assert!(
@@ -724,7 +724,7 @@ mod tests {
         assert_eq!(
             placed,
             Vec3::new(0.0, 0.0, 1.0),
-            "a two metre cube stands on its bottom face"
+            "a two meter cube stands on its bottom face"
         );
         let turned = scene.vec_field(body, VecField::RotationEuler).unwrap();
         assert!(

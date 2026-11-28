@@ -21,7 +21,7 @@ person asks for on purpose.
     0         hand the choice back to the machine
     e         lay the edge the other way: woven straight, or stepped blocks
     g         the daylight off or on, which is the only way to see the lamps plainly
-    r         the reach of the two lamps, nine metres or three
+    r         the reach of the two lamps, nine meters or three
     n / b     run the clock on, or back: the sun moves and the shades swing after it
     t         the backdrop on or off, which is the only thing sky fill depends on
     WASD walk - mouse look - space jump - ESC releases the mouse - close to quit
@@ -39,7 +39,7 @@ Look at the far edge of the wall's shade, because that is what the rungs are pri
 on: four readings cannot make an edge any crisper than it is, and sixteen can fade it
 out instead of ending it. `t` is the other half of the same picture - the light the
 sun leaves out is borrowed from the backdrop, so switching the backdrop off takes the
-colour out of the shade as well as the blue out of the sky.
+color out of the shade as well as the blue out of the sky.
 
 The backdrop carries its own dust, and it is worth knowing which way that is laid
 because it covers more of the frame than any shade does: `sky.noise` says how much, and
@@ -53,7 +53,7 @@ How that edge is *drawn* is a second knob, and it costs nothing: `carbine.lightT
 read between its texels, the readings lie about a texel apart, so the blur is woven out
 of the picture it was drawn from rather than out of a handful of dice thrown on it, and
 the whole weave turns slowly as the cast goes by instead of jumping between one pixel
-and the next. A pixel and its neighbours therefore weigh nearly the same readings, which
+and the next. A pixel and its neighbors therefore weigh nearly the same readings, which
 is what lets a shade fade instead of grain. The readings far out in the blur count for
 less than the one under the pixel, and the shade is taken off along the border of the
 cast's picture instead of cut by it. "blocky" does none of
@@ -61,15 +61,15 @@ that: one texel per pixel, the same handful of texels in every pixel, weighed al
 and the shade stops dead at the edge of the picture. Blocks are a look some games want,
 so `e` hands it to them; `1` has no cast either way and so no look either.
 
-The cast is a picture of the world centred on wherever the eyes stand, drawn out to the
+The cast is a picture of the world centered on wherever the eyes stand, drawn out to the
 reach the rung gives it; a thing further off than that is lit and casts nothing, which
 is why a heavier rung buys distance as well as a softer edge.
 
 Lights are nodes, too. `carbine.new("Light")` writes one: an object that draws nothing,
 hangs in the tree like anything else - on the root, or under a pillar that carries it
 along - and lights the world within its reach. It carries a `brightness` (1 is what a
-lamp is born with), a `color`, which is the colour of the light and not of a surface, a
-`reach` in metres, and a `type`, either `"straight"` or `"blocky"`, which is how it lays
+lamp is born with), a `color`, which is the color of the light and not of a surface, a
+`reach` in meters, and a `type`, either `"straight"` or `"blocky"`, which is how it lays
 its own falloff. Left alone a lamp lays its edge the way the world does, so `e` moves the
 lamps with the sun without anyone writing on them.
 
@@ -79,7 +79,7 @@ it is the same two knobs. It shines from one direction rather than out of one pl
 its `shape` reads `"sun"` and stays that way - a second sun would need a second picture
 of the world to cast out of. `g` switches the daylight off, which is the fastest way to
 see what the two lamps by the pillars are actually doing, and `r` takes their reach from
-nine metres to three and back.
+nine meters to three and back.
 
 A lamp gives light and hides nothing: the rungs above "low" cast the *sun's* shade, and a
 lamp standing in a doorway lights the floor in front of it without throwing the door
@@ -107,9 +107,9 @@ CLOCK_PER_SECOND = 0.7
 # side, and one wall further off to lay a shade across the whole field.
 PILLARS = [(-6.0, -6.0, 3.0), (-2.0, -6.0, 5.0), (2.0, -6.0, 7.0), (6.0, -6.0, 4.0)]
 
-# (x, y, height, colour) - two lamps stood in front of the ends of that row, one warm
+# (x, y, height, color) - two lamps stood in front of the ends of that row, one warm
 # and one cold, so their pools lie apart and one can be seen ending while the other is
-# still lit. A lamp's colour is the colour of the light it throws, not of a surface.
+# still lit. A lamp's color is the color of the light it throws, not of a surface.
 LAMPS = [(-6.0, -4.4, 1.6, ORANGE), (6.0, -4.4, 1.6, NAVY)]
 
 # What `r` hands the lamps between: far enough to reach the ground the eyes stand on,
@@ -191,7 +191,7 @@ def main() -> None:
         balls.append(ball)
 
     # Two lamps, written like any other node and hung on the root. Neither one draws
-    # itself: what they do is give the ground and the pillars a colour the sun did not.
+    # itself: what they do is give the ground and the pillars a color the sun did not.
     lamps = []
     for index, (across, away, high, tint) in enumerate(LAMPS):
         lamp = carbine.new("Light", name=f"Lamp {index + 1}")

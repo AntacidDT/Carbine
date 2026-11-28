@@ -32,12 +32,12 @@ pub const KIND: &str = "vehicle";
 pub const SEAT_KIND: &str = "seat";
 pub const DRIVER_SEAT_KIND: &str = "driverSeat";
 
-/// The chassis a vehicle is born with, in metres: a hatchback, because that is what
+/// The chassis a vehicle is born with, in meters: a hatchback, because that is what
 /// someone typing `new("Vehicle")` means. A script that wants a lorry writes `size`.
 const CHASSIS: Vec3 = Vec3::new(4.4, 2.0, 1.2);
 
-/// Metres per second a vehicle born without an answer can be driven up to - seventy
-/// two kilometres an hour, the speed of a car in town.
+/// Meters per second a vehicle born without an answer can be driven up to - seventy
+/// two kilometers an hour, the speed of a car in town.
 const DEFAULT_TOP_SPEED: f32 = 20.0;
 
 /// Degrees per second the nose swings at full lock: a U-turn in a bit over two seconds.
@@ -47,11 +47,11 @@ const DEFAULT_TURN_RATE: f32 = 120.0;
 /// turn keeps sliding for a beat, high enough that it stops sliding eventually.
 const DEFAULT_GRIP: f32 = 0.5;
 
-/// Metres per second squared a full throttle gives a car. Reaching the top speed of a
+/// Meters per second squared a full throttle gives a car. Reaching the top speed of a
 /// hatchback takes a couple of seconds, which is about the feel a script expects.
 const ACCELERATION: f32 = 8.0;
 
-/// Metres per second squared at the hardest the brake can be stamped on. A brake
+/// Meters per second squared at the hardest the brake can be stamped on. A brake
 /// outranks an accelerator, the way one foot covers both pedals.
 const BRAKING: f32 = 20.0;
 
@@ -112,7 +112,7 @@ pub fn seat_kind(name: &str) -> Option<bool> {
 #[derive(Clone, Copy, Component)]
 pub(crate) struct Vehicle {
     handling: HandlingType,
-    /// Metres per second a full throttle is chasing.
+    /// Meters per second a full throttle is chasing.
     top_speed: f32,
     /// Degrees per second the nose turns at full lock.
     turn_rate: f32,
@@ -176,7 +176,7 @@ pub(crate) struct Seated {
     pub(crate) seat: NodeId,
 }
 
-/// Metres per second a rider is thrown clear of a wreck, on top of the speed the
+/// Meters per second a rider is thrown clear of a wreck, on top of the speed the
 /// wreck itself was going.
 const EJECTION_SPEED: f32 = 4.0;
 
@@ -558,7 +558,7 @@ impl Scene {
         self.set_handling(id, handling)
     }
 
-    /// Metres per second a full throttle drives this vehicle up to.
+    /// Meters per second a full throttle drives this vehicle up to.
     pub fn top_speed(&self, id: NodeId) -> Result<f32, SceneError> {
         Ok(self.vehicle(id)?.top_speed)
     }
@@ -1174,7 +1174,7 @@ mod tests {
         let speed = rolling(&scene, id);
         assert!(
             speed.x > 7.5 && speed.x < 8.2,
-            "{speed}: eight metres a second gained in a second"
+            "{speed}: eight meters a second gained in a second"
         );
     }
 

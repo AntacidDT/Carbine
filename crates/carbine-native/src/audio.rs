@@ -264,7 +264,7 @@ pub(crate) fn stop_all() {
 }
 
 /// Where a voice sits for the listener: pan from camera right, and a gentle
-/// distance fade. A script that left the voice non-spatial gets the old centred,
+/// distance fade. A script that left the voice non-spatial gets the old centered,
 /// full-volume sound.
 fn spatial(scene: &Scene, id: NodeId, enabled: bool) -> (f32, f32) {
     if !enabled {

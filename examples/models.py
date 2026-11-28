@@ -8,14 +8,14 @@ anybody else's at runtime - and what the file names arrives as nodes of the scen
 per node, plus one more for every extra surface a node carries that it cannot wear
 itself. So a turret is still a node under its tank, a seat marker is still a place inside
 it, and a script can name either one and move it. A file written in Y-up is stood up into
-this Z-up world by the same read, and a base colour is encoded on the way in - both done
+this Z-up world by the same read, and a base color is encoded on the way in - both done
 once, in the reader, rather than in every script that loads something.
 
 The asset this file asks for is a hangar rather than a model: ten vehicles in one file,
 of which four have a floor to stand on. `#Heavy Tank` on the end of the path pulls one
 branch out of it, which is how a level author wears a single thing from a shared file;
 the whole file, asked for with no `#`, brings all ten and leaves them stacked on top of
-one another, because a modelling program lays objects out about their own origins. The
+one another, because a modeling program lays objects out about their own origins. The
 first print below reads the file through the scene, and the parked row asks the same file
 one branch at a time.
 
@@ -31,7 +31,7 @@ a hatchback, and a crate that weighs less than it gets shoved out of the way.
 
 The floor holds a body by the lowest point it is drawn with rather than by its pivot, and
 for a loaded model those are not the same place: every vehicle in this hangar hangs most of
-a metre of bodywork under the origin the file stood it on, so the pivot is left that far
+a meter of bodywork under the origin the file stood it on, so the pivot is left that far
 clear of the ground and the tyres are what rests on it.
 
 Each parked vehicle is collided as `collisionType = "mesh"` rather than left as the box its
@@ -90,8 +90,8 @@ CRATES = [(14.0, 3.0), (17.0, -3.0), (20.0, 1.0)]
 
 # Where a seat goes on a loaded vehicle. A model gives no handle on its own top, so this
 # is a share of the height the file measures - which is the kind of thing a script is
-# allowed to guess at, and to change the moment the modelling program is opened. These
-# four hang their body under the pivot, so the pivot is already a fraction of a metre off
+# allowed to guess at, and to change the moment the modeling program is opened. These
+# four hang their body under the pivot, so the pivot is already a fraction of a meter off
 # the floor when this share of the measured height is taken above it.
 ROOF = 0.6
 
@@ -101,7 +101,7 @@ def counted(node):
     return 1 + sum(counted(child) for child in node.children)
 
 
-def metres(where):
+def meters(where):
     return " x ".join(f"{value:.2f}" for value in where)
 
 
@@ -114,7 +114,7 @@ def surveyed(path):
     print(f"{os.path.basename(path)}: {len(hangar.children)} vehicles in one file")
     for root in hangar.children:
         print(
-            f"  {root.name}: {counted(root)} nodes, {metres(root.size)} m, "
+            f"  {root.name}: {counted(root)} nodes, {meters(root.size)} m, "
             f"{root.mass:,.0f} kg"
         )
     hangar.destroy()
@@ -209,7 +209,7 @@ def swung(turret, homes, tank):
         turret.position = (at[0] + OFF[0], at[1] + OFF[1], at[2] + OFF[2])
         turret.rotationEuler = (turned[0], turned[1], turned[2] + TURNED[2])
         word = f"lifted {OFF[2]:g} m off the hull and swung {TURNED[2]:g} deg"
-    print(f"{turret.name} {word} - the {tank.name} measures {metres(tank.size)} m now")
+    print(f"{turret.name} {word} - the {tank.name} measures {meters(tank.size)} m now")
 
 
 def main() -> None:
@@ -244,7 +244,7 @@ def main() -> None:
         tank, wheel, gun = parked(ASSET, label, at)
         seat = marked(tank)
         print(
-            f"{label}: {metres(tank.size)} m at {tank.mass:,.0f} kg, "
+            f"{label}: {meters(tank.size)} m at {tank.mass:,.0f} kg, "
             f"{counted(tank)} nodes on the branch, "
             f"gun {'found as ' + repr(gun.name) if gun else 'not in this one'}, "
             f"seat {'copied from the file' if seat else 'left to the roof'}"

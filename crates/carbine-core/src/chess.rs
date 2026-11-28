@@ -11,7 +11,7 @@
 
 use std::fmt;
 
-/// White moves first; the colours own the two sides of the board.
+/// White moves first; the colors own the two sides of the board.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Color {
     White,
@@ -498,7 +498,7 @@ impl ChessBoard {
         }
     }
 
-    /// Whether another colour attacks a square. Pawn attacks are checked from the
+    /// Whether another color attacks a square. Pawn attacks are checked from the
     /// square backwards, so a pawn that cannot move forward still covers its diagonals.
     fn attacked(&self, square: usize, by: Color) -> bool {
         let file = (square % 8) as i32;

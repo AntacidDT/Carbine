@@ -22,6 +22,7 @@ mod ui;
 mod video;
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -32,7 +33,7 @@ use pyo3::exceptions::{PyRuntimeError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyBytes};
 
-use crate::actions::PyActions;
+use crate::actions::{PyAction, PyActions};
 use crate::atmosphere::PyAtmosphere;
 use crate::camera::PyCamera;
 use crate::chess_bind::PyChess;
@@ -153,7 +154,7 @@ impl Clock {
     }
 
     /// The steps this frame should hand to the simulation. Variable mode keeps
-    /// the old behaviour; fixed mode spends whole ticks from an accumulator;
+    /// the old behavior; fixed mode spends whole ticks from an accumulator;
     /// manual mode never steps on its own.
     fn plan(&mut self, dt: f32) -> Vec<f32> {
         match self.mode {
@@ -463,6 +464,28 @@ fn render() -> PyResult<()> {
     })
 }
 
+/// Saves the authored scene as a project folder: one folder per object, geometry
+/// in `.glb`, audio in `.wav`/`.mp3`, and everything else in RON. Answers the path.
+#[pyfunction]
+#[pyo3(name = "saveProject")]
+fn save_project(path: PathBuf) -> PyResult<String> {
+    let scene = locked()?;
+    let written = carbine_project::save(&scene, &path).map_err(project_error)?;
+    Ok(written.display().to_string())
+}
+
+/// Loads a project folder, replacing the authored scene.
+#[pyfunction]
+#[pyo3(name = "loadProject")]
+fn load_project(path: PathBuf) -> PyResult<()> {
+    let mut scene = locked()?;
+    carbine_project::load(&mut scene, &path).map_err(project_error)
+}
+
+fn project_error(error: carbine_project::ProjectError) -> PyErr {
+    PyValueError::new_err(error.to_string())
+}
+
 /// A word from the aliens. Each call rolls one out of the canon; the scene is not
 /// touched, so a script can ask whenever it likes without changing the game.
 #[pyfunction]
@@ -670,7 +693,7 @@ fn duplicate<'py>(
 }
 
 /// The same as `duplicate`, and the copies tied to the original: a write about what
-/// the thing *is* - colour, skin, gravity, collider shape, a crowd's knobs - lands on
+/// the thing *is* - color, skin, gravity, collider shape, a crowd's knobs - lands on
 /// every member, while place, turning, size and hit points stay each member's own.
 /// Text font size is shared configuration; its position and scale remain local.
 /// Copying a twin joins the group it was copied from.
@@ -801,6 +824,7 @@ fn handling_types() -> Vec<&'static str> {
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_class::<PyAction>()?;
     module.add_class::<PyActions>()?;
     module.add_class::<PyChess>()?;
     module.add_class::<PyClock>()?;
@@ -835,6 +859,8 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(monitor_hz, module)?)?;
     module.add_function(wrap_pyfunction!(fps_limit, module)?)?;
     module.add_function(wrap_pyfunction!(alien, module)?)?;
+    module.add_function(wrap_pyfunction!(save_project, module)?)?;
+    module.add_function(wrap_pyfunction!(load_project, module)?)?;
     module.add_function(wrap_pyfunction!(chess, module)?)?;
     module.add_function(wrap_pyfunction!(clock::clock, module)?)?;
     module.add_function(wrap_pyfunction!(actions::actions, module)?)?;

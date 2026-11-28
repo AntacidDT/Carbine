@@ -48,7 +48,7 @@ KEYS = dict(zip("ewtb", WEATHER))
 
 
 def how_hard(at, storms):
-    """The strongest shove any running disaster lays on one point, in metres per
+    """The strongest shove any running disaster lays on one point, in meters per
     second squared - asked the way the solver asks it."""
     loudest = 0.0
     for storm in storms:
@@ -83,7 +83,7 @@ def main() -> None:
         crates.append(crate)
 
     # A fan to bolt a funnel to. A disaster that rides a node takes its place in the
-    # world as its own centre, so wherever the fan stands is where the tube stands.
+    # world as its own center, so wherever the fan stands is where the tube stands.
     fan = carbine.new("sphere", name="Spinner")
     fan.size = (1.4, 1.4, 1.4)
     fan.position = (7.0, 4.0, 0.7)
@@ -94,7 +94,7 @@ def main() -> None:
         event = carbine.physics.new(kind, name=name)
         event.magnitude = 6.0
         event.reach = reach
-        event.epicentre = (0.0, 0.0, 0.5)
+        event.epicenter = (0.0, 0.0, 0.5)
         if kind == "tornado":
             event.node = fan
         if direction is not None:
@@ -109,7 +109,7 @@ def main() -> None:
     panel.transparent = 190
 
     # One bar for the weather and one for what it has done: the shove at the
-    # player's feet, and the mean distance the crates have travelled from home.
+    # player's feet, and the mean distance the crates have traveled from home.
     dial = carbine.ui.new("rectangle", name="Shove", parent=panel)
     dial.position = (-90, -8, 0)
     dial.size = (4.0, 10.0, 1)
@@ -155,7 +155,7 @@ def main() -> None:
                     event.magnitude = event.magnitude + steps
                     print(
                         f"{event.name} magnitude {event.magnitude:g} - "
-                        f"{event.accelerationAt((0.0, 0.0, 0.5)).x:.1f} m/s^2 at the epicentre"
+                        f"{event.accelerationAt((0.0, 0.0, 0.5)).x:.1f} m/s^2 at the epicenter"
                     )
             if carbine.pressed("x"):
                 carbine.physics.stopAll()
@@ -165,11 +165,11 @@ def main() -> None:
             dial.size = (4.0 + 110.0 * min(1.0, shove / 12.0), ..., ...)
             dial.color = ORANGE if storms else NAVY
 
-            travelled = sum(
+            traveled = sum(
                 ((box.position.x - east) ** 2 + (box.position.y - north) ** 2) ** 0.5
                 for box, (east, north) in zip(crates, HOME)
             ) / len(crates)
-            damage.size = (4.0 + min(110.0, 11.0 * travelled), ..., ...)
+            damage.size = (4.0 + min(110.0, 11.0 * traveled), ..., ...)
 
             if frame % 120 == 0:
                 weather = ", ".join(
@@ -179,7 +179,7 @@ def main() -> None:
                 print(
                     f"at ({player.position.x:.1f}, {player.position.y:.1f},"
                     f" {player.position.z:.1f}) m, "
-                    f"{shove:.1f} m/s^2 at the feet, crates {travelled:.1f} m from home, "
+                    f"{shove:.1f} m/s^2 at the feet, crates {traveled:.1f} m from home, "
                     f"weather: {weather or 'none'}"
                 )
 

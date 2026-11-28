@@ -48,7 +48,7 @@ pub fn default_name(kind: &str) -> String {
     }
 }
 
-/// A one meter cube centred on the origin, so `size = (length, width, height)`
+/// A one meter cube centered on the origin, so `size = (length, width, height)`
 /// scales it directly. Each face carries its own normal and a full set of UVs.
 pub(crate) fn cube() -> MeshData {
     // Normal, then four corners in the order that winds counter-clockwise as seen
@@ -159,7 +159,7 @@ fn plane() -> MeshData {
     quad()
 }
 
-/// A one meter sphere centred on the origin: `slices` around the equator and
+/// A one meter sphere centered on the origin: `slices` around the equator and
 /// `stacks` from the +z pole to the -z pole.
 fn sphere(slices: u32, stacks: u32) -> MeshData {
     let (rings, columns) = (stacks + 1, slices + 1);
@@ -249,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn a_cube_is_one_metre_along_every_axis() {
+    fn a_cube_is_one_meter_along_every_axis() {
         let mesh = build("cube").unwrap();
 
         assert_eq!(mesh.vertex_count(), 24);
@@ -310,7 +310,7 @@ mod tests {
     }
 
     #[test]
-    fn a_sphere_is_one_metre_across_and_round_in_every_direction() {
+    fn a_sphere_is_one_meter_across_and_round_in_every_direction() {
         let mesh = build("sphere").unwrap();
 
         assert_eq!(mesh.natural_extent(), Vec3::ONE);

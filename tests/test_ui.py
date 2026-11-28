@@ -5,7 +5,7 @@ WIDTH = 64
 HEIGHT = 64
 
 # UI is drawn in pixels, so the camera never enters these assertions: a 40 by 40
-# element centred on a 64 by 64 target covers pixels 12 through 51.
+# element centered on a 64 by 64 target covers pixels 12 through 51.
 ORANGE = (235, 122, 52)
 CLEAR = (22, 21, 20)
 
@@ -126,14 +126,14 @@ def test_a_polygon_must_be_a_whole_number_of_sides(flat):
         element.destroy()
 
 
-def test_colour_accepts_hex_and_rejects_other_text(flat):
+def test_color_accepts_hex_and_rejects_other_text(flat):
     element = button()
     try:
         element.color = "#0000ff"
         assert element.colorHex == "#0000ff"
         assert element.color.toTuple() == (0.0, 0.0, 1.0)
 
-        with pytest.raises(ValueError, match="not a colour"):
+        with pytest.raises(ValueError, match="not a color"):
             element.color = "reddish"
 
         element.color = (1.0, 0.0, 0.0)
@@ -421,7 +421,7 @@ def test_destroyed_text_properties_raise_destroyed_error():
             setattr(label, property_name, value)
 
 
-def test_text_colours_use_shared_names_hex_and_rgb_without_extra_nodes(text):
+def test_text_colors_use_shared_names_hex_and_rgb_without_extra_nodes(text):
     before = carbine.scene.nodeCount
     text.color = "#1234"
     assert text.colorHex == "#112233"
@@ -433,7 +433,7 @@ def test_text_colours_use_shared_names_hex_and_rgb_without_extra_nodes(text):
     assert text.color.toTuple() == (0.5, 0.25, 1)
     text.color = carbine.Vec3(1, 0, 0)
     assert text.colorHex == "#ff0000"
-    with pytest.raises(ValueError, match="not a colour"):
+    with pytest.raises(ValueError, match="not a color"):
         text.color = "reddish"
     assert text.colorHex == "#ff0000"
     assert carbine.scene.nodeCount == before

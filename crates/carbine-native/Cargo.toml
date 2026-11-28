@@ -17,6 +17,7 @@ extension-module = ["pyo3/extension-module"]
 carbine-audio = { path = "../carbine-audio" }
 carbine-core = { path = "../carbine-core" }
 carbine-pack = { path = "../carbine-pack" }
+carbine-project = { path = "../carbine-project" }
 carbine-render = { path = "../carbine-render" }
 cpal.workspace = true
 glam.workspace = true

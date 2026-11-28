@@ -5,7 +5,7 @@ import pytest
 
 
 def test_version():
-    assert carbine.__version__ == "0.1.0"
+    assert carbine.__version__ == "0.2.0"
 
 
 def test_kinds_are_advertised():
@@ -121,7 +121,7 @@ def test_size_is_meters_and_scale_is_the_factor():
 def test_a_body_weighs_the_box_it_was_made_from():
     box = carbine.new("cube", name="Box")
     try:
-        assert box.mass == pytest.approx(200.0), "a metre cube of the world's stuff"
+        assert box.mass == pytest.approx(200.0), "a meter cube of the world's stuff"
 
         box.size = (2.0, 3.0, 1.0)
         assert box.mass == pytest.approx(1200.0), "six of them"
@@ -191,9 +191,9 @@ def test_a_skin_is_remembered_as_a_path(skin):
         card.destroy()
 
 
-def test_a_skin_lies_one_metre_across_until_a_script_says_otherwise():
-    """A tile is measured in metres of the object, so a picture keeps its size from a
-    floor tile to a six metre wall instead of being pulled to fit each face."""
+def test_a_skin_lies_one_meter_across_until_a_script_says_otherwise():
+    """A tile is measured in meters of the object, so a picture keeps its size from a
+    floor tile to a six meter wall instead of being pulled to fit each face."""
     card = carbine.new("cube")
     try:
         assert card.textureTiling == 1.0
@@ -214,7 +214,7 @@ def test_a_skin_lies_one_metre_across_until_a_script_says_otherwise():
 
 def test_a_skin_in_any_other_format_is_refused(tmp_path):
     """Carbine reads one image format, so a picture authored as a PNG is refused when
-    an object is skinned rather than quietly drawn in a flat colour - and the refusal
+    an object is skinned rather than quietly drawn in a flat color - and the refusal
     names the tool that turns it into the format the engine takes."""
     card = carbine.new("cube")
     try:
@@ -233,7 +233,7 @@ def test_a_skin_in_any_other_format_is_refused(tmp_path):
         card.destroy()
 
 
-def test_colour_defaults_to_carbine_orange():
+def test_color_defaults_to_carbine_orange():
     card = carbine.new("rectangle")
     try:
         red, green, blue = card.color.toTuple()
@@ -254,7 +254,7 @@ def test_colour_defaults_to_carbine_orange():
         pytest.param(lambda: carbine.procedural.particles(count=1), True, id="particle"),
     ],
 )
-def test_named_colours_on_nodes_preserve_rgb_and_alpha(make, has_alpha):
+def test_named_colors_on_nodes_preserve_rgb_and_alpha(make, has_alpha):
     node = make()
     try:
         node.color = "#1234"
@@ -289,7 +289,7 @@ def test_named_colours_on_nodes_preserve_rgb_and_alpha(make, has_alpha):
             assert node.transparent == 64
 
         for invalid in ("reddish", "light red extra", "light-red", "", " \t "):
-            with pytest.raises(ValueError, match="not a colour"):
+            with pytest.raises(ValueError, match="not a color"):
                 node.color = invalid
             assert tuple(node.color) == (0.0, 0.0, 1.0)
             if has_alpha:
@@ -298,7 +298,7 @@ def test_named_colours_on_nodes_preserve_rgb_and_alpha(make, has_alpha):
         node.destroy()
 
 
-def test_a_particle_accepts_a_named_colour_at_creation():
+def test_a_particle_accepts_a_named_color_at_creation():
     particle = carbine.procedural.particles(count=1, color=" Light Red ")
     try:
         assert particle.colorHex == "#ff7f7f"
@@ -308,7 +308,7 @@ def test_a_particle_accepts_a_named_colour_at_creation():
 
 
 @pytest.mark.parametrize("field", ["zenith", "horizon", "fogColor"])
-def test_named_sky_and_fog_colours_preserve_rgb_and_ignore_alpha(field):
+def test_named_sky_and_fog_colors_preserve_rgb_and_ignore_alpha(field):
     target = carbine.atmosphere if field == "fogColor" else carbine.atmosphere.sky()
     before = tuple(getattr(target, field))
     fog = carbine.atmosphere.fog
@@ -326,14 +326,14 @@ def test_named_sky_and_fog_colours_preserve_rgb_and_ignore_alpha(field):
             assert carbine.atmosphere.fog == fog
 
         for invalid in ("bluish", "dark blue extra", " \t "):
-            with pytest.raises(ValueError, match="not a colour"):
+            with pytest.raises(ValueError, match="not a color"):
                 setattr(target, field, invalid)
             assert tuple(getattr(target, field)) == (0.25, 0.5, 0.75)
     finally:
         setattr(target, field, before)
 
 
-def test_named_sky_colour_pairs_reject_unknown_names_atomically():
+def test_named_sky_color_pairs_reject_unknown_names_atomically():
     sky = carbine.atmosphere.sky()
     before = (tuple(sky.zenith), tuple(sky.horizon))
     try:
@@ -342,7 +342,7 @@ def test_named_sky_colour_pairs_reject_unknown_names_atomically():
         assert tuple(sky.zenith) == pytest.approx(expected[0])
         assert tuple(sky.horizon) == pytest.approx(expected[1])
         for zenith, horizon in (("reddish", "Red"), ("Red", "reddish")):
-            with pytest.raises(ValueError, match="not a colour"):
+            with pytest.raises(ValueError, match="not a color"):
                 sky.colors(zenith, horizon)
             assert tuple(sky.zenith) == pytest.approx(expected[0])
             assert tuple(sky.horizon) == pytest.approx(expected[1])

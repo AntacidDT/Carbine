@@ -1,0 +1,13 @@
+[package]
+name = "carbine-project"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+carbine-core = { path = "../carbine-core" }
+carbine-glb = { path = "../carbine-glb" }
+glam.workspace = true
+ron.workspace = true
+serde.workspace = true

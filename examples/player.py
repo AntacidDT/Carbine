@@ -35,7 +35,7 @@ LAVA = "#c93b2b"
 HEALTH = 30.0
 SPEED = 5.0
 
-# kind, name, where its centre sits, how big, and how the solver reads it.
+# kind, name, where its center sits, how big, and how the solver reads it.
 SCENERY = [
     ("cube", "Pillar", (-4.0, 3.5, 1.2), (1.2, 1.2, 2.4), "box"),
     ("cube", "Wall", (2.5, 6.0, 1.5), (5.0, 0.6, 3.0), "box"),

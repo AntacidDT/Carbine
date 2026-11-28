@@ -76,7 +76,7 @@ impl Scene {
         }
 
         // Every body is cut to where it now stands before anything is asked to shove
-        // it, so a mesh of thousands of points is carried into world metres once a step
+        // it, so a mesh of thousands of points is carried into world meters once a step
         // rather than at each of the passes below - and not at all while it stands still.
         self.recut();
 
@@ -133,10 +133,10 @@ impl Scene {
         let mut position = transform.position + velocity * dt;
 
         let scale = self.vec_field(id, VecField::Scale).unwrap_or(Vec3::ONE);
-        // The lowest point of the body as it is drawn, in the node's own metres and then
+        // The lowest point of the body as it is drawn, in the node's own meters and then
         // stretched by the scale it is wearing. A body with no surface of its own but a
         // model under it has to be measured from the model: an import hangs its geometry
-        // wherever the file stood it, which for a real vehicle is most of a metre below
+        // wherever the file stood it, which for a real vehicle is most of a meter below
         // the pivot, so parking the pivot on the floor buries the wheels under it.
         let bottom = self
             .local_bounds(id)
@@ -496,7 +496,7 @@ mod tests {
     use crate::motion::EARTH_GRAVITY_PULL;
     use crate::player::GROUND_HEIGHT;
 
-    /// A one metre cube, dropped from `height` with gravity switched on.
+    /// A one meter cube, dropped from `height` with gravity switched on.
     fn dropped(pull: f32, height: f32) -> (Scene, NodeId) {
         let mut scene = Scene::new();
         let id = scene.create("cube", Some("Cube".into()), None).unwrap();
@@ -532,7 +532,7 @@ mod tests {
             scene.step(1.0 / 60.0);
         }
 
-        // A one metre cube on the floor has its centre a metre-half up.
+        // A one meter cube on the floor has its center a meter-half up.
         assert!((height(&scene, id) - 0.5).abs() < 1e-3);
     }
 
@@ -700,7 +700,7 @@ mod tests {
         id
     }
 
-    /// A one metre cube gravity owns and that collides, dropped from `height`.
+    /// A one meter cube gravity owns and that collides, dropped from `height`.
     fn falling(scene: &mut Scene, at: Vec3) -> NodeId {
         let id = scene.create("cube", Some("Crate".into()), None).unwrap();
         scene
@@ -736,8 +736,8 @@ mod tests {
             scene.step(1.0 / 60.0);
         }
 
-        // The top of the table is 1.1 up, so a one metre cube rests with its
-        // centre half a metre above that.
+        // The top of the table is 1.1 up, so a one meter cube rests with its
+        // center half a meter above that.
         let height = scene.vec_field(cube, VecField::Position).unwrap().z;
         assert!((height - 1.6).abs() < 1e-3, "came to rest at {height}");
         assert!(
@@ -793,8 +793,8 @@ mod tests {
         assert!(scene.touches(upper).contains(&lower));
     }
 
-    /// A two metre hull with a one metre part overlapping its side by sixty-five
-    /// centimetres, hung under the hull or set down beside it as `under` says. Both
+    /// A two meter hull with a one meter part overlapping its side by sixty-five
+    /// centimeters, hung under the hull or set down beside it as `under` says. Both
     /// bodies collide and both fall.
     fn pair(scene: &mut Scene, under: bool) -> (NodeId, NodeId) {
         let hull = scene.create("cube", Some("Hull".into()), None).unwrap();
@@ -807,7 +807,7 @@ mod tests {
         scene.set_uses_gravity(hull, true).unwrap();
         scene.set_collision(hull, true).unwrap();
 
-        // The parent's size carries the child's own metres into the world, so the part
+        // The parent's size carries the child's own meters into the world, so the part
         // written under it is half as big and half as far out to end up in the same
         // place as the one stood beside it.
         let part = scene
@@ -875,7 +875,7 @@ mod tests {
         scene.set_mass(anvil, 2_000.0).unwrap();
         scene.set_mass(bolt, 0.05).unwrap();
 
-        // Twenty centimetres of the two boxes is shared out between them.
+        // Twenty centimeters of the two boxes is shared out between them.
         scene.step(1.0 / 60.0);
 
         let anvil = scene.vec_field(anvil, VecField::Position).unwrap().x;
@@ -1105,11 +1105,11 @@ mod tests {
 
         assert!(
             position.x < 1.7,
-            "eight metres a second is thirteen centimetres a step, not a teleport: {position}"
+            "eight meters a second is thirteen centimeters a step, not a teleport: {position}"
         );
     }
 
-    /// An actor the size of a metre cube with its collider switched on. A hazard
+    /// An actor the size of a meter cube with its collider switched on. A hazard
     /// holds its ground and bites; the other falls and takes what it is given.
     fn actor(scene: &mut Scene, at: Vec3, health: f32, damage: f32, hazard: bool) -> NodeId {
         let id = scene

@@ -3,10 +3,10 @@
     python examples/quakesim.py
 
 The engine owns the ground motion. `carbine.physics.new("earthquake")` writes a rule
-the solver asks about once a step, and `quake.node = fault` makes the epicentre
+the solver asks about once a step, and `quake.node = fault` makes the epicenter
 wherever the marker stands - so jogging the fault with WASD jogs the shake with it.
 What this script owns is the other half: what a building is made of, how hard it can
-be shoved before it loses storeys, and what happens when it loses them. That is a game
+be shoved before it loses stories, and what happens when it loses them. That is a game
 rule, not a mechanic, so it lives here rather than in the core.
 
 The damage numbers were measured against the engine rather than invented, which is how
@@ -26,7 +26,7 @@ is thrown by this script instead, since a script that owns a camera owns its sha
     R  rupture            starts a shock and arms an aftershock sequence
     P  patrol / walk      patrol drives the fault; walk hands the camera to the player
                           (the rig opens on foot, in the eyes - ESC frees the mouse)
-    M  fault under me     drops the epicentre at the player's feet
+    M  fault under me     drops the epicenter at the player's feet
     V  first / third      the eyes, or a camera behind the body
     1 / 2                a step down or up the Richter dial
     3 / 4                a step in or out of the distance it is felt
@@ -46,7 +46,7 @@ import random
 import carbine
 
 GRID = 5              # a five by five plan of lots
-LOT = 9.0             # metres between the aisles
+LOT = 9.0             # meters between the aisles
 DRUM = 44             # samples on the seismograph
 SECOND = 1.0 / 60.0
 
@@ -61,18 +61,18 @@ DARK = "#221e1b"
 # guessed: one step on the dial doubles the shove, so these are the numbers that
 # make a magnitude 6 shrug, a 6.8 take the thin towers over a few seconds, a 7.5
 # gut the plan, and a 9.0 flatten a retrofitted city too.
-BRITTLE = 3.0         # the shove a stub shrugs off before storeys start going
+BRITTLE = 3.0         # the shove a stub shrugs off before stories start going
 LENDER = 5.0          # what being tall and thin costs on top of that
 UPGRADE = 3.5         # what a retrofit buys back
-FATIGUE = 5.0         # integrity points a second, per metre per second past the check
+FATIGUE = 5.0         # integrity points a second, per meter per second past the check
 BLEED = 3.0           # how fast a remembered peak is forgotten once the ground is quiet
 
 # What the shove is worth on screen. The core only ever answers how hard the ground
-# pushes at one metre; how that looks is a rule of this rig, so it is written here.
-LEAN_PER_ACCEL = 0.22     # degrees a tower leans, per metre per second squared
+# pushes at one meter; how that looks is a rule of this rig, so it is written here.
+LEAN_PER_ACCEL = 0.22     # degrees a tower leans, per meter per second squared
 LEAN_MAX = 7.0            # past this a tower is pancaked rather than swayed
 LEAN_SETTLE = 14.0        # how fast the lean chases the ground, per second
-RING_PER_ACCEL = 0.09     # metres the patrol ring is thrown, per metre per second squared
+RING_PER_ACCEL = 0.09     # meters the patrol ring is thrown, per meter per second squared
 RING_MAX = 1.6            # the most the orbit view is ever thrown off the fault
 
 
@@ -88,14 +88,14 @@ def shove(storms, at):
 
 
 def felt(storms, at):
-    """The same shove, measured: how many metres per second squared the ground is
+    """The same shove, measured: how many meters per second squared the ground is
     laying on one point, whichever way it is laying it."""
     return sum(axis**2 for axis in shove(storms, at)) ** 0.5
 
 
 def code(block):
     """A building's own check: the hardest shove it may stand for a whole second
-    before it starts losing storeys. Slenderness is what costs - a thin tower sways
+    before it starts losing stories. Slenderness is what costs - a thin tower sways
     where a low slab does not - and a retrofit buys back a fixed amount of it."""
     slender = block["height"] / max(2.0 * block["footprint"], 0.5)
     return BRITTLE + (UPGRADE if block["retrofitted"] else 0.0) + LENDER / (1.0 + slender)
@@ -106,7 +106,7 @@ def shake(block, storms, dt):
     hardest instant so far, not the value under the feet right now. A building keeps
     that peak while the ground goes on moving and forgets it over a few quiet
     seconds, so an aftershock starts where the main shock left off and calm air
-    spends nothing. Answers whether this is the step the block lost its storeys on."""
+    spends nothing. Answers whether this is the step the block lost its stories on."""
     if block["gone"]:
         return False
     remembered = max(0.0, block["peak"] - BLEED * dt)
@@ -142,7 +142,7 @@ def sway(block, storms, dt):
 
 def topple(block):
     """What a failure looks like: the tower is pancaked to a stump, takes on the
-    colour of rubble, and throws a dust crowd from its own footprint."""
+    color of rubble, and throws a dust crowd from its own footprint."""
     node = block["node"]
     stump = max(0.8, 0.18 * block["height"])
     node.rotationEuler = (0.0, 0.0, 0.0)
@@ -171,7 +171,7 @@ def build_rng(seed):
 
 
 def standing(blocks):
-    """How many of the plan's blocks still have all their storeys."""
+    """How many of the plan's blocks still have all their stories."""
     return sum(1 for block in blocks if not block["gone"])
 
 
@@ -191,9 +191,9 @@ def main() -> None:
     camera = carbine.camera()
     player = carbine.player()
     # The rig opens on foot, in the eyes: the ground is then under the camera rather
-    # than 38 metres away from it, so a rupture is felt as well as read off the drum.
+    # than 38 meters away from it, so a rupture is felt as well as read off the drum.
     # Standing in the street rather than on a lot - the aisles run between the tower
-    # lines at 4.5 metres - and ten metres from the fault, which is close enough to
+    # lines at 4.5 meters - and ten meters from the fault, which is close enough to
     # take most of the shove rather than the thin end of it.
     player.mode = "first"
     player.position = (LOT / 2.0, -LOT, 0.0)
@@ -228,7 +228,7 @@ def main() -> None:
         edge = (GRID - 1) / 2.0
         for row in range(GRID):
             for column in range(GRID):
-                # The centre lot is left as a plaza, which is where the fault stands.
+                # The center lot is left as a plaza, which is where the fault stands.
                 if row == column == GRID // 2:
                     continue
                 east = (column - edge) * LOT
@@ -254,7 +254,7 @@ def main() -> None:
                 node.position = (east, north, tower / 2.0)
                 node.color = STANDING
                 # The invitation the ground answers: a body the solver may move, cut
-                # as a box so a toppled tower leans on its neighbour instead of
+                # as a box so a toppled tower leans on its neighbor instead of
                 # through it.
                 node.gravity = True
                 node.collisionType = "box"
@@ -270,7 +270,7 @@ def main() -> None:
         quake.magnitude = dial
         quake.reach = reach
         quake.duration = 6.0
-        # The shock rides the marker, so moving the fault moves the epicentre.
+        # The shock rides the marker, so moving the fault moves the epicenter.
         quake.node = fault
 
         panel = carbine.ui.new("rectangle", name="Readout")

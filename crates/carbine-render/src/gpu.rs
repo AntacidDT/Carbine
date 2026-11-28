@@ -9,8 +9,8 @@ use glam::{Mat4, Vec3};
 use wgpu::util::DeviceExt;
 
 /// The world pass: one directional light and as many lamps as the register holds,
-/// over an optional skin, mixed toward the colour of the air by how far each pixel
-/// stands from the eyes. A face that points away from the sun keeps its colour at
+/// over an optional skin, mixed toward the color of the air by how far each pixel
+/// stands from the eyes. A face that points away from the sun keeps its color at
 /// ambient brightness, which is what makes a cube read as a solid.
 ///
 /// Everything the light quality can switch off is switched off by a zero in a
@@ -46,7 +46,7 @@ struct Uniforms {
 };
 
 /// The lamps this frame is lit by, nearest the eyes first. A lamp is a place, how
-/// far its light reaches, what colour it throws and how strongly, and whether its
+/// far its light reaches, what color it throws and how strongly, and whether its
 /// edge is run straight or laid in blocks.
 struct Lamp {
     at: vec4<f32>,
@@ -85,7 +85,7 @@ struct Pixel {
 /// A face only ever needs its two axes, not which way along them the picture runs: a
 /// tile is a square, so the side of a cube whose u climbs away from the sun and the side
 /// whose u climbs towards it are measured the same way, which is what makes courses of
-/// brick meet at the corner instead of one wall's running up and its neighbour's across.
+/// brick meet at the corner instead of one wall's running up and its neighbor's across.
 fn face_axes(normal: vec3<f32>) -> vec2<u32> {
     let across = abs(normal);
     if (across.x > across.y && across.x > across.z) {
@@ -97,7 +97,7 @@ fn face_axes(normal: vec3<f32>) -> vec2<u32> {
     return vec2<u32>(0u, 1u);
 }
 
-/// How far the mesh reaches along each local axis, in metres: the extent is the shape's
+/// How far the mesh reaches along each local axis, in meters: the extent is the shape's
 /// own, the column of the model matrix is what this node made of it.
 fn reach() -> vec3<f32> {
     return uniforms.extent * vec3<f32>(
@@ -110,18 +110,18 @@ fn reach() -> vec3<f32> {
 /// How far this face's two axes hold in tiles of picture, which is the only measure of
 /// how much of its skin is laid beside itself.
 fn tiles(normal: vec3<f32>) -> vec2<f32> {
-    let metres = reach();
+    let meters = reach();
     if (uniforms.latlong > 0.5) {
         // A shell has no faces to measure: its u runs once around the equator and its
         // v once from pole to pole, so what a tile covers is the arc it lies along.
-        return vec2<f32>(metres.x + metres.y, metres.z) * (PI / 2.0 / uniforms.tile);
+        return vec2<f32>(meters.x + meters.y, meters.z) * (PI / 2.0 / uniforms.tile);
     }
     let axes = face_axes(normal);
-    return vec2<f32>(metres[axes.x], metres[axes.y]) / uniforms.tile;
+    return vec2<f32>(meters[axes.x], meters[axes.y]) / uniforms.tile;
 }
 
-/// One tile of the skin covers `tile` metres of the object, so the face is measured
-/// along its own two axes and the tile laid once per metre of each. That is what keeps
+/// One tile of the skin covers `tile` meters of the object, so the face is measured
+/// along its own two axes and the tile laid once per meter of each. That is what keeps
 /// a picture the size it was painted for on a wall twice as long as it is tall, instead
 /// of stretching it over the difference. Nil leaves the mesh's own numbers alone,
 /// which is how a model's UVs reach the screen as the file drew them.
@@ -184,7 +184,7 @@ fn field(at: vec2<f32>) -> f32 {
 /// stickers rather than a wall. So each repeat is nudged off its lattice and worn to a
 /// different tone, both read out of `field` at periods that are not the tile's own: the
 /// surface only comes back to where it started every several tiles, and by then the
-/// courses have slid against their neighbours enough that nothing lines up. The maths
+/// courses have slid against their neighbors enough that nothing lines up. The maths
 /// runs in the mesh's own picture space rather than in the world, so a surface keeps its
 /// look when the thing wearing it moves, and a face of one picture is left exactly as it
 /// was drawn.
@@ -274,7 +274,7 @@ fn shade(pixel: Pixel, face: vec3<f32>) -> f32 {
         // handful laid in every pixel repeats its own shape down the whole length of
         // an edge, and a handful turned at random per pixel answers a different
         // question in every pixel, which is a grain and not a fade. Turned slowly
-        // instead, a pixel and its neighbours weigh nearly the same readings, so the
+        // instead, a pixel and its neighbors weigh nearly the same readings, so the
         // shade runs down smoothly, and by the far side of the picture the spiral has
         // come round and no two edges are laid alike.
         started = fract(at.x * 3.7 + at.y * 2.3) * 6.2831853;
@@ -351,7 +351,7 @@ fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
     // the light the sun leaves out comes from the backdrop over the face's head.
     let dome = mix(uniforms.horizon.rgb, uniforms.zenith.rgb, clamp(face.z, 0.0, 1.0));
     let ambient = mix(vec3<f32>(uniforms.sun.w), dome, uniforms.sheen.y);
-    // The sun's own colour and strength, which is one for one as the world was born
+    // The sun's own color and strength, which is one for one as the world was born
     // with it: white light at the brightness a new sun carries.
     let lit = ambient + uniforms.tint.rgb * vec3<f32>(sunlit) + lamp_light(pixel, face);
     // The sun coming back off a face that is squared at it, which is what a wet
@@ -360,8 +360,8 @@ fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
     let turned = normalize(uniforms.sun.xyz + eye);
     let glossy = pow(max(dot(face, turned), 0.0), 24.0) * uniforms.sheen.x * away;
     // Fog is the air rather than anything falling through it, so it is a distance
-    // rather than a shape: every metre between the pixel and the eyes takes some of
-    // the picture away. A density of zero leaves the colour exactly as it was lit.
+    // rather than a shape: every meter between the pixel and the eyes takes some of
+    // the picture away. A density of zero leaves the color exactly as it was lit.
     let distance = length(pixel.world - uniforms.eyes.xyz);
     let veil = 1.0 - exp(-max(uniforms.fog.w, 0.0) * distance);
     let shaded = base * lit + vec3<f32>(glossy);
@@ -415,7 +415,7 @@ fn versus(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
 
 /// The dust the gradient is carried in, laid on the same lattice the core's noise
 /// field is laid on: a value at every whole number and the eight around a point,
-/// blended by how close the point is. A pixel and its neighbours therefore answer
+/// blended by how close the point is. A pixel and its neighbors therefore answer
 /// nearly the same question, which is what a haze is, and the seam where two cells
 /// meet is eased flat instead of creased.
 fn corner(cell: vec3<f32>) -> f32 {
@@ -437,7 +437,7 @@ fn haze(point: vec3<f32>) -> f32 {
             }
         }
     }
-    // Centred, because a dust that leans one way would tint the whole backdrop.
+    // Centered, because a dust that leans one way would tint the whole backdrop.
     return kept - 0.5;
 }
 
@@ -452,7 +452,7 @@ fn fragment(@builtin(position) window: vec4<f32>) -> @location(0) vec4<f32> {
     let direction = normalize((far.xyz / far.w) - (near.xyz / near.w));
 
     // The world is z-up, so the dome opens along +z and anything at or below the
-    // horizon keeps the horizon colour.
+    // horizon keeps the horizon color.
     let height = clamp(direction.z, 0.0, 1.0);
     let tint = mix(uniforms.horizon.rgb, uniforms.zenith.rgb, pow(height, 0.45));
     // Kept to the direction rather than to the window, so the haze is a dome the
@@ -471,7 +471,7 @@ fn fragment(@builtin(position) window: vec4<f32>) -> @location(0) vec4<f32> {
 /// wall hides the rain behind it and a drop lands on the floor it was thrown off.
 ///
 /// The core says where each thing is, how wide it is, which way it travels, and
-/// what colour it kept; how a streak, a chip and a mote each look is decided here.
+/// what color it kept; how a streak, a chip and a mote each look is decided here.
 const PARTICLE_SHADER: &str = r#"
 struct ParticleUniforms {
     view_proj: mat4x4<f32>,
@@ -651,8 +651,8 @@ fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
     let fill = coverage(distance);
     let band = fill - coverage(distance + max(uniforms.outline, 0.0));
     // A plain shape binds a one-pixel white texture, so this is its old flat
-    // colour exactly. An image or a film binds the frame instead, tinted by the
-    // element's colour and clipped to its shape.
+    // color exactly. An image or a film binds the frame instead, tinted by the
+    // element's color and clipped to its shape.
     let skin = textureSample(picture, picture_sampler, pixel.uv);
     return vec4<f32>(
         uniforms.color.rgb * skin.rgb,
@@ -705,15 +705,15 @@ struct Uniforms {
     /// How much of the sun a face throws back, and how much of the light the sun
     /// leaves out comes from the backdrop. Both zero is the bare lambert world.
     sheen: [f32; 4],
-    /// What the sun throws, colour for colour: the sun node's own colour times how
+    /// What the sun throws, color for color: the sun node's own color times how
     /// strongly it is lit. One for one is the daylight the world was born with, and
-    /// nil in a colour is that light switched off.
+    /// nil in a color is that light switched off.
     tint: [f32; 4],
     skinned: f32,
     /// Whether the edge of a shade is laid in blocks instead of woven straight. One or
     /// nil, and a rung that casts nothing never reads it.
     blocky: f32,
-    /// How many metres of the object one tile of its skin covers. Nil reads the mesh's
+    /// How many meters of the object one tile of its skin covers. Nil reads the mesh's
     /// own numbers, which is a model's UVs exactly as the file drew them.
     tile: f32,
     /// Whether the mesh is a shell whose picture wraps lat and long, like a sphere.
@@ -735,7 +735,7 @@ const _: () = assert!(
 );
 
 /// One lamp as the world shader reads it: where it stands and how far it reaches,
-/// and what colour it throws at how strong a rate and whether its edge is blocked.
+/// and what color it throws at how strong a rate and whether its edge is blocked.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct LampRow {
@@ -907,7 +907,7 @@ const GLASS: Spec = Spec {
     depth_only: false,
 };
 
-/// The world seen from the sun. Nothing is drawn in colour here; the only thing
+/// The world seen from the sun. Nothing is drawn in color here; the only thing
 /// this pass leaves behind is the depth a shade is read out of.
 const CAST: Spec = Spec {
     label: "carbine cast",
@@ -1106,7 +1106,7 @@ pub struct Gpu {
     pub hardware: carbine_core::Gpu,
     sampler: wgpu::Sampler,
     /// The same skins again, read the way a tiled face needs: a picture that is laid
-    /// once per metre walks off the edge of itself and has to come back on the other
+    /// once per meter walks off the edge of itself and has to come back on the other
     /// side, and wrapping is what keeps the card free to pick the mip it likes.
     tile_sampler: wgpu::Sampler,
     meshes: HashMap<MeshHandle, GpuMesh>,
@@ -1250,7 +1250,7 @@ impl Gpu {
         self.hardware
     }
 
-    /// A surface format that passes our sRGB colours straight through.
+    /// A surface format that passes our sRGB colors straight through.
     pub fn pick_format(
         &self,
         surface: &wgpu::Surface<'_>,
@@ -1525,7 +1525,7 @@ impl Gpu {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("carbine cast"),
                 // Only depth is written: the cast is a picture of where the surface
-                // of the world is, not of what colour it is.
+                // of the world is, not of what color it is.
                 color_attachments: &[],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &cast,
@@ -1933,7 +1933,7 @@ impl Gpu {
 
     /// The skin for a path, reading and uploading it the first time it is asked
     /// for. A layered file animates from its own frames; a script may write a frame
-    /// rate over that rate. A broken file leaves the object in its own colour; the
+    /// rate over that rate. A broken file leaves the object in its own color; the
     /// core is what tells the script about it.
     fn skin_for(&mut self, path: Option<&str>, fps: f32) -> wgpu::TextureView {
         let Some(path) = path else {
@@ -2121,7 +2121,7 @@ fn make_cast(device: &wgpu::Device, size: u32) -> (u32, wgpu::Texture, wgpu::Tex
 
 /// The world seen from the sun, squared onto the cast.
 ///
-/// The picture is centred on the eyes, because a shade is only worth drawing where
+/// The picture is centered on the eyes, because a shade is only worth drawing where
 /// someone is standing to see it: everything past the reach stays lit and casts
 /// nothing, which is how a wide reach stays cheap. The eyes sit `reach` in from the
 /// front of the box, so the whole thing falls between the near and far planes.
@@ -2177,12 +2177,12 @@ fn world_uniforms(
             0.0,
             0.0,
         ],
-        // The sun node's own colour and strength, which is one for one as long as it
+        // The sun node's own color and strength, which is one for one as long as it
         // is the sun the world was born with and nobody has written on it.
         tint: [sunlight[0], sunlight[1], sunlight[2], 0.0],
         skinned: f32::from(item.texture.is_some()),
         blocky: f32::from(light.style == LightType::Blocky),
-        // A face is measured in the object's own metres, so the shader needs the
+        // A face is measured in the object's own meters, so the shader needs the
         // shape's reach along each axis as well as the tile size a script asked for.
         tile: item.tiling,
         latlong: f32::from(item.mesh.latlong),
@@ -2389,7 +2389,7 @@ fn ensure_mesh<'a>(
 /// level of its mip chain, with no decoder between the file and video memory.
 ///
 /// The chain's own transfer flag stays in the file. Carbine's pipeline is
-/// display-referred — a colour reaches the screen exactly as it is stored — so a
+/// display-referred — a color reaches the screen exactly as it is stored — so a
 /// texel has to do the same, and an sRGB-decoded sample would darken every picture.
 /// Create the single-mip BC7 texture a flipbook swaps frames into.
 fn upload_bc7(

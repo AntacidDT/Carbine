@@ -11,7 +11,7 @@ are walked on without the map being cut into thousands of collider pieces.
 
 A map is scenery: it holds its place and the solver never shoves it. Skin it the way
 any object is skinned - here with a grass tile the texture generator paints - and the
-tile is laid by the metre across the hills rather than stretched over them.
+tile is laid by the meter across the hills rather than stretched over them.
 
 The same seed lays the same ground on this machine and on the four others in a
 session, so a world named "carbine" is the world anyone who types "carbine" stands on.
@@ -20,7 +20,7 @@ session, so a world named "carbine" is the world anyone who types "carbine" stan
     q            low - medium - high, the grid the ground is counted on
     x / z        the hills stand taller / settle lower
     h            the grass skin off, or back on
-    t            the reach of one tile: half a metre, a metre, two, or smeared
+    t            the reach of one tile: half a meter, a meter, two, or smeared
 
 WASD walks, the mouse looks, space jumps. The crates take gravity and rest on the
 hills they land on. Close the window to quit.

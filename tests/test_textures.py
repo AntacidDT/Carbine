@@ -1,9 +1,9 @@
 """`carbine.procedural.texture` — the generator that paints a surface.
 
 A game needs walls, ground and rocks, and the usual way to get them is to find a
-website, sort the pictures by licence, download the one that tiles, and hope the
+website, sort the pictures by license, download the one that tiles, and hope the
 size suits. This replaces all of that with one call: the engine rolls the surface
-from a seed, bakes its own relief into the colour, and writes the `.ktx2` an object
+from a seed, bakes its own relief into the color, and writes the `.ktx2` an object
 is skinned with. What the tests can check without a screen is that the answers are
 the ones on offer, that a seed is a whole description of the picture, and that the
 file that lands on disk is the format the engine reads."""

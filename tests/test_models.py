@@ -19,8 +19,8 @@ HEIGHT = 64
 
 CLEAR = (22, 21, 20)
 
-# The three primaries. glTF writes a base colour as linear light, and the encode of 1.0 is
-# 1.0 and of 0.0 is 0.0, so a lit face of these paints exactly its own colour.
+# The three primaries. glTF writes a base color as linear light, and the encode of 1.0 is
+# 1.0 and of 0.0 is 0.0, so a lit face of these paints exactly its own color.
 RED = (1.0, 0.0, 0.0, 1.0)
 GREEN = (0.0, 1.0, 0.0, 1.0)
 BLUE = (0.0, 0.0, 1.0, 1.0)
@@ -63,8 +63,8 @@ def glb(header, bin_bytes):
 def written(meshes, nodes):
     """A glTF document for these meshes and this node tree, over one binary buffer.
 
-    A mesh is a list of parts and a part is `(corners, triangles, colour)`, its corners
-    already in glTF's own Y-up metres."""
+    A mesh is a list of parts and a part is `(corners, triangles, color)`, its corners
+    already in glTF's own Y-up meters."""
     bin_bytes = bytearray()
     views, accessors, materials = [], [], []
 
@@ -102,19 +102,19 @@ def written(meshes, nodes):
         )
         return len(accessors) - 1
 
-    def paint(colour):
-        materials.append({"pbrMetallicRoughness": {"baseColorFactor": list(colour)}})
+    def paint(color):
+        materials.append({"pbrMetallicRoughness": {"baseColorFactor": list(color)}})
         return len(materials) - 1
 
     built = []
     for parts in meshes:
         primitives = []
-        for corners, triangles, colour in parts:
+        for corners, triangles, color in parts:
             primitives.append(
                 {
                     "attributes": {"POSITION": floats(corners)},
                     "indices": indexes(triangles),
-                    "material": paint(colour),
+                    "material": paint(color),
                 }
             )
         built.append({"primitives": primitives})
@@ -205,7 +205,7 @@ def test_a_file_arrives_as_the_nodes_it_named(hangar):
         assert turret.parent == hull
         assert tank.find("Nowhere") is None
 
-        # The file's own places survive: half a metre up for the hull, a metre more for
+        # The file's own places survive: half a meter up for the hull, a meter more for
         # the turret standing on it.
         assert near(tuple(hull.position), (0.0, 0.0, 0.5), 1e-4)
         assert near(tuple(turret.position), (0.0, 0.0, 1.0), 1e-4)
@@ -230,7 +230,7 @@ def test_a_second_surface_becomes_a_node_of_its_own(hangar):
         assert near(tuple(hull.color), (1.0, 0.0, 0.0), 0.01)
         assert near(tuple(skirt.position), (0.0, 0.0, 0.0), 1e-4)
 
-        # A file's picture is already laid out the way the modelling program drew it, so
+        # A file's picture is already laid out the way the modeling program drew it, so
         # a hung part arrives unscaled and stays that way until a script asks for tiles.
         assert hull.textureTiling == 0.0
         assert tank.textureTiling == 1.0, "the anchor is Carbine's own node"
@@ -245,11 +245,11 @@ def test_a_second_surface_becomes_a_node_of_its_own(hangar):
 def test_the_anchor_measures_the_whole_thing(hangar):
     tank = brought(hangar)
     try:
-        # Two metres each way of hull, and a metre of turret above it.
+        # Two meters each way of hull, and a meter of turret above it.
         assert near(tuple(tank.size), (2.0, 2.0, 1.0), 0.01)
 
         # Which is what a weight is read from: two by two by one at the world's own
-        # two hundred kilograms to the cubic metre.
+        # two hundred kilograms to the cubic meter.
         tank.collision = True
         tank.collisionType = "box"
         assert tank.mass == pytest.approx(800.0, abs=1.0)
@@ -267,7 +267,7 @@ def test_the_parts_stay_separately_drawable(hangar, flat):
     try:
         turret = tank.find("Turret")
 
-        # The turret stands between the lens and the hull, so it paints the centre.
+        # The turret stands between the lens and the hull, so it paints the center.
         assert near(pixel(carbine.readPixels(), 32, 32), (0, 0, 255))
 
         turret.visible = False
@@ -310,7 +310,7 @@ def test_one_named_branch_of_a_hangar_is_enough(hangar):
         assert tank.model == f"{hangar}#Turret"
         assert names(tank.children) == ["Turret"]
         assert tank.find("Hull") is None
-        # The branch alone: sixty centimetres of turret, a metre above the anchor.
+        # The branch alone: sixty centimeters of turret, a meter above the anchor.
         assert near(tuple(tank.size), (0.6, 0.6, 1.0), 0.01)
         assert near(tuple(tank.find("Turret").position), (0.0, 0.0, 1.0), 1e-4)
     finally:
@@ -379,7 +379,7 @@ def test_a_copy_of_an_import_carries_its_branch(hangar):
 
 def test_an_imported_vehicle_can_be_driven(hangar):
     """A drive is a component a script hangs on a node, so a tank somebody drew in a
-    modelling program answers the wheel the same way `new("Vehicle")` does - and keeps the
+    modeling program answers the wheel the same way `new("Vehicle")` does - and keeps the
     size, weight and hierarchy the file brought instead of the hatchback a kind word buys."""
     tank = carbine.new("Model", name="Tank")
     wheel = carbine.new("DriverSeat", parent=tank)
@@ -395,8 +395,8 @@ def test_an_imported_vehicle_can_be_driven(hangar):
         tank.collision = True
         tank.gravity = True
 
-        # The body is the file's own: two metres of hull and turret at the world's two
-        # hundred kilograms to the cubic metre, not a 4.4 by 2 by 1.2 car.
+        # The body is the file's own: two meters of hull and turret at the world's two
+        # hundred kilograms to the cubic meter, not a 4.4 by 2 by 1.2 car.
         assert near(tuple(tank.size), (2.0, 2.0, 1.0), 0.01)
         assert tank.mass == pytest.approx(800.0, abs=1.0)
 
@@ -419,9 +419,9 @@ def test_an_imported_vehicle_can_be_driven(hangar):
 
 @pytest.fixture
 def skid(tmp_path):
-    """One plate hanging half a metre under the origin its file gave it, which is where a
-    real vehicle's tyres are relative to the point a modelling program dropped at its
-    centre: the body is below the pivot, not around it."""
+    """One plate hanging half a meter under the origin its file gave it, which is where a
+    real vehicle's tyres are relative to the point a modeling program dropped at its
+    center: the body is below the pivot, not around it."""
     meshes = [[(HULL, ONE, RED)]]
     nodes = [{"name": "Plate", "mesh": 0, "translation": [0.0, -0.5, 0.0]}]
     header, bin_bytes = written(meshes, nodes)
@@ -451,15 +451,15 @@ def test_a_loaded_model_rests_on_its_lowest_point(skid):
 
 def test_a_mesh_collider_leaves_the_room_inside_a_file_open(hangar):
     """"mesh" hands the solver one solid per surface the file drew rather than a brick
-    around the whole vehicle, so the metre of air between a tank's deck and its turret
-    stays air and a neighbour stood in it is left there."""
+    around the whole vehicle, so the meter of air between a tank's deck and its turret
+    stays air and a neighbor stood in it is left there."""
     tank = brought(hangar)
     tank.collisionType = "mesh"
     tank.anchored = True
     crate = carbine.new("cube", name="Crate")
     try:
         crate.size = (0.2, 0.2, 0.2)
-        # Between the deck the file hung at half a metre and the turret at one and a half.
+        # Between the deck the file hung at half a meter and the turret at one and a half.
         crate.position = (0.0, 0.0, 1.0)
         crate.collision = True
         crate.gravity = True
@@ -470,7 +470,7 @@ def test_a_mesh_collider_leaves_the_room_inside_a_file_open(hangar):
             tuple(crate.position)
         )
 
-        # The same metre of air cut as a box is inside the brick around the model, and the
+        # The same meter of air cut as a box is inside the brick around the model, and the
         # solver spends the step pulling the crate back out of it.
         tank.collisionType = "box"
         rolled(3.0 * SECOND)
@@ -516,8 +516,8 @@ def test_a_real_asset_keeps_its_hierarchy():
         assert turret.parent == hull, "the turret is still under its tank"
         assert tank.find("Fighter Jet") is None
 
-        # Two metres wide, near seven along the nose and a metre of turret above the
-        # hull: a tank measured in metres, the same box the file's own bounds say.
+        # Two meters wide, near seven along the nose and a meter of turret above the
+        # hull: a tank measured in meters, the same box the file's own bounds say.
         assert near(tuple(tank.size), (2.21, 6.78, 1.03), 0.05)
     finally:
         tank.destroy()

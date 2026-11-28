@@ -1,7 +1,7 @@
 """`carbine.procedural.map()` - the generator that lays ground to walk on instead of
 a flat plane.
 
-A map is a node, not a switch: it hangs in the tree, is parented, moved, coloured,
+A map is a node, not a switch: it hangs in the tree, is parented, moved, colored,
 skinned, hidden and destroyed the way any object is, and the knobs it adds are about
 the ground - how far it reaches, how tall its hills stand, how finely it is counted
 and the dice it was rolled from. It is scenery rather than a body, so the solver never
@@ -142,7 +142,7 @@ def test_map_parenting(ground):
     assert ground_map.parent == carbine.scene.root
 
 
-def test_map_skin_and_colour(ground, skin):
+def test_map_skin_and_color(ground, skin):
     ground_map = carbine.procedural.map()
     ground_map.color = "#3a7d44"
     assert ground_map.colorHex == "#3a7d44"
@@ -188,7 +188,7 @@ def test_linked_maps_share_knobs(ground):
 
 
 def test_walker_is_held_up_by_the_map(ground):
-    # Lift the whole map five metres so the floor under its centre is clearly the
+    # Lift the whole map five meters so the floor under its center is clearly the
     # map's and not the flat plane the world is born with.
     ground_map = carbine.procedural.map(size=(32.0, 32.0), relief=4.0, seed="walk")
     ground_map.position = (0.0, 0.0, 5.0)

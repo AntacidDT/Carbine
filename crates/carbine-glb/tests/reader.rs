@@ -166,8 +166,8 @@ fn reads_a_matrix_node() {
 
 #[test]
 fn keeps_a_rotated_branch_pointing_the_same_way() {
-    // In glTF: a hull five metres up the Y axis, turned a quarter turn about that axis, with a
-    // turret three metres out along the hull's own X. That puts the turret at (0, 5, -3).
+    // In glTF: a hull five meters up the Y axis, turned a quarter turn about that axis, with a
+    // turret three meters out along the hull's own X. That puts the turret at (0, 5, -3).
     let quarter = (FRAC_PI_2 / 2.0).sin();
     let json = format!(
         r#"{{
@@ -185,7 +185,7 @@ fn keeps_a_rotated_branch_pointing_the_same_way() {
     assert_eq!(model.nodes.len(), 2);
     assert_eq!(model.roots, vec![1]);
     assert_eq!(model.nodes[1].children, vec![0]);
-    // Standing the whole branch up moves the hull to five metres of Z and swings the turret to
+    // Standing the whole branch up moves the hull to five meters of Z and swings the turret to
     // (0, 3, 5): the same point in space, told in the other axis order.
     let world = model.nodes[1].transform.matrix() * model.nodes[0].transform.matrix();
     let turret = world.transform_point3(Vec3::ZERO);
@@ -196,7 +196,7 @@ fn keeps_a_rotated_branch_pointing_the_same_way() {
 }
 
 #[test]
-fn reads_a_colour_in_the_space_the_renderer_works_in() {
+fn reads_a_color_in_the_space_the_renderer_works_in() {
     let json = r#"{
   "asset": {"version": "2.0"},
   "materials": [

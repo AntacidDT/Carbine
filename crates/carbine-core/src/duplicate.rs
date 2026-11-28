@@ -35,7 +35,7 @@ pub(crate) struct Link(pub(crate) u64);
 
 impl Scene {
     /// Writes `count` more of `id`. Each copy hangs under the same parent and starts
-    /// where the original stood, still, with the same size, colour and settings; it
+    /// where the original stood, still, with the same size, color and settings; it
     /// has its own place, turning and hit points from then on, and the children come
     /// along as copies of their own. Nothing is linked, so changing a copy changes
     /// nothing else.
@@ -45,7 +45,7 @@ impl Scene {
 
     /// Writes `count` more of `id` and ties them to it: the copies, and the node
     /// itself if it was not already in a group, share one configuration. A write
-    /// about what the thing is - its colour, its skin, how it takes gravity, what it
+    /// about what the thing is - its color, its skin, how it takes gravity, what it
     /// is cut as, the crowd a system flies - lands on every member; a write about
     /// where a member is or how much of it is left lands on that member alone.
     pub fn link_duplicate(&mut self, id: NodeId, count: usize) -> Result<Vec<NodeId>, SceneError> {
@@ -444,7 +444,7 @@ mod tests {
             assert_eq!(
                 scene.color_hex(*twin).unwrap(),
                 "#1f3557",
-                "one paint, and all twenty-one are that colour"
+                "one paint, and all twenty-one are that color"
             );
         }
 
@@ -570,7 +570,7 @@ mod tests {
         assert_ne!(
             scene.color_hex(original).unwrap(),
             "#000000",
-            "a duplicate took the colour, it did not join the sharing"
+            "a duplicate took the color, it did not join the sharing"
         );
     }
 

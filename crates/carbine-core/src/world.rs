@@ -18,7 +18,7 @@ pub const SKYCEILING_KIND: &str = "skyceiling";
 pub const SKY_KIND: &str = "sky";
 pub const SPAWNPOINT_KIND: &str = "spawnpoint";
 
-/// How high the sky starts when a world is laid, in metres.
+/// How high the sky starts when a world is laid, in meters.
 pub const DEFAULT_SKY_CEILING: f32 = 3_000.0;
 
 /// Below this the sky is too close to the ground to rain or snow properly.
@@ -60,9 +60,8 @@ impl Scene {
         self.create_skyceiling(Some("Skyceiling".to_owned()), Some(root))?;
         self.create_sky(Some("Sky".to_owned()), Some(root))?;
         self.create_spawnpoint(Some("Spawnpoint".to_owned()), Some(root))?;
-        if let Some(sun) = self.sun() {
-            self.reparent(sun, Some(root))?;
-        }
+        // The sun stays at the scene root: a world is content, and destroying it
+        // must not take the daylight with it.
         Ok(root)
     }
 
@@ -118,7 +117,7 @@ impl Scene {
         Ok(id)
     }
 
-    /// A marker for the backdrop. The sky's colours remain settings on the
+    /// A marker for the backdrop. The sky's colors remain settings on the
     /// atmosphere; this node is the place in the tree a world's sky hangs from.
     pub fn create_sky(
         &mut self,

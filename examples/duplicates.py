@@ -113,7 +113,7 @@ def main() -> None:
             if carbine.pressed("p"):
                 lamps[0].color = ORANGE
                 print(
-                    f"{len(lamps)} posts share one colour now: "
+                    f"{len(lamps)} posts share one color now: "
                     f"{set(post.colorHex for post in lamps)}"
                 )
 
@@ -154,7 +154,7 @@ def main() -> None:
             if carbine.pressed("d"):
                 at = (2.0 * loose, LAMP_SIDE - 3.0, POST_HEIGHT / 2.0)
                 # A plain duplicate: it copies what the lamps are, then belongs to
-                # nothing. Repainting it leaves the street its own colour.
+                # nothing. Repainting it leaves the street its own color.
                 copy = carbine.duplicate(lamps[0])[0]
                 copy.position = at
                 copy.color = "#3f6d4e"

@@ -48,7 +48,7 @@ pub use input::{FrameInput, Input, KEYS, Key, MouseButton};
 pub use light::{KIND as LIGHT_KIND, LampItem, LightShape, MAX_LAMPS};
 pub use mesh::{MeshData, MeshHandle};
 pub use model::KIND as MODEL_KIND;
-pub use motion::{EARTH_GRAVITY_PULL, MASS_PER_CUBIC_METRE};
+pub use motion::{EARTH_GRAVITY_PULL, MASS_PER_CUBIC_METER};
 pub use node::{Axis, DEFAULT_COLOR, MAX_ALPHA, NodeId, Scene, SceneError, Transform, VecField};
 pub use particles::{
     COLLISION_BUDGET, MAX_PARTICLES, MAX_SPLASH_DROPS, ParticleItem, ParticleShape,

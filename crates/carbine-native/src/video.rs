@@ -116,7 +116,7 @@ impl Video {
         set_vec3(self.id, carbine_core::VecField::RotationEuler, &value)
     }
 
-    /// Local scale: metres on a world screen, pixels on the overlay.
+    /// Local scale: meters on a world screen, pixels on the overlay.
     #[getter]
     fn scale(&self) -> PyResult<PyVec3> {
         vec3_of(self.id, carbine_core::VecField::Scale)

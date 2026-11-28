@@ -5,7 +5,7 @@
 //! All three are the renderer's business, so they live here once and a script
 //! channel and an editor channel get the same afternoon.
 //!
-//! Only the falling part is content, and it is not modelled twice: rain, snow,
+//! Only the falling part is content, and it is not modeled twice: rain, snow,
 //! dust and ash are presets on the *particle generator*, so
 //! [`Scene::create_precipitation`] writes an ordinary particle system with the
 //! numbers that kind of weather wants. `carbine.atmosphere.new("rain")` is the
@@ -25,7 +25,7 @@ use crate::primitives::default_name;
 
 /// The foggiest air there is, in haze per meter: at this thickness the air has
 /// mostly given up by six meters, which is what a whiteout actually is.
-const HAZE_PER_METRE_AT_FULL: f32 = 0.5;
+const HAZE_PER_METER_AT_FULL: f32 = 0.5;
 
 /// The most fog a script can ask for, read as a percent of that thickness.
 const MAX_FOG: f32 = 100.0;
@@ -51,7 +51,7 @@ const DAY_HORIZON: Vec3 = Vec3::new(0.812, 0.882, 0.933);
 /// What the band along the horizon turns into when the sun is on it.
 const DUSK_HORIZON: Vec3 = Vec3::new(0.945, 0.478, 0.235);
 
-/// What one of the falling kinds is made of: the shape, thickness, pace and colour
+/// What one of the falling kinds is made of: the shape, thickness, pace and color
 /// the particle generator is written with. These are the numbers an atmosphere is
 /// supposed to spare a script, so they are the whole of a preset.
 struct Preset {
@@ -271,7 +271,7 @@ pub struct Light {
     /// How many readings a pixel takes around its place in the cast. One is a
     /// hard edge; more is a shade that fades where it ends.
     pub softness: u32,
-    /// Metres around the eyes the cast covers. Anything outside it is lit but
+    /// Meters around the eyes the cast covers. Anything outside it is lit but
     /// casts nothing, which is how a big reach stays cheap.
     pub reach: f32,
     /// How much of the sun a face throws back as a sheen, 0..1. 0 is chalk.
@@ -393,14 +393,14 @@ pub struct Gpu {
 /// The air, as the renderer is told to see it.
 ///
 /// Times are hours past midnight on the 0..24 clock, wrapped, so `25.5` is half
-/// past one in the morning. Writing the time is what moves the sun and recolours
+/// past one in the morning. Writing the time is what moves the sun and recolors
 /// the backdrop; the sky keeps its own knobs afterwards, because a script may want
 /// a red noon.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Atmosphere {
     /// How much of the air is fog, 0 to 100.
     pub fog: f32,
-    /// What the fog is coloured with, sRGB channels in 0..1.
+    /// What the fog is colored with, sRGB channels in 0..1.
     pub fog_color: Vec3,
     /// What the clock last said.
     pub time: f32,
@@ -463,9 +463,9 @@ fn daylight_of(sun: Vec3) -> f32 {
     ((sun.z + 0.1) / 0.6).clamp(0.0, 1.0)
 }
 
-/// The backdrop and the ambient this hour is lit with: the night colours, the day
-/// colours, and the band of dusk along the horizon where the two hand over.
-fn colours_of(sun: Vec3) -> (Vec3, Vec3, f32) {
+/// The backdrop and the ambient this hour is lit with: the night colors, the day
+/// colors, and the band of dusk along the horizon where the two hand over.
+fn colors_of(sun: Vec3) -> (Vec3, Vec3, f32) {
     let day = daylight_of(sun);
     let zenith = NIGHT_ZENITH + (DAY_ZENITH - NIGHT_ZENITH) * day;
     let horizon = NIGHT_HORIZON + (DAY_HORIZON - NIGHT_HORIZON) * day;
@@ -490,7 +490,7 @@ impl Scene {
         self.atmosphere.fog_color = color;
     }
 
-    /// The fog colour from a name or hex string; any alpha is ignored.
+    /// The fog color from a name or hex string; any alpha is ignored.
     pub fn set_fog_color_hex(&mut self, hex: &str) -> Result<(), SceneError> {
         parse_hex_color(hex)
             .map(|(color, _)| self.set_fog_color(color))
@@ -498,14 +498,14 @@ impl Scene {
     }
 
     /// How fast the air this fog fills loses sight of a distance, per meter, with
-    /// its colour in the first three channels. Quadratic in the fog percent, so
+    /// its color in the first three channels. Quadratic in the fog percent, so
     /// twice the fog is four times the thickness: a light 20 leaves the far end of
     /// a field visible where a 40 has swallowed it.
     ///
     /// A pixel two of these away from the eyes keeps a fifth of what it was.
     pub fn haze(&self) -> [f32; 4] {
         let fraction = self.atmosphere.fog / MAX_FOG;
-        let density = HAZE_PER_METRE_AT_FULL * fraction * fraction;
+        let density = HAZE_PER_METER_AT_FULL * fraction * fraction;
         let color = self.atmosphere.fog_color;
         [color.x, color.y, color.z, density]
     }
@@ -593,7 +593,7 @@ impl Scene {
         self.atmosphere.time = hours;
 
         let sun = sun_at(hours);
-        let (zenith, horizon, ambient) = colours_of(sun);
+        let (zenith, horizon, ambient) = colors_of(sun);
         self.set_sky_sun(sun);
         self.sky.zenith = zenith;
         self.sky.horizon = horizon;
@@ -608,7 +608,7 @@ impl Scene {
     }
 
     /// Writes one of the falling kinds as the particle system it is: the preset's
-    /// shape, crowd, pace, colour and box, laid around whatever is looking, so
+    /// shape, crowd, pace, color and box, laid around whatever is looking, so
     /// `atmosphere.new("rain")` rains everywhere the sky stands over.
     pub fn create_precipitation(
         &mut self,
@@ -719,11 +719,11 @@ mod tests {
 
         assert!((heavy - 4.0 * light).abs() < 1e-6);
         scene.set_fog(100.0);
-        assert!((scene.haze()[3] - HAZE_PER_METRE_AT_FULL).abs() < 1e-6);
+        assert!((scene.haze()[3] - HAZE_PER_METER_AT_FULL).abs() < 1e-6);
     }
 
     #[test]
-    fn the_fog_carries_its_own_colour_into_the_air() {
+    fn the_fog_carries_its_own_color_into_the_air() {
         let mut scene = Scene::new();
         scene.set_fog(40.0);
 
@@ -731,13 +731,13 @@ mod tests {
         assert!((scene.haze()[0] - 47.0 / 255.0).abs() < 1e-6);
         assert!((scene.haze()[2] - 179.0 / 255.0).abs() < 1e-6);
         assert!(matches!(
-            scene.set_fog_color_hex("not a colour"),
+            scene.set_fog_color_hex("not a color"),
             Err(SceneError::BadColor(_))
         ));
     }
 
     #[test]
-    fn named_fog_colours_leave_density_alone_and_ignore_alpha() {
+    fn named_fog_colors_leave_density_alone_and_ignore_alpha() {
         let mut scene = Scene::new();
         scene.set_fog(40.0);
         let density = scene.haze()[3];
@@ -814,7 +814,7 @@ mod tests {
         assert!(noon.zenith.z > midnight.zenith.z + 0.3);
         assert!(noon.horizon.z > midnight.horizon.z + 0.3);
 
-        // Dawn and dusk both put a band of colour on the line where the day ends.
+        // Dawn and dusk both put a band of color on the line where the day ends.
         scene.set_time_of_day(6.5);
         assert!(scene.sky().horizon.x > scene.sky().horizon.z);
     }
@@ -872,7 +872,7 @@ mod tests {
         assert!(scene.particle_splash(rain).unwrap() > 0);
         assert_eq!(scene.particle_splash(ash).unwrap(), 0);
 
-        // The colour came through the ordinary colour door.
+        // The color came through the ordinary color door.
         assert!(scene.color(rain).unwrap().z > scene.color(rain).unwrap().x);
         assert!(scene.color(ash).unwrap().x < 0.7);
     }
@@ -1002,7 +1002,7 @@ mod tests {
         assert_eq!(low.reach, 0.0);
         assert_eq!(low.gloss, 0.0);
         assert!(!low.sky_fill);
-        // Writing it is what a test of an exact colour does, so that the rung the
+        // Writing it is what a test of an exact color does, so that the rung the
         // machine can hold never moves the numbers behind the assertion.
         let mut scene = Scene::new();
         scene.set_light_quality(LightQuality::Low);

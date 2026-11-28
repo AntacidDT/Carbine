@@ -1,6 +1,6 @@
 //! Particle systems: a crowd of small things, flown by one node.
 //!
-//! A system is an object. It has a place, a parent to hang on, a colour, a
+//! A system is an object. It has a place, a parent to hang on, a color, a
 //! transparency and a visibility like anything else in the tree, and it draws
 //! nothing of its own - what it draws is the crowd it is carrying. Hang one on a
 //! chimney and it smokes with the chimney; put one on the sky, with
@@ -132,7 +132,7 @@ struct Drop {
     left: f32,
     /// How much bigger or smaller than the system's size this one is.
     scale: f32,
-    /// How much of the system's colour this one keeps, 0..1.
+    /// How much of the system's color this one keeps, 0..1.
     shade: f32,
     /// How much slower or faster than the system's speed this one goes.
     drag: f32,
@@ -362,7 +362,7 @@ impl Scene {
         Ok(self.particles(id)?.area)
     }
 
-    /// The box new drops are placed in, meters, centred on the node. Like the
+    /// The box new drops are placed in, meters, centered on the node. Like the
     /// lifetime, it bites on the drops the system lays next.
     pub fn set_particle_area(&mut self, id: NodeId, area: Vec3) -> Result<(), SceneError> {
         self.spread(id, move |scene, member| {
@@ -1252,7 +1252,7 @@ mod tests {
     }
 
     #[test]
-    fn colour_transparency_image_and_shape_reach_the_renderer() {
+    fn color_transparency_image_and_shape_reach_the_renderer() {
         let mut scene = Scene::new();
         let snow = scene.create_particles(None, None).unwrap();
         scene.set_particle_shape(snow, "circle").unwrap();
@@ -1273,7 +1273,7 @@ mod tests {
             items
                 .iter()
                 .all(|item| item.color[0] <= 223.0 / 255.0 + 1e-6 && item.color[0] > 0.5),
-            "the crowd is not the colour it was given"
+            "the crowd is not the color it was given"
         );
         assert!(
             items.iter().any(|item| item.size != items[0].size),

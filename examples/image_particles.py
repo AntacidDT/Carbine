@@ -18,7 +18,7 @@ slow drift. The drops are squares, because a square shows four corners of a pict
 streak would stretch it along the way it falls.
 
     1 2 3      chips, fountain, drift      each key again switches that crowd off
-    s          the image on, or the crowd back to its own colour
+    s          the image on, or the crowd back to its own color
     up/down    bigger or smaller drops
     f          faster or slower through the air
     d          a new dice, so the same crowds come back differently
@@ -168,7 +168,7 @@ def main(source: str) -> None:
                     print(
                         f"{crowd.name} {'on' if crowd.active else 'off'} - "
                         f"{crowd.count} {crowd.shape} drops of {crowd.size:g} m "
-                        f"at {crowd.speed:g} m/s, skin {crowd.texture or 'its own colour'}"
+                        f"at {crowd.speed:g} m/s, skin {crowd.texture or 'its own color'}"
                     )
 
             if carbine.pressed("s"):
@@ -178,7 +178,7 @@ def main(source: str) -> None:
                 print(
                     "crowds painted by the image"
                     if chips.texture
-                    else "crowds painted in their own colours"
+                    else "crowds painted in their own colors"
                 )
 
             if carbine.pressed("up") or carbine.pressed("down"):

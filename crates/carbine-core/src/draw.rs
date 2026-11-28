@@ -21,7 +21,7 @@ pub struct DrawItem<'a> {
     /// A live video texture, by node id, when this node is a video. The renderer
     /// keeps the frames; the path above is then ignored.
     pub video: Option<u64>,
-    /// How many metres of this object one tile of its skin covers. Nil is the whole
+    /// How many meters of this object one tile of its skin covers. Nil is the whole
     /// picture across the face, which is what a model's own UVs already are.
     pub tiling: f32,
     /// Frame rate for a layered skin; zero uses the file's own rate.
@@ -180,7 +180,7 @@ mod tests {
     }
 
     #[test]
-    fn the_mesh_handle_and_colour_reach_the_renderer() {
+    fn the_mesh_handle_and_color_reach_the_renderer() {
         let mut scene = Scene::new();
         let first = scene.create("rectangle", None, None).unwrap();
         let second = scene.create("rectangle", None, None).unwrap();
@@ -200,7 +200,7 @@ mod tests {
         assert_eq!(second, items[1].node);
         assert_eq!(
             items[1].tiling, 1.0,
-            "a body nobody scaled the skin of still lies one metre across"
+            "a body nobody scaled the skin of still lies one meter across"
         );
 
         let alpha = 128.0 / crate::node::MAX_ALPHA;

@@ -589,7 +589,7 @@ mod tests {
         [pixels[offset], pixels[offset + 1], pixels[offset + 2]]
     }
 
-    /// A scene on the rung the exact colours below were measured against. What
+    /// A scene on the rung the exact colors below were measured against. What
     /// `auto` picks depends on the card the test runs on, so a fixture that reads
     /// `[255, 0, 0]` has to say which world it means: this is the bare lambert one.
     fn bare() -> Scene {
@@ -628,7 +628,7 @@ mod tests {
 
     /// The frame the pixel assertions are written against: a top down
     /// orthographic camera with no backdrop and the light straight overhead, so
-    /// a floor facing surface keeps exactly the colour it was given.
+    /// a floor facing surface keeps exactly the color it was given.
     fn flat(scene: &mut Scene) {
         scene.set_sky_enabled(false);
         scene.set_sky_sun(Vec3::Z);
@@ -651,7 +651,7 @@ mod tests {
     }
 
     #[test]
-    fn an_offscreen_rectangle_rasterizes_in_its_colour() {
+    fn an_offscreen_rectangle_rasterizes_in_its_color() {
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
         let mut scene = bare();
         flat(&mut scene);
@@ -665,15 +665,15 @@ mod tests {
 
         let pixels = renderer.read_pixels(&scene).unwrap();
 
-        // Two metres of world span these 64 pixels, so a half metre card at
-        // x=0.5 covers the right of centre and nothing else.
+        // Two meters of world span these 64 pixels, so a half meter card at
+        // x=0.5 covers the right of center and nothing else.
         assert_eq!(pixel(&pixels, 64, 52, 32), [255, 0, 0]);
         assert_eq!(pixel(&pixels, 64, 4, 32), [22, 21, 20]);
         assert_eq!(renderer.viewport(), (64, 64));
     }
 
     #[test]
-    fn an_empty_scene_is_only_the_clear_colour() {
+    fn an_empty_scene_is_only_the_clear_color() {
         let mut renderer = Renderer::offscreen(32, 32).unwrap();
         let mut scene = bare();
         scene.set_sky_enabled(false);
@@ -755,7 +755,7 @@ mod tests {
         // to the scene's ambient level of 30%.
         assert!(
             brightest > 250,
-            "the lit face should be full colour: {brightest}"
+            "the lit face should be full color: {brightest}"
         );
         assert!(
             (70..=82).contains(&darkest),
@@ -763,11 +763,11 @@ mod tests {
         );
     }
 
-    /// The sun is a node, so what it throws is a colour and a strength rather than a
-    /// given: switched off, the world is lit at ambient alone, and coloured, the light
-    /// it leaves on a white floor is that colour.
+    /// The sun is a node, so what it throws is a color and a strength rather than a
+    /// given: switched off, the world is lit at ambient alone, and colored, the light
+    /// it leaves on a white floor is that color.
     #[test]
-    fn the_sun_is_a_node_whose_colour_and_strength_the_world_is_lit_by() {
+    fn the_sun_is_a_node_whose_color_and_strength_the_world_is_lit_by() {
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
         let mut scene = bare();
         flat(&mut scene);
@@ -890,9 +890,9 @@ mod tests {
             [0.8, 0.8, 0.8],
         );
 
-        // Metres of floor on the far side of the wall, and the same on the near
+        // Meters of floor on the far side of the wall, and the same on the near
         // side where the sun has nothing standing in front of it. Both are the same
-        // floor, the same colour and the same face, and both sit well inside or well
+        // floor, the same color and the same face, and both sit well inside or well
         // out of the shade so that the blurred edge of it is neither one.
         let mut at = |scene: &Scene, row: u32| {
             let pixels = renderer.read_pixels(scene).unwrap();
@@ -923,12 +923,12 @@ mod tests {
     }
 
     #[test]
-    fn the_sky_lends_its_colour_to_the_face_the_sun_leaves_out() {
+    fn the_sky_lends_its_color_to_the_face_the_sun_leaves_out() {
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
         let mut scene = bare();
         // A backdrop that is green along the horizon and blue overhead, with no
         // grain in it, so a pixel that keeps any red at all is the cube and not the
-        // air: the mix of those two colours has none.
+        // air: the mix of those two colors has none.
         scene.set_sky_enabled(true);
         scene.set_sky_noise(0.0);
         scene.set_sky_zenith(Vec3::Z);
@@ -969,7 +969,7 @@ mod tests {
         assert_eq!(
             filled,
             face.len(),
-            "every pixel of the face the sun leaves out should take the sky's own colour"
+            "every pixel of the face the sun leaves out should take the sky's own color"
         );
     }
 
@@ -1027,8 +1027,8 @@ mod tests {
 
     /// The frame both looks are read at: a floor with a cube standing in a forty five
     /// degree sun, framed on the far end of the cube's shade. The shade ends about a
-    /// metre and a half past the cube's own side, because the top of a two metre cube
-    /// over a one metre floor is a metre and a half of height to cast with. The view
+    /// meter and a half past the cube's own side, because the top of a two meter cube
+    /// over a one meter floor is a meter and a half of height to cast with. The view
     /// height says how much of the world the frame shows, and so how many pixels the
     /// end of a shade is spread over.
     fn shade_end(view_height: f32) -> Scene {
@@ -1142,7 +1142,7 @@ mod tests {
 
     /// How much brightness a column gives back on its way into the shade. A fade
     /// answers with nothing; a weave that lays a different handful of readings in
-    /// every pixel climbs again where its neighbour fell, and that swing is the grain
+    /// every pixel climbs again where its neighbor fell, and that swing is the grain
     /// a person sees. A column only ever gives back less than it was paid, so the
     /// smaller of its two totals is what it gave back, which way ever it runs.
     fn reversals(column: &[u8]) -> u32 {
@@ -1268,7 +1268,7 @@ mod tests {
         std::fs::create_dir_all(&directory).unwrap();
         let path = directory.join("two-rows.ktx2");
         // Two whole block rows apiece, so each half of the picture is flat BC7 blocks
-        // and a texel comes back within a step or two of the colour packed in.
+        // and a texel comes back within a step or two of the color packed in.
         let mut pixels = Vec::new();
         for y in 0..8 {
             for _ in 0..8 {
@@ -1297,7 +1297,7 @@ mod tests {
 
         let pixels = renderer.read_pixels(&scene).unwrap();
         // The top of the picture is the top of the tile on screen. BC7 spends a level
-        // or two even on a flat block, so the ask is the same colour, not the same byte.
+        // or two even on a flat block, so the ask is the same color, not the same byte.
         let top = pixel(&pixels, 64, 32, 20);
         let bottom = pixel(&pixels, 64, 32, 44);
         assert!(
@@ -1389,7 +1389,7 @@ mod tests {
             .set_texture(floor, Some(skin.to_str().unwrap().to_owned()))
             .unwrap();
 
-        // Two metres of world span the 64 pixels, so the middle of the frame is a
+        // Two meters of world span the 64 pixels, so the middle of the frame is a
         // clean run down the face with its edges well outside the count.
         let tiled = crossings(&renderer.read_pixels(&scene).unwrap(), 64);
 
@@ -1402,7 +1402,7 @@ mod tests {
         );
         assert!(
             tiled >= 3,
-            "a two metre face at a metre per tile should carry its picture twice over: {tiled}"
+            "a two meter face at a meter per tile should carry its picture twice over: {tiled}"
         );
 
         // And a tighter tile is the ask a floor tile is measured in.
@@ -1410,7 +1410,7 @@ mod tests {
         let close = crossings(&renderer.read_pixels(&scene).unwrap(), 64);
         assert!(
             close > tiled,
-            "half a metre per tile should lay the picture closer than a metre: {close} \
+            "half a meter per tile should lay the picture closer than a meter: {close} \
              against {tiled}"
         );
 
@@ -1418,8 +1418,8 @@ mod tests {
     }
 
     #[test]
-    fn a_face_exactly_a_metre_across_wears_the_picture_it_always_wore() {
-        let skin = stripes("metre");
+    fn a_face_exactly_a_meter_across_wears_the_picture_it_always_wore() {
+        let skin = stripes("meter");
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
         let mut scene = bare();
         flat(&mut scene);
@@ -1438,11 +1438,11 @@ mod tests {
         scene.set_tiling(tile, 0.0).unwrap();
         let smeared = renderer.read_pixels(&scene).unwrap();
 
-        // A metre of face is exactly one tile, so measuring the face out moves nothing
+        // A meter of face is exactly one tile, so measuring the face out moves nothing
         // a script could see. The one ask a wrapping sampler cannot answer byte for
         // byte is the half texel blend past a picture's own edge, which takes the
-        // fringe from the far side of the skin instead of the nearest colour, so the
-        // ask is made well inside the four borders: a metre of it here, a texel of the
+        // fringe from the far side of the skin instead of the nearest color, so the
+        // ask is made well inside the four borders: a meter of it here, a texel of the
         // skin is eight pixels of this frame.
         let mut apart = Vec::new();
         for y in 24..40u32 {
@@ -1485,7 +1485,7 @@ mod tests {
         scene.set_tiling(ball, 0.5).unwrap();
         let tiled = crossings(&renderer.read_pixels(&scene).unwrap(), 64);
 
-        // Half a metre of tile round a two metre ball is about six pictures to the
+        // Half a meter of tile round a two meter ball is about six pictures to the
         // turn, and the near half of the shell shows several of them.
         assert!(
             tiled >= 4 && tiled > smeared * 2,
@@ -1495,7 +1495,7 @@ mod tests {
         std::fs::remove_file(&skin).ok();
     }
 
-    /// The same two metres of world framed side on from wherever the lens stands, with
+    /// The same two meters of world framed side on from wherever the lens stands, with
     /// the world's own up at the top of the frame and the sun behind it, so a wall is
     /// measured the way a person standing in front of it sees it.
     fn seen_from(scene: &mut Scene, from: Vec3) {
@@ -1564,11 +1564,11 @@ mod tests {
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
         let path = skin.to_str().unwrap().to_owned();
 
-        // Three faces four metres along the axis their picture runs along: a wall two
-        // metres high, the same wall three times taller, and a floor. The walls are
+        // Three faces four meters along the axis their picture runs along: a wall two
+        // meters high, the same wall three times taller, and a floor. The walls are
         // looked at from the side their picture climbs away on, which is the face the
         // measurement used to take out of the wall's height instead of its length. Only
-        // a metre and a half of each is on screen, through the same two metre window.
+        // a meter and a half of each is on screen, through the same two meter window.
         let mut faces: Vec<(Scene, NodeId)> = Vec::new();
         for size in [Vec3::new(4.0, 0.5, 2.0), Vec3::new(4.0, 0.5, 6.0)] {
             let mut scene = bare();
@@ -1589,20 +1589,20 @@ mod tests {
         floor.set_texture(ground, Some(path)).unwrap();
         faces.push((floor, ground));
 
-        // A metre per tile is a metre of wall or a metre of floor, and the face's other
+        // A meter per tile is a meter of wall or a meter of floor, and the face's other
         // dimensions have no say in it: measuring a wall along its thin axis instead of
         // the long one is exactly the pull that stretches a skin out of shape. The
-        // striped picture turns once to a tile, so a metre and a half of window meets
-        // its seams three times over at a metre apiece - and four times as fine a tile
+        // striped picture turns once to a tile, so a meter and a half of window meets
+        // its seams three times over at a meter apiece - and four times as fine a tile
         // meets them several times as often, wherever the face happens to be standing.
-        for (metres, least, most) in [(1.0, 2, 4), (0.25, 8, 16)] {
+        for (meters, least, most) in [(1.0, 2, 4), (0.25, 8, 16)] {
             let mut found = Vec::new();
             for (scene, face) in faces.iter_mut() {
-                scene.set_tiling(*face, metres).unwrap();
+                scene.set_tiling(*face, meters).unwrap();
                 let seams = crossings(&renderer.read_pixels(scene).unwrap(), 64);
                 assert!(
                     seams >= least && seams <= most,
-                    "a four metre face at {metres} m per tile should meet its seam about \
+                    "a four meter face at {meters} m per tile should meet its seam about \
                      {} times across the window: {seams}",
                     most / 2
                 );
@@ -1611,12 +1611,12 @@ mod tests {
             assert!(
                 found.windows(2).all(|pair| pair[0] == pair[1]),
                 "a wall, a taller wall and a floor of the same width should wear the \
-                 same tile the same size: {found:?} at {metres} m per tile"
+                 same tile the same size: {found:?} at {meters} m per tile"
             );
         }
 
         // And the same three faces, left to lie one picture across the whole of them,
-        // meet that seam once rather than the several times a metre of tile finds it.
+        // meet that seam once rather than the several times a meter of tile finds it.
         for (scene, face) in faces.iter_mut() {
             scene.set_tiling(*face, 0.0).unwrap();
             assert_eq!(
@@ -1631,7 +1631,7 @@ mod tests {
 
     /// A tile as the generator would put it in a script's hands - a whole real
     /// surface, packed to KTX2 with its mip chain - so a test can be about the look of
-    /// a pattern rather than about two flat colours.
+    /// a pattern rather than about two flat colors.
     fn woven(stem: &str, kind: &str) -> std::path::PathBuf {
         let directory =
             std::env::temp_dir().join(format!("carbine-tiling-test-{}", std::process::id()));
@@ -1644,7 +1644,7 @@ mod tests {
         path
     }
 
-    /// How far, in eight-bit colour levels, the average pixel of the frame sits from
+    /// How far, in eight-bit color levels, the average pixel of the frame sits from
     /// the pixel `across` steps further along the skin's run - or up it, whichever of
     /// the two axes a tile is laid along. Only the band of columns (or rows) named, so
     /// a caller can keep clear of a frame's borders.
@@ -1669,7 +1669,7 @@ mod tests {
         (total / count) as f32
     }
 
-    /// The surface's own grain: how far the colour moves over the few pixels a person
+    /// The surface's own grain: how far the color moves over the few pixels a person
     /// standing in front of it can resolve. This is the yardstick for a tile-to-tile
     /// step - a grid of copies shows nothing at all a whole tile along, and one surface
     /// shows its grain there too.
@@ -1699,10 +1699,10 @@ mod tests {
             .unwrap();
 
         let pixels = renderer.read_pixels(&scene).unwrap();
-        // Two tiles of this skin stand in the two metre window, so thirty two pixels of
+        // Two tiles of this skin stand in the two meter window, so thirty two pixels of
         // this frame is one whole tile: the left half of the floor and the right half
         // are the same picture laid side by side, and so is the top against the bottom.
-        // Stamped over, a pixel and its tile twin wear precisely the same colour and
+        // Stamped over, a pixel and its tile twin wear precisely the same color and
         // that distance reads nothing at all - which is the grid of copypasted pictures
         // a person sees before anything else. Running each copy off its lattice and
         // wearing it to its own tone spends a fair share of the surface's own grain
@@ -1712,7 +1712,7 @@ mod tests {
             let tile = apart(&pixels, 64, 32, 2, 30, up);
             assert!(
                 grain > 1.0,
-                "the floor is wearing a flat colour, so nothing below proves anything: {grain}"
+                "the floor is wearing a flat color, so nothing below proves anything: {grain}"
             );
             assert!(
                 tile * 3.0 > grain,
@@ -1737,7 +1737,7 @@ mod tests {
 
         // A face of exactly one tile is never run in at all, so it keeps the picture the
         // file drew it with, byte for byte - see
-        // `a_face_exactly_a_metre_across_wears_the_picture_it_always_wore`.
+        // `a_face_exactly_a_meter_across_wears_the_picture_it_always_wore`.
         std::fs::remove_file(&skin).ok();
     }
 
@@ -1800,8 +1800,8 @@ mod tests {
     ///
     /// A static answers a separate question in every pixel: over a run of this reach it
     /// costs about seven levels of roughness and gives back most of the brightness it
-    /// walked. A haze a pixel shares with its neighbours costs about one and gives back a
-    /// tenth. Being centred, it never tints the backdrop it lies on, and being drawn at
+    /// walked. A haze a pixel shares with its neighbors costs about one and gives back a
+    /// tenth. Being centered, it never tints the backdrop it lies on, and being drawn at
     /// all, it leaves its mark somewhere on the frame.
     #[test]
     fn the_backdrop_carries_its_dust_as_a_haze_and_not_a_static() {
@@ -1848,7 +1848,7 @@ mod tests {
             );
             assert!(
                 (mean(&with) - mean(&without)).abs() <= 2.0,
-                "the dust moved the backdrop's colour, so it leans one way: {:?} against \
+                "the dust moved the backdrop's color, so it leans one way: {:?} against \
                  {:?}",
                 mean(&with),
                 mean(&without),
@@ -1857,7 +1857,7 @@ mod tests {
     }
 
     #[test]
-    fn switching_the_sky_off_leaves_the_clear_colour() {
+    fn switching_the_sky_off_leaves_the_clear_color() {
         let mut renderer = Renderer::offscreen(32, 32).unwrap();
         let mut scene = bare();
         scene.set_sky_enabled(false);
@@ -1882,7 +1882,7 @@ mod tests {
         let rain = scene.create_precipitation("rain", None).unwrap();
         scene.set_color_hex(rain, "#ffffff").unwrap();
         // A real sky veil is spread over the whole map; a 64 pixel frame only ever
-        // holds a two metre box of it, so the box is closed in on the eyes.
+        // holds a two meter box of it, so the box is closed in on the eyes.
         veil_over_the_frame(&mut scene, rain);
 
         let wet = renderer.read_pixels(&scene).unwrap();
@@ -1927,7 +1927,7 @@ mod tests {
     }
 
     /// Lay a sky veil so that a test frame can actually hold drops of it: a two
-    /// metre box over the eyes, with drops big enough to be a handful of pixels
+    /// meter box over the eyes, with drops big enough to be a handful of pixels
     /// rather than a sub-pixel smear the sampler never resolves.
     fn veil_over_the_frame(scene: &mut Scene, veil: NodeId) {
         scene
@@ -1939,7 +1939,7 @@ mod tests {
     }
 
     /// Fog is the air rather than anything falling through it, so it takes the far
-    /// end of a field toward its own colour and leaves the near end alone.
+    /// end of a field toward its own color and leaves the near end alone.
     #[test]
     fn a_fog_takes_the_far_side_of_a_field_away() {
         let mut renderer = Renderer::offscreen(64, 64).unwrap();
@@ -1975,7 +1975,7 @@ mod tests {
         assert_eq!(far[0], 255);
         assert!(
             far[1] as i32 - near[1] as i32 > 40,
-            "the far card should grey out before the near one: {near:?} vs {far:?}"
+            "the far card should gray out before the near one: {near:?} vs {far:?}"
         );
     }
 
@@ -2008,7 +2008,7 @@ mod tests {
             assert_eq!(
                 pixel(&dry, 64, x, y),
                 [235, 122, 52],
-                "the button keeps its own colour"
+                "the button keeps its own color"
             );
             assert_eq!(
                 pixel(&wet, 64, x, y),
@@ -2033,7 +2033,7 @@ mod tests {
         crowd
     }
 
-    /// How many pixels the frame holds that are not the clear colour.
+    /// How many pixels the frame holds that are not the clear color.
     fn painted(pixels: &[u8]) -> usize {
         pixels
             .as_chunks::<4>()
@@ -2130,7 +2130,7 @@ mod tests {
         assert_eq!(scene.particle_count(crowd).unwrap(), 1);
     }
 
-    /// A 40 by 40 pixel element centred on a 64 by 64 target, in Carbine orange.
+    /// A 40 by 40 pixel element centered on a 64 by 64 target, in Carbine orange.
     fn button(scene: &mut Scene) -> NodeId {
         flat(scene);
         let button = scene.create_ui("square", None, None).unwrap();

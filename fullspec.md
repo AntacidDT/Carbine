@@ -1,10 +1,10 @@
-# Carbine — Full Specification v1
+# Carbine — Full Specification (0.2)
 
 The complete engine surface as it stands: every subsystem, every API entry, and the
 mechanisms underneath them. Written against the live code — the Python stub
 (`pkg/carbine/__init__.pyi`) is the contract, the Rust crates are the truth behind it.
 
-Status markers: everything below is **implemented**.
+Version **0.2.0**. Status markers: everything below is **implemented**.
 
 ---
 
@@ -13,7 +13,7 @@ Status markers: everything below is **implemented**.
 - A 3D game engine: **Rust does every calculation**, Python is a thin scripting layer.
   The native module (`carbine._native`, PyO3) holds the scene, the solver, the
   generators and the renderer; a script only asks and writes.
-- **z-up world**, metres and seconds throughout. `size = (length, width, height)`
+- **z-up world**, meters and seconds throughout. `size = (length, width, height)`
   along x, y, z. Perspective camera is the default; orthographic is a mode.
 - **Common formats in, no conversion detour**: objects `.glb`, images `.ktx2`,
   audio `.wav`/`.mp3`, video `.mp4`. The Packager converts pictures into `.ktx2`
@@ -23,8 +23,10 @@ Status markers: everything below is **implemented**.
   hand-rolled GJK/EPA collision. Codec crates are allowed for the formats it would
   be irresponsible to re-implement: MP3 (pure-Rust Symphonia), MP4 audio (AAC via
   Symphonia), and MP4 pictures (the system `ffmpeg`). cpal owns the output device.
-- Desktop first, GPLv3 with exception, self-hosted accounts planned, 5-player P2P
-  planned, RON for authored data. Editor layer ("Enginebay") rides the same core.
+- Desktop first, GPLv3 with exception. Projects are folders of RON and native assets
+  (`.glb`, `.wav`/`.mp3`, `.mp4`, `.ktx2`), so a shell and Git see the world.
+- Self-hosted accounts and 5-player P2P are planned. Editor layer ("Enginebay")
+  rides the same core.
 - Keep it simple: understandable APIs over realism. `gravityPull = 10` is Earth;
   no gravity vectors, presets or drag knobs.
 
@@ -38,6 +40,7 @@ Status markers: everything below is **implemented**.
 | `carbine-glb` | Own GLB container reader + minimal writer, Y-up→Z-up crossing |
 | `carbine-ktx` | Own KTX2 reader + BC7 packer interface (decoder-free loader) |
 | `carbine-pack` | The Packager: authored file in, engine format out (only crate that knows PNG/OBJ/STL) |
+| `carbine-project` | Project folders: one directory per object, `.glb` geometry, audio files and RON knobs |
 | `carbine-native` | PyO3 bindings — the whole Python surface, cpal output, ffmpeg video decoding |
 
 Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
@@ -67,8 +70,8 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `new` | `new(kind, *, name=None, parent=None) -> Object \| Terrain \| Sound \| Video` | One world node of `kind` (see `kinds()`). Returns the class the node is: an `Object` for geometry/light/model/vehicle/seat, a `Terrain` for `"terrain"` (a map laid with the engine's defaults — use `procedural.map()` to name its size/relief/seed as it is laid), a `Sound` for `"sound"` and a `Video` for `"video"`. |
 | `spawnEntity` | `spawnEntity(kind=None, *, name=None, parent=None, position=None, health=1.0, damage=0.0) -> Entity` | An actor: a node with hit points. `kind` skins its body. |
 | `killEntity` | `killEntity(entity) -> None` | Deal death through the engine's own rules. |
-| `duplicate` | `duplicate(target, count=1) -> list[...]` | Independent copies beside the original, standing where it stood, at rest. Everything carried: size, colour, skin, gravity, collider cut, UI knobs, crowd knobs + its air, a map's hills, and the branch under it as copies. Each copy then owns its place, turning, size and health. Returns the class the node is (Object/Entity/Particle/Terrain/Sound/Video). `count=0` makes none. |
-| `linkDuplicate` | `linkDuplicate(target, count=1) -> list[...]` | Copies tied in one configuration group (Blender-style linked data). **Shared writes** (what a thing *is*): colour, `transparent`, `texture`, `textureTiling`, `gravity`, `gravityPull`, `mass`, `anchored`, `collision`, `collisionType`, actor `hitPause`/`stayAfterDeath`, UI `corner`/`polygon`/`outline`, vehicle `type`/`topSpeed`/`turnRate`/`grip`, every particle knob except `active`, a map's `relief`/`quality`/`seed`/`size`, Text content/size/wrap/outline. **Local writes** (where/what's left): `position`, `rotation`, `size` (bodies), `scale`, `health`, `damage`, `visible`, crowd `restart()`. A copy of a member joins its group; plain `duplicate` leaves the group; the original gains a group only when first link-copied. Linked maps share their hills but not their place. |
+| `duplicate` | `duplicate(target, count=1) -> list[...]` | Independent copies beside the original, standing where it stood, at rest. Everything carried: size, color, skin, gravity, collider cut, UI knobs, crowd knobs + its air, a map's hills, and the branch under it as copies. Each copy then owns its place, turning, size and health. Returns the class the node is (Object/Entity/Particle/Terrain/Sound/Video). `count=0` makes none. |
+| `linkDuplicate` | `linkDuplicate(target, count=1) -> list[...]` | Copies tied in one configuration group (Blender-style linked data). **Shared writes** (what a thing *is*): color, `transparent`, `texture`, `textureTiling`, `gravity`, `gravityPull`, `mass`, `anchored`, `collision`, `collisionType`, actor `hitPause`/`stayAfterDeath`, UI `corner`/`polygon`/`outline`, vehicle `type`/`topSpeed`/`turnRate`/`grip`, every particle knob except `active`, a map's `relief`/`quality`/`seed`/`size`, Text content/size/wrap/outline. **Local writes** (where/what's left): `position`, `rotation`, `size` (bodies), `scale`, `health`, `damage`, `visible`, crowd `restart()`. A copy of a member joins its group; plain `duplicate` leaves the group; the original gains a group only when first link-copied. Linked maps share their hills but not their place. |
 
 ### Registers and lookups
 
@@ -81,6 +84,7 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `procedural` | The `Procedural` generators. |
 | `packager` | The `Packager` importer: `image()` and `model()`. |
 | `chess()` | A fresh `Chess` board; the rules live in `carbine-core`. |
+| `saveProject` / `loadProject` | The scene as a folder of objects, readable with `ls`. |
 | `clock` | Frame timing: variable/fixed/manual, accumulator, tick count. |
 | `actions` | Optional named inputs over raw keys and mouse buttons. |
 | `camera()` | The `Camera` handle. |
@@ -94,8 +98,9 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 ### `world` and the things it brings
 `new("World")` is a node holding the five objects a playable world starts with: a
 green `groundplane` (a 1000 m plane, authored content you can delete), an invisible
-`skyceiling` at **z = 3000**, a `sky` marker, a `spawnpoint`, and the scene's sun
-adopted as a child. All are ordinary objects with the normal node surface.
+`skyceiling` at **z = 3000**, a `sky` marker and a `spawnpoint`. All are ordinary
+objects with the normal node surface. The sun stays at the scene root so destroying
+the world does not take the daylight with it.
 
 `skyceiling` is the height weather is laid over: in a world that has one, rain, snow
 and ash spawn above it and follow the viewer in x and y. A bare scene with no ceiling
@@ -124,7 +129,9 @@ whole ticks from an accumulator; manual mode leaves stepping to `carbine.step()`
 
 `carbine.actions` names inputs over the unchanged raw keys: `bind("jump", ["space",
 "w"])`, `axis("moveX", "a", "d")`, `pushContext`/`popContext`, then `down`,
-`pressed`, `released`, `buffered` and `value`. Mouse buttons are `mouse.left`,
+`pressed`, `released`, `buffered` and `value`. An action can also be a handle:
+`crouch = actions.new("crouch"); crouch.keybind = "ctrl"`; `actions.get(name)` finds
+one and `actions.remove(name)` deletes it. Mouse buttons are `mouse.left`,
 `mouse.right`, `mouse.middle`. Topmost context wins; `clear()` resets everything.
 
 ### Flows, not teleports
@@ -211,7 +218,7 @@ so a turret rides its tank and embers ride their chimney.
   **Nothing is destroyed** by re-listing.
 - `addChild` appends; `removeChild` detaches to root (leaves the world — `destroy`
   is the call that means removal).
-- **One-branch rule**: the overlay is pixels, the world is metres; a branch never
+- **One-branch rule**: the overlay is pixels, the world is meters; a branch never
   crosses between them except at the root, where both hang.
 - `find(name)` searches the whole branch downward (imports name their parts, so
   this is how a turret/door/seat is reached again).
@@ -220,7 +227,7 @@ so a turret rides its tank and embers ride their chimney.
 | Entry | Meaning |
 |---|---|
 | `root` (ro) | The root Object. |
-| `sun` (ro) | The daylight node every world is born with — colour it, turn it (turning = aiming), brighten it, `brightness = 0` for night. `None` if destroyed. `atmosphere.time(...)` turns it. |
+| `sun` (ro) | The daylight node every world is born with — color it, turn it (turning = aiming), brighten it, `brightness = 0` for night. `None` if destroyed. `atmosphere.time(...)` turns it. |
 | `nodeCount` (ro) | Authored nodes (root and born sun excluded). |
 | `entityCount` (ro) | Actors among them. |
 
@@ -239,8 +246,8 @@ so a turret rides its tank and embers ride their chimney.
 ### Transform
 | Property | Type | Notes |
 |---|---|---|
-| `position` | Vec3 | Metres from scene origin (through the parent chain). |
-| `size` | Vec3 *(float for Text)* | Live (length, width, height). Writing size scales the node to those metres against its mesh's natural extent. Text: font size 1..400 px. |
+| `position` | Vec3 | Meters from scene origin (through the parent chain). |
+| `size` | Vec3 *(float for Text)* | Live (length, width, height). Writing size scales the node to those meters against its mesh's natural extent. Text: font size 1..400 px. |
 | `scale` | Vec3 | The scale itself. |
 | `rotation` | Quat | Write Quat or euler degrees tuple. |
 | `rotationEuler` | Vec3 | Degrees. |
@@ -248,10 +255,10 @@ so a turret rides its tank and embers ride their chimney.
 ### Appearance
 | Property | Type | Notes |
 |---|---|---|
-| `color` | Vec3 \| str | Vec3, RGB tuple, **named colour** or hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`). |
+| `color` | Vec3 \| str | Vec3, RGB tuple, **named color** or hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`). |
 | `colorHex` (ro) | str | `#rrggbb`. |
-| `texture` | str \| None | A packed `.ktx2` path painted over the colour; any other format refused (pack it first). `None` = flat. |
-| `textureTiling` | float | **Metres per tile**, default 1.0. Every face measured along its own two axes, laid once per metre — a tile stays the size it was painted for on any face. `0` smears one whole picture per face (how a model's own UVs arrive). Multi-tile faces are *run in*: repeats nudged off their lattice and worn to their own tone, so a long wall reads as one surface. |
+| `texture` | str \| None | A packed `.ktx2` path painted over the color; any other format refused (pack it first). `None` = flat. |
+| `textureTiling` | float | **Meters per tile**, default 1.0. Every face measured along its own two axes, laid once per meter — a tile stays the size it was painted for on any face. `0` smears one whole picture per face (how a model's own UVs arrive). Multi-tile faces are *run in*: repeats nudged off their lattice and worn to their own tone, so a long wall reads as one surface. |
 | `model` | str \| None | A `.glb` worn here: the file's nodes come in as **children**, named what the file named them; `None` takes that branch off, leaving script-authored children. `path#Name` hangs one named branch of a hangar file. Only `.glb` is read (FBX refused with advice). |
 | `visible` | bool | False hides the node and everything under it. |
 | `transparent` | float | Opacity 0..255. |
@@ -273,7 +280,7 @@ so a turret rides its tank and embers ride their chimney.
 |---|---|
 | `shape` (ro) | `"point"` (lamp) or `"sun"` (daylight). The world's sun is `scene.sun`; a lamp never becomes a second one. |
 | `brightness` | 1 at birth, 0 dark. |
-| `reach` | Metres a lamp lights; past it, nothing. |
+| `reach` | Meters a lamp lights; past it, nothing. |
 | `type` | `"straight"`/`"blocky"` per-light override; unwritten follows `carbine.lightType`. |
 
 ### Vehicle knobs (only on a vehicle)
@@ -386,8 +393,8 @@ wears an Entity as `player.body`.
 | `yaw`, `pitch` | float | Degrees; yaw about vertical, pitch never passes it. |
 | `speed` | float | m/s at full tilt. |
 | `sensitivity` | float | Degrees per pixel of mouse. |
-| `eyeHeight` | float | Metres. |
-| `distance` | float | Third-person only: metres behind the body. |
+| `eyeHeight` | float | Meters. |
+| `distance` | float | Third-person only: meters behind the body. |
 | `gravityPull` | float | 10 Earth, 1.6 Moon. |
 | `jumpStrength` | float | Upward kick, m/s. |
 | `grounded` (ro) | bool | Standing on something this step. |
@@ -408,7 +415,7 @@ A script that places the camera itself owns it; the follow step stands down.
 
 ## 9. Camera
 
-`carbine.camera()` — metres, z-up. `position` floats above the world, `target` is
+`carbine.camera()` — meters, z-up. `position` floats above the world, `target` is
 the point the lens aims at (that's what gives the frame depth).
 
 | Property | Notes |
@@ -416,7 +423,7 @@ the point the lens aims at (that's what gives the frame depth).
 | `position`, `target` | Vec3. |
 | `mode` | `"perspective"` (default) or `"orthographic"`. |
 | `fov`, `near`, `far` | Perspective lens. |
-| `viewHeight` | Orthographic only: vertical metres of visible world. |
+| `viewHeight` | Orthographic only: vertical meters of visible world. |
 | `lookAt(target)` | Aim (Vec3 or tuple). |
 
 ---
@@ -425,6 +432,11 @@ the point the lens aims at (that's what gives the frame depth).
 
 Module functions `key/pressed/released/keys`, `grabMouse`, and the three injectors
 (see §2). Positional key names; `pressed`/`released` are last-frame-only.
+
+`carbine.actions` is the optional layer over those: `bind`, `axis`, contexts, and
+`Action` handles with `keybind`. A game names its own intents (`jump`, `crouch`, or
+anything else), binds them to keys or mouse buttons, and asks `down`/`pressed`/
+`released`/`buffered`/`value`. Nothing in the engine interprets the name.
 
 `carbine.mouse()` — read-only, as the last frame saw it:
 `dx, dy` (pixels since last frame — only useful while grabbed), `x, y`,
@@ -457,7 +469,7 @@ Module functions `key/pressed/released/keys`, `grabMouse`, and the three injecto
 3. `run_disasters` — the weather's shove
 4. `step_vehicles` — driver wishes read before anything moves
 5. `integrate` per node — gravity, spin, floor contact
-6. `recut` — every body carried into world metres once
+6. `recut` — every body carried into world meters once
 7. `push_apart` — overlap resolution + pace trade
 8. `hurt_by_contacts` — what the touches cost
 9. `place_seats` → `ride_seat` — riders held where their seats ended up
@@ -484,10 +496,10 @@ are shoved.
 | `magnitude` | **Every step up the scale doubles the shove.** 5 = everyday weather, 7 = the news, past 10 the engine stops listening (clamped). |
 | `duration` | Seconds; 0 (wind/funnel default) runs until `stop()`; a blast arrives with < 0.5 s. |
 | `elapsed` (ro) | Seconds already run. |
-| `epicentre` | Where it's worst; ignored while `node` is set. |
-| `reach` | Metres before unfelt; 0 = whole world. |
+| `epicenter` | Where it's worst; ignored while `node` is set. |
+| `reach` | Meters before unfelt; 0 = whole world. |
 | `direction` | Which way a wind blows; other kinds find their own. |
-| `node` | The event rides this node's world place (a funnel bolted to a fan follows it). `None` restores the epicentre. |
+| `node` | The event rides this node's world place (a funnel bolted to a fan follows it). `None` restores the epicenter. |
 | `running` | Whether the solver is asking it now. |
 | `start()`, `stop()`, `destroy()` | Lifecycle. Destroyed handles answer `ValueError`. |
 | `accelerationAt(point) -> Vec3` | How hard/which way it shoves at one point; zero while off. A script may ask the weather a question. |
@@ -516,20 +528,20 @@ that falls (written by the particle generator).
 | `stopAll()` | Every sky system off; each stays written and startable. Clears the air, not the fog. |
 
 ### `Sky`
-`enabled`, `zenith`, `horizon` (colour writes), `noise` (grain), `sun: Vec3`
+`enabled`, `zenith`, `horizon` (color writes), `noise` (grain), `sun: Vec3`
 (direction), `ambient`, `colors(zenith, horizon)` convenience.
 
 ### `Light` (read-only report — nothing here is a knob)
 `quality` (never `"auto"` — the machine has been read by ask time), `style`
 (= `carbine.lightType`), `shadows` (sun pre-renders a cast), `shadowMap` (texels a
 side, 0 when none), `softness` (readings per pixel; 1 hard edge, more fades),
-`reach` (metres around the eyes the cast covers), `gloss` (0..1 sheen a square face
+`reach` (meters around the eyes the cast covers), `gloss` (0..1 sheen a square face
 throws back), `skyFill` (unlit faces borrow the backdrop), `device`
 (`discrete/integrated/cpu/virtual/other`, None until a renderer starts), `memory`
 (bytes the card owns outright; None for shared or coy cards).
 
 ### Light nodes
-Lights are **nodes** (`carbine.new("Light")`): brightness/colour/reach/type. The
+Lights are **nodes** (`carbine.new("Light")`): brightness/color/reach/type. The
 born sun node mirrors `Sky.sun`; lamps light but cast no shade yet. Light quality
 ladder decides how much work a frame takes; `lightType` decides the edge look at
 the same cost.
@@ -539,7 +551,7 @@ the same cost.
 ## 13. Particles — crowds as nodes
 
 A system is a **node**, not a register: it hangs in the tree (a chimney parent =
-embers from its top), moves, takes colour, skins its drops, is destroyed like any
+embers from its top), moves, takes color, skins its drops, is destroyed like any
 object. It has no body, so its knobs are about the crowd.
 
 ### Generator: `carbine.procedural.particles(...) -> Particle`
@@ -559,10 +571,10 @@ transparent, visible, destroy`.
 |---|---|
 | `shape` | `"streak"` (long along travel, 6 × size), `"square"` (keeps edges), `"circle"` (soft). Aliases — circle: disc/dot/round/snow/spark; square: box/quad/ash/leaf; streak: dash/line/drop/rain. |
 | `count` | In the air. Growing lays new drops without moving the old; shrinking takes the extras out. Cap 20,000. |
-| `size` | Metres across a drop. |
+| `size` | Meters across a drop. |
 | `speed` | m/s along `direction`. |
-| `direction` | World metres; zero = straight down. Turning the node turns the fall. |
-| `area` | Box new drops are placed in, centred on the node. |
+| `direction` | World meters; zero = straight down. Turning the node turns the fall. |
+| `area` | Box new drops are placed in, centered on the node. |
 | `lifetime` | Seconds a drop lives. |
 | `seed` | Word or full u64. Writing re-lays the whole veil. |
 | `active` | Off keeps node + settings + tree place, empties the air. |
@@ -576,7 +588,7 @@ transparent, visible, destroy`.
 
 Mechanism: drops are depth-tested world billboards; collision is budgeted
 (2,048 queries a step — a storm that overshoots by a frame is unnoticed, one that
-takes a frame to answer is not). Each drop keeps a random part of the colour so a
+takes a frame to answer is not). Each drop keeps a random part of the color so a
 thousand drops don't read as one flat sheet. Image particles skin the quad from a
 `.ktx2`.
 
@@ -585,7 +597,7 @@ thousand drops don't read as one flat sheet. Image particles skin the quad from 
 ## 14. UI — the pixel overlay
 
 `carbine.ui.new(kind="square", *, name=None, parent=None) -> Object | Video`. The
-overlay is measured in **pixels**, not metres, and hangs off the scene root on its
+overlay is measured in **pixels**, not meters, and hangs off the scene root on its
 own branch (the one-branch rule: a UI element never sits inside a world branch, root
 excepted). A `Video` element comes back as a `Video` handle so it has `play()`;
 every other UI element is an `Object` handle with the shared node surface
@@ -594,7 +606,7 @@ color, colorHex, transparent, visible, destroy`) plus the overlay knobs below.
 World objects **raise** on the overlay knobs; UI elements raise on physics knobs.
 
 Paint order is children order — the last child sits on top. `position` is the
-element's anchor in pixels (Text anchors top-left; shapes centre on it).
+element's anchor in pixels (Text anchors top-left; shapes center on it).
 
 ### The presets
 
@@ -620,15 +632,15 @@ a PNG/JPG/WebP/TGA/BMP). `ui.new("video")` returns a `Video`: set `source` to an
 `.mp4`, `size` in pixels and call `play()`. Both are clipped to the element's shape
 and tinted by its `color`; frames are uploaded to the same per-node texture the
 world screen uses. A plain shape binds a white pixel, so it still draws its flat
-colour.
+color.
 
 ### Shape properties (square / rectangle / triangle / hexagon / circle)
 
 | Property | Type | Notes |
 |---|---|---|
-| `position` | Vec3 | Pixels; the shape centres on x, y. |
+| `position` | Vec3 | Pixels; the shape centers on x, y. |
 | `size` | Vec3 | `(width, height, 1)` in pixels. |
-| `color` | Vec3 \| str | Fill colour (named / hex / tuple). |
+| `color` | Vec3 \| str | Fill color (named / hex / tuple). |
 | `transparent` | float | Opacity 0..255. |
 | `corner` | float | Corner rounding in pixels (a circle is already round). |
 | `polygon` | int | Side count override — turns the preset into another n-gon. |
@@ -644,7 +656,7 @@ A baked **SDF atlas** (ASCII + Latin-1); unsupported glyphs render `?`. Position
 |---|---|---|
 | `content` | str | The string drawn. |
 | `size` | float | Font size in pixels, 1..400 (scalar, not a vector). |
-| `color` | Vec3 \| str | Glyph colour. |
+| `color` | Vec3 \| str | Glyph color. |
 | `outline` | bool | Black outline on/off (a bool here, a float on shapes). |
 | `outlineWidth` | float | Outline pixels, stored 0..32, drawn up to 0.6 × font size. |
 | `wordWrap` | bool | Wrap long lines. |
@@ -684,15 +696,15 @@ Paints a surface and writes the `.ktx2` an object skins with; answers the path.
 - `out`: folder → into it; anything else → exact file; left alone → the run folder,
   named for everything asked so a rerun overwrites its own picture. Unmakeable
   folder → `OSError`. `pathlib.Path` accepted.
-- Bake is spread over the cores; height and colour passes **share the fbm fields**
+- Bake is spread over the cores; height and color passes **share the fbm fields**
   (one noise evaluation per texel feeds both). Output is BC7 + full mip chain —
   the bytes the GPU wants, no decode at scene load.
 
 ### `chess() -> Chess`
 A fresh chess board whose rules live in Rust. `board()` is eight rows from rank eight
-down, each square `None` or `(colour, piece)`. `turn`, `status`
+down, each square `None` or `(color, piece)`. `turn`, `status`
 (`playing`/`checkmate`/`stalemate`), `winner` and `last` read the position;
-`inCheck(colour=None)`, `moves("e2")` and `play("e2", "e4", promotion=None)` are the
+`inCheck(color=None)`, `moves("e2")` and `play("e2", "e4", promotion=None)` are the
 moves. Legal moves include castling, en passant and four promotion choices (`e7e8q`);
 a move that exposes its own king is refused with `ValueError`. `reset()` starts again.
 No piece artwork ships with it yet: the test demo used CC BY-SA pieces and was
@@ -720,8 +732,8 @@ only the stand, leaving anything a script hung on the map where it was.
 
 | Knob | Default | Notes |
 |---|---|---|
-| `size` | `(64, 64)` | Reach along length and width, metres. A `(length, width)` tuple or a Vec3 (first two axes read). |
-| `relief` | `6.0` | How tall the hills stand above the node, metres; 0 lays flat. |
+| `size` | `(64, 64)` | Reach along length and width, meters. A `(length, width)` tuple or a Vec3 (first two axes read). |
+| `relief` | `6.0` | How tall the hills stand above the node, meters; 0 lays flat. |
 | `quality` | `"medium"` | Grid fineness — see the ladder below. Unknown name → `ValueError`. |
 | `seed` | engine default | Word or full u64; same seed lays the same ground for anybody. |
 | `biome` | `"meadow"` | `meadow`, `forest`, `desert` or `alpine`; the country's shape and default tree count. |
@@ -734,18 +746,18 @@ wide), so quality changes resolution, never the shape.
 
 ### `building(*, name=None, parent=None, position=None, floors=2, width=8, depth=6, style="house", seed=None) -> Object`
 Raises a building as a **node tree**, not a welded mesh: one floor slab, four walls
-and two to four windows per storey, then a roof. Every piece is an ordinary Object
+and two to four windows per story, then a roof. Every piece is an ordinary Object
 hanging under the root, so a script can move a window, skin a wall or hide a floor.
 Everything is rolled from `seed` before the first piece is laid — the same word raises
 the same building for anybody. `style` ∈ `buildingStyles()` =
-`["house", "tower", "cabin"]`; `floors` is storeys (3 m each), `width`/`depth` metres.
+`["house", "tower", "cabin"]`; `floors` is stories (3 m each), `width`/`depth` meters.
 The root is anchored scenery; no collider is cut.
 
 ### `Terrain` — the map node handle
 
 A map is **scenery, not a body**: it holds its place, is never shoved by the
 solver, and is walked on without being cut into collider pieces. It hangs in the
-tree, is parented, moved, turned, coloured, skinned and destroyed like any node.
+tree, is parented, moved, turned, colored, skinned and destroyed like any node.
 Its added knobs are about the ground rather than a shape.
 
 Tree/identity: `id, name, kind ("terrain"), parent, children, addChild,
@@ -754,15 +766,15 @@ textureTiling, transparent, visible, destroy`.
 
 | Knob | Type | Notes |
 |---|---|---|
-| `size` | `(float, float)` \| Vec3 | Reach in metres; reads back as a `(length, width)` pair. Writing re-lays the ground at the new reach — hills keep their shape (counted across the map, not by the metre). |
-| `relief` | float | Hill height above the node, metres; 0 flat. Writing re-lays. |
+| `size` | `(float, float)` \| Vec3 | Reach in meters; reads back as a `(length, width)` pair. Writing re-lays the ground at the new reach — hills keep their shape (counted across the map, not by the meter). |
+| `relief` | float | Hill height above the node, meters; 0 flat. Writing re-lays. |
 | `quality` | str | `"low"`/`"medium"`/`"high"`; writing re-lays finer/coarser. |
 | `seed` | int \| str | The dice the hills were rolled from; writing lays the map that seed names. |
 | `biome` | str | `meadow`/`forest`/`desert`/`alpine`; writing re-lays the hills and regrows the stand. |
 | `treeCount` | int | How many seeded trees grow; writing regrows only the generated stand. |
-| `position` | Vec3 | The map is laid centred on the node, so moving it carries the ground — and the floor anything standing on it is caught by — along. |
+| `position` | Vec3 | The map is laid centered on the node, so moving it carries the ground — and the floor anything standing on it is caught by — along. |
 | `rotation` | Quat | Turning the node turns the ground; on its side it is a cliff face. |
-| `texture` / `textureTiling` | str \| None / float | Skin like any object; the tile is laid by the metre across the map, so a grass skin reads as one lawn. A layered `.ktx2` animates. |
+| `texture` / `textureTiling` | str \| None / float | Skin like any object; the tile is laid by the meter across the map, so a grass skin reads as one lawn. A layered `.ktx2` animates. |
 | `textureFps` | float | Frame rate over a flipbook's painted rate; zero uses the file's own. |
 | `visible` | bool | Hidden, it **still holds its floor** — a walker stands on a map they cannot see. |
 
@@ -795,7 +807,7 @@ Model → `.glb`. Reads **obj** and **stl** with pure-Rust `tobj`/`stl_io`; anyt
 same stem (`chair.obj → chair.glb`). `out` naming a folder (exists, or trailing
 separator) writes into it keeping the stem; anything else is the exact file.
 `pathlib.Path` fine for both. The answer goes straight to `obj.model` — the file's
-nodes arrive as children, keeping their transforms, triangles and flat colours; skins,
+nodes arrive as children, keeping their transforms, triangles and flat colors; skins,
 animation and morph targets have nowhere to live in a Carbine GLB.
 
 ### Audio and video
@@ -804,11 +816,59 @@ only Packager calls; audio and video are handed straight to a node's `source` (�
 
 ---
 
+## 16.5 Projects on disk
+
+`saveProject(path) -> str` writes the authored scene as a directory tree and
+`loadProject(path)` replaces the authored scene with the tree. The point is that a
+project is made of files Git and a shell already understand — no single `.blend`-like
+blob.
+
+```text
+MyWorld/
+  project.ron
+  World/
+    object.ron
+    Groundplane/
+      object.ron
+      geometry.glb
+    Crate/
+      object.ron
+      geometry.glb
+    Tone/
+      object.ron
+      audio.wav
+  Field/
+    object.ron
+    geometry.glb
+  Label/
+    object.ron
+    geometry.glb
+```
+
+- A node with geometry writes a `geometry.glb` (through `carbine-glb`); the node
+  keeps its kind and transform when loaded, not a model anchor.
+- A sound writes the audio it plays as `audio.wav` or `audio.mp3`.
+- A video writes `video.mp4`; a skin writes `texture.ktx2`.
+- `object.ron` carries the knobs a model or audio container cannot: kind, transform,
+  color, opacity, visibility, motion, collision, terrain/sound/video/particles/text/
+  entity settings.
+- `project.ron` lists the root folders.
+- Saving into an existing folder replaces it.
+- Scene settings (camera, sky colors, light quality, frame limits) are not project
+  content and are not saved. A building's generated children are saved; the small
+  `Building` marker itself is not restored.
+- `saveProject` returns the folder path; `loadProject` raises `ValueError` when the
+  folder has no `project.ron`.
+
 ## 17. Frame pacing & teardown semantics
 
 - Pacing: `fpsCap`/`monitorSync` absent by default (`None`/`False`); the limit is
   **min(cap, panel)**; Wayland names Hz only after frame one; `monitorHz` re-asked
   every second. `fpsLimit` reports the settled rate; `fps` the measured one.
+- `carbine.clock` chooses how wall time becomes simulation time: `variable` (one
+  step per frame, the default), `fixed` (`tickRate` ticks per second from an
+  accumulator, `maxStepsPerFrame` after a stall) or `manual` (`carbine.step()`
+  only). `elapsed`, `tickCount`, `betweenTicks`, `dt` and `fps` report it.
 - `destroy("all")` drops **authored content only**; camera/backdrop/player/sun are
   settings and stay. `end()` = new scene + window shut, keeps the frame limits.
 - `atexit.register(close)` — a game that never calls `close()` still leaves the
@@ -829,7 +889,7 @@ ride on a moving object.
 | `volume: float` | 0 silence to 1 full; held at the edge outside that. |
 | `looping: bool` / `loop: bool` | Whether the clip starts again at the end. `loop` is an alias; `False` means one `play()` plays the clip once. |
 | `playing: bool` | Settable; `True` starts, `False` stops. A finished non-looping clip reads `False`. |
-| `spatial: bool` | Places the voice: stereo pan from the camera's right and a gentle distance fade. Off keeps centred playback. |
+| `spatial: bool` | Places the voice: stereo pan from the camera's right and a gentle distance fade. Off keeps centered playback. |
 | `time: float` | Playhead in seconds. Writable: seeks a live voice, and a stopped sound starts there next `play()`. `seek(seconds)` is the same write. |
 | `duration: float` | Clip length in seconds, read-only; first ask loads and caches it. |
 | `play()` / `stop()` | Start at the current playhead / silence and rewind. `play()` raises `ValueError` for a missing or undecodable file. |
@@ -844,7 +904,7 @@ starts, moves and ends.
 ### Video — `carbine.new("Video")`
 A video is a rectangle showing an `.mp4`, with the film's own sound played by the
 mixer. `play()` probes the file with `ffprobe`, shapes the rectangle to the film's
-aspect ratio (one metre high), starts `ffmpeg` on a worker thread for RGBA frames,
+aspect ratio (one meter high), starts `ffmpeg` on a worker thread for RGBA frames,
 and decodes the AAC track into a clip. Frames are uploaded to a per-node GPU texture
 as the playhead passes them; a draw item asks for that texture instead of a skin.
 
@@ -871,11 +931,11 @@ Enginebay (editor), self-hosted accounts and five-player P2P.
 
 ---
 
-## 19. Named colours
+## 19. Named colors
 
-Accepted anywhere a colour is written (objects, sky, fog, particles, UI):
+Accepted anywhere a color is written (objects, sky, fog, particles, UI):
 red, dark red, light red, light orange, orange, dark orange, yellow, banana,
-light yellow, skin color, white, black, grey/gray (+ light/dark), green
+light yellow, skin color, white, black, gray (+ light/dark), green
 (+ light/dark), blue (+ light/dark), cyan, teal, purple, pink, brown, cream, navy,
 gold — plus hex `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`.
 

@@ -115,14 +115,14 @@ impl PyAtmosphere {
         })
     }
 
-    /// The colour the distance is lost in.
+    /// The color the distance is lost in.
     #[getter(fogColor)]
     fn fog_color(&self) -> PyResult<PyVec3> {
         let color = with_scene(|scene| Ok(scene.atmosphere().fog_color))?;
         Ok(PyVec3::plain(color))
     }
 
-    /// A colour written the way an object colour is: `"#rrggbb"` and friends, or a
+    /// A color written the way an object color is: `"#rrggbb"` and friends, or a
     /// `Vec3` and `(r, g, b)` tuple in 0..1.
     #[setter(fogColor)]
     fn set_fog_color(&self, value: Bound<'_, PyAny>) -> PyResult<()> {

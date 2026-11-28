@@ -21,7 +21,7 @@ impl PyScene {
     }
 
     /// The light the daylight is thrown by, which every world is born with. It is a
-    /// node like any other: colour it, turn it, brighten it, or switch it off.
+    /// node like any other: color it, turn it, brighten it, or switch it off.
     #[getter]
     fn sun(&self) -> PyResult<Option<Object>> {
         with_scene(|scene| Ok(scene.sun().map(Object::from_id)))

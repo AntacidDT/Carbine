@@ -27,7 +27,7 @@ def test_a_world_brings_its_default_objects(quiet):
     assert isinstance(world, carbine.Object)
     assert world.kind == "world"
     names = [child.name for child in world.children]
-    assert names == ["Groundplane", "Skyceiling", "Sky", "Spawnpoint", "Sun"]
+    assert names == ["Groundplane", "Skyceiling", "Sky", "Spawnpoint"]
 
     ground = next(child for child in world.children if child.name == "Groundplane")
     ceiling = next(child for child in world.children if child.name == "Skyceiling")

@@ -65,7 +65,7 @@ impl Solid {
     }
 
     /// A capsule: the segment between the two ends, inflated. The ends are the
-    /// centres of its caps, so the solid reaches `radius` past both.
+    /// centers of its caps, so the solid reaches `radius` past both.
     pub fn capsule(ends: [Vec3; 2], radius: f32) -> Option<Solid> {
         Solid::new(ends.to_vec(), radius)
     }
@@ -180,7 +180,7 @@ pub fn contact(a: &Solid, b: &Solid) -> Option<Contact> {
                     normal: hull.normal,
                     depth: hull.depth + reach,
                 }),
-                None => part_by_centres(a, b, reach),
+                None => part_by_centers(a, b, reach),
             }
         }
     }
@@ -212,7 +212,7 @@ fn reached_through(a: &Solid, b: &Solid, gap: Vec3) -> Option<Contact> {
         return None;
     }
     if distance < EPS {
-        return part_by_centres(a, b, reach);
+        return part_by_centers(a, b, reach);
     }
     Some(Contact {
         normal: -gap / distance,
@@ -223,7 +223,7 @@ fn reached_through(a: &Solid, b: &Solid, gap: Vec3) -> Option<Contact> {
 /// A contact aimed along the line from one middle to the other, for when the
 /// shapes present no face. The least precise answer here, and the only one that
 /// can be given when nothing better exists.
-fn part_by_centres(a: &Solid, b: &Solid, reach: f32) -> Option<Contact> {
+fn part_by_centers(a: &Solid, b: &Solid, reach: f32) -> Option<Contact> {
     if reach <= EPS {
         return None;
     }
@@ -780,11 +780,11 @@ mod tests {
     use super::*;
 
     /// The eight corners of an axis-aligned box, which is all a box collider is.
-    fn box_hull(centre: Vec3, half: Vec3) -> Solid {
+    fn box_hull(center: Vec3, half: Vec3) -> Solid {
         let mut corners = Vec::with_capacity(8);
-        for x in [centre.x - half.x, centre.x + half.x] {
-            for y in [centre.y - half.y, centre.y + half.y] {
-                for z in [centre.z - half.z, centre.z + half.z] {
+        for x in [center.x - half.x, center.x + half.x] {
+            for y in [center.y - half.y, center.y + half.y] {
+                for z in [center.z - half.z, center.z + half.z] {
                     corners.push(Vec3::new(x, y, z));
                 }
             }

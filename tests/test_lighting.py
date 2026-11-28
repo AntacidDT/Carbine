@@ -17,7 +17,7 @@ def pixel(data, x, y, width=WIDTH):
 def ending(column):
     """The stretch of a column on which a look can be read at all: from the edge of
     the umbra to the floor the sun reaches. Anywhere else a column is open floor or
-    the shadow of the thing standing on it, and both are one colour whichever way the
+    the shadow of the thing standing on it, and both are one color whichever way the
     edge is drawn, so a run measured down a whole column counts the floor and not the
     look."""
     darkest, lightest = min(column), max(column)
@@ -33,7 +33,7 @@ def ending(column):
 def reversals(column):
     """How much brightness a column gives back on its way into the shade. A fade
     answers with nothing; a weave that lays a different handful of readings in every
-    pixel climbs again where its neighbour fell, and that swing is the grain a person
+    pixel climbs again where its neighbor fell, and that swing is the grain a person
     sees. A column can only ever give back less than it was paid, so the smaller of
     its two totals is the give-back, which way ever it runs."""
     steps = list(zip(column, column[1:]))
@@ -46,12 +46,12 @@ def reversals(column):
 @pytest.fixture
 def afternoon(headless):
     """A floor with a wall standing in a sun that is up and off to one side, seen
-    from directly above by an orthographic lens eight metres across. The backdrop is
+    from directly above by an orthographic lens eight meters across. The backdrop is
     off because the light is what is under test here: with a sky drawn the faces the
-    sun leaves out would take its colour as well, and that is another test's job.
+    sun leaves out would take its color as well, and that is another test's job.
 
-    The wall is six metres tall, so its shade lies over a metre and a half of floor
-    before it and metres beyond it: both samples sit well inside one or the other,
+    The wall is six meters tall, so its shade lies over a meter and a half of floor
+    before it and meters beyond it: both samples sit well inside one or the other,
     away from the blurred edge."""
     sky = carbine.atmosphere.sky()
     camera = carbine.camera()
@@ -96,8 +96,8 @@ def afternoon(headless):
 @pytest.fixture
 def shade_end(headless):
     """A cube standing in a forty five degree sun, framed close on the far end of its
-    shade by an orthographic lens a metre and a half across, so one metre of the world
-    is forty-two pixels here. The blur a rung lays is only a few centimetres of that
+    shade by an orthographic lens a meter and a half across, so one meter of the world
+    is forty-two pixels here. The blur a rung lays is only a few centimeters of that
     world, which is a handful of pixels at any wider framing and nothing to read a way
     of drawing an edge off; at this framing it is tens of pixels and either a fade or a
     grain. The backdrop is off for the reason it is off in `afternoon`: the light is
@@ -306,7 +306,7 @@ def test_the_bare_world_is_the_bare_world_whatever_the_look_says(afternoon, look
     stepped = carbine.readPixels()
 
     # The lowest rung draws no edge at all, so there is nothing for a look to change
-    # and every colour the pixel tests were measured against stays where it was.
+    # and every color the pixel tests were measured against stays where it was.
     assert woven == stepped, "a rung that casts nothing has no edge to lay either way"
     assert pixel(woven, 32, shade_row) == pixel(woven, 32, lit_row)
 
@@ -359,8 +359,8 @@ def daylight(flat):
     handed back the way it was found.
 
     `flat` puts it overhead with the backdrop out of the frame, which is what a test
-    that reads one exact colour needs: a floor facing straight up into a white sun is
-    the colour of the floor, and with the sun's own strength at nil the only light left
+    that reads one exact color needs: a floor facing straight up into a white sun is
+    the color of the floor, and with the sun's own strength at nil the only light left
     in the frame is whatever a lamp is throwing."""
     sun = carbine.scene.sun
     found = (sun.brightness, tuple(sun.color), sun.visible)
@@ -372,8 +372,8 @@ def daylight(flat):
 
 @pytest.fixture
 def floor(flat):
-    """Two metres of white boards filling the frame `flat` shows, so every pixel in it
-    is floor and the light falling on it is the only thing that can change its colour."""
+    """Two meters of white boards filling the frame `flat` shows, so every pixel in it
+    is floor and the light falling on it is the only thing that can change its color."""
     boards = carbine.new("rectangle", name="Floor")
     boards.size = (2.0, 2.0, 1.0)
     boards.color = (1.0, 1.0, 1.0)
@@ -425,7 +425,7 @@ def test_a_lamp_carries_what_it_gives_with_it(headless):
         assert lamp.reach == 0.0, "and it cannot reach less than nowhere"
 
         lamp.color = (1.0, 0.0, 0.0)
-        assert tuple(lamp.color) == (1.0, 0.0, 0.0), "the colour of a lamp is the light it throws"
+        assert tuple(lamp.color) == (1.0, 0.0, 0.0), "the color of a lamp is the light it throws"
     finally:
         lamp.destroy()
 
@@ -513,7 +513,7 @@ def test_the_light_knobs_refuse_a_thing_that_is_not_one(headless):
         box.destroy()
 
 
-def test_the_daylights_colour_and_strength_are_what_the_world_is_lit_by(daylight, floor):
+def test_the_daylights_color_and_strength_are_what_the_world_is_lit_by(daylight, floor):
     white = pixel(carbine.readPixels(), 32, 32)
     assert white == (255, 255, 255), f"a floor facing a whole white sun is the floor: {white}"
 
@@ -522,7 +522,7 @@ def test_the_daylights_colour_and_strength_are_what_the_world_is_lit_by(daylight
     assert all(channel < 100 for channel in dark), (
         f"switch the sun off and only the light nobody directed is left: {dark}"
     )
-    assert dark[0] == dark[1] == dark[2], f"what is left has no colour to give: {dark}"
+    assert dark[0] == dark[1] == dark[2], f"what is left has no color to give: {dark}"
 
     daylight.brightness = 1.0
     daylight.color = (1.0, 0.0, 0.0)
@@ -548,7 +548,7 @@ def test_a_lamp_lights_the_world_it_reaches_and_none_of_the_rest(daylight, floor
             f"a lamp standing on the floor should light the floor under it: {middle}"
         )
         assert edge == pixel(alone, 4, 32), (
-            f"a metre away stands past the half metre of reach: {edge} vs {pixel(alone, 4, 32)}"
+            f"a meter away stands past the half meter of reach: {edge} vs {pixel(alone, 4, 32)}"
         )
 
         lamp.reach = 4.0

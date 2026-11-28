@@ -1,9 +1,9 @@
-"""`carbine.procedural.particles()` - the generator that turns a shape, a colour or
+"""`carbine.procedural.particles()` - the generator that turns a shape, a color or
 an image into a crowd flying through the world.
 
 A system is a node, not a switch: it hangs in the tree, so it can be bolted to a
 chimney and throw embers from the top of it, or stand by itself in the middle of the
-sky. It is parented, moved, coloured, skinned, hidden and destroyed the way any
+sky. It is parented, moved, colored, skinned, hidden and destroyed the way any
 object is, and the knobs it adds are about its crowd.
 
 What each drop is doing there - where it was born, how fast it falls, what stops it,
@@ -27,7 +27,7 @@ def pixel(data, x, y):
 
 
 def painted(data):
-    """How much of the frame is not the empty colour."""
+    """How much of the frame is not the empty color."""
     return sum(1 for i in range(0, len(data), 4) if tuple(data[i : i + 4]) != (*CLEAR, 255))
 
 
@@ -62,7 +62,7 @@ def clear_air():
 
 
 def veil(**knobs):
-    """A crowd that stays inside the two metre box the exact colour assertions are
+    """A crowd that stays inside the two meter box the exact color assertions are
     written against, with drops big enough to land on a pixel. Squares, because a
     streak is six times as long as it is wide and would cover the frame by itself."""
     knobs.setdefault("shape", "square")
@@ -272,7 +272,7 @@ def test_moving_the_node_leaves_the_air_and_restart_relays_it(flat, clear_air):
 
 
 def test_a_system_on_a_riding_node_lays_its_crowd_at_the_branch(flat, clear_air):
-    """The box is centred on where the node *stands*, which for a child is where its
+    """The box is centered on where the node *stands*, which for a child is where its
     parent carries it, so a veil hung on a chimney moves with the chimney.
 
     The parent is another system, emptied to count=0, so the only thing that can
@@ -470,7 +470,7 @@ def test_a_particle_handle_reads_back_as_what_it_is(clear_air):
         rain.destroy()
 
 
-def test_colour_and_opacity_are_written_the_way_an_object_writes_them(clear_air):
+def test_color_and_opacity_are_written_the_way_an_object_writes_them(clear_air):
     rain = carbine.procedural.particles()
     try:
         rain.color = "#eb7a34"
@@ -487,7 +487,7 @@ def test_colour_and_opacity_are_written_the_way_an_object_writes_them(clear_air)
         rain.transparent = 128.0
         assert rain.transparent == pytest.approx(128.0)
 
-        with pytest.raises(ValueError, match="not a colour"):
+        with pytest.raises(ValueError, match="not a color"):
             rain.color = "nope"
     finally:
         rain.destroy()
@@ -501,7 +501,7 @@ def test_a_skin_can_be_named_and_taken_back_off(clear_air, skin):
         assert rain.texture == skin
 
         rain.texture = None
-        assert rain.texture is None, "flat again, painted in its own colour"
+        assert rain.texture is None, "flat again, painted in its own color"
 
         born = carbine.procedural.particles(image=skin)
         try:
@@ -514,13 +514,13 @@ def test_a_skin_can_be_named_and_taken_back_off(clear_air, skin):
 
 def test_a_crowd_wears_the_image_it_is_given(flat, clear_air, skin):
     """A picture on a drop, read off the frame. Every drop the dice throws is dimmed
-    by a shade of its own, so the assertion is which colour each corner carries rather
+    by a shade of its own, so the assertion is which color each corner carries rather
     than a number: the four blocks of the test skin have to land the same way round
     they land on a textured wall."""
     drop = mote(name="Mote")
     try:
         assert len(set(corners(carbine.readPixels()))) == 1, (
-            "unskinned, every corner of the drop is its own colour"
+            "unskinned, every corner of the drop is its own color"
         )
 
         drop.texture = skin
@@ -542,12 +542,12 @@ def test_a_crowd_wears_the_image_it_is_given(flat, clear_air, skin):
         drop.destroy()
 
 
-def test_a_skin_the_engine_cannot_read_leaves_the_drop_its_own_colour(
+def test_a_skin_the_engine_cannot_read_leaves_the_drop_its_own_color(
     flat, clear_air, tmp_path
 ):
     """A file that claims to be packed and then falls apart costs the crowd its skin,
-    not its colour: the renderer keeps its plain white texture, and white times the
-    drop's own colour is the drop's own colour."""
+    not its color: the renderer keeps its plain white texture, and white times the
+    drop's own color is the drop's own color."""
     path = tmp_path / "broken.ktx2"
     path.write_bytes(bytes([0xAB]) + b"KTX 20\xBB\x0D\x0A\x1A\x0A" + b"not a picture")
     drop = mote(name="Mote", color="#eb7a34")

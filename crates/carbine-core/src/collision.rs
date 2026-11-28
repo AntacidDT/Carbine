@@ -70,14 +70,14 @@ pub(crate) struct Collider {
 /// What one body is made of, kept from the step it was cut in.
 ///
 /// A mesh is a thousand points per surface and a parked fleet is the same points every
-/// step it stands still, so the walk that carries them into world metres is done when a
+/// step it stands still, so the walk that carries them into world meters is done when a
 /// body moves - or the file under it moves - rather than at every pass of the solver.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Cut {
     key: CutKey,
-    /// The body's own box in its local metres, which is what the floor rests it on.
+    /// The body's own box in its local meters, which is what the floor rests it on.
     bounds: Option<(Vec3, Vec3)>,
-    /// The body in world metres, one solid per piece it is cut into.
+    /// The body in world meters, one solid per piece it is cut into.
     pieces: Vec<Solid>,
 }
 
@@ -195,7 +195,7 @@ impl Scene {
     }
 
     /// The same body cut the long way: its geometry walked and carried into world
-    /// metres, with nothing kept of it. This is what a scene that has never stepped
+    /// meters, with nothing kept of it. This is what a scene that has never stepped
     /// answers with, and what `recut` keeps a cut of.
     fn pieces_now(&self, id: NodeId) -> Vec<Solid> {
         let Ok(shape) = self.component::<Collider>(id) else {
@@ -216,12 +216,12 @@ impl Scene {
                 .into_iter()
                 .collect(),
             CollisionType::Sphere => {
-                let centre = model.transform_point3((min + max) * 0.5);
+                let center = model.transform_point3((min + max) * 0.5);
                 // A body squashed unevenly is still one ball to the solver: the
                 // widest of the three ways it reaches, so the collider never
                 // sits inside the drawn body.
                 let radius = lengths(&model, min, max).into_iter().fold(0.0, f32::max);
-                Solid::ball(centre, radius).into_iter().collect()
+                Solid::ball(center, radius).into_iter().collect()
             }
             CollisionType::Mesh => {
                 let mut pieces: Vec<Solid> = self
@@ -258,7 +258,7 @@ impl Scene {
 
     /// Keeps every body the solver and the floor ask about cut to where it now stands,
     /// so a step that parks four vehicles turns their thousands of points into world
-    /// metres once instead of at every pass. A body that has not moved, and whose file
+    /// meters once instead of at every pass. A body that has not moved, and whose file
     /// has not moved under it, is the same body it was.
     ///
     /// A cut is only ever carried forward between steps of the same scene, which is why
@@ -361,7 +361,7 @@ impl Scene {
     }
 
     /// The surfaces the body is drawn from, each as its own pile of points in the node's
-    /// local metres: every part of an import separately, or a plain node's one mesh.
+    /// local meters: every part of an import separately, or a plain node's one mesh.
     /// Empty for a body that draws nothing, which is cut as its box instead.
     fn local_surfaces(&self, id: NodeId) -> Vec<Vec<Vec3>> {
         let pieces = self.model_pieces(id);
@@ -599,9 +599,9 @@ mod tests {
             .into_iter()
             .find(|item| item.node == child)
             .unwrap();
-        let centre = (min + max) * 0.5;
+        let center = (min + max) * 0.5;
         assert!(
-            (drawn.model.w_axis.trunc() - centre.extend(1.0)).length() < 1e-4,
+            (drawn.model.w_axis.trunc() - center.extend(1.0)).length() < 1e-4,
             "the collider sits where the body is drawn"
         );
     }
@@ -725,19 +725,19 @@ mod tests {
         scene.set_collision(wall, true).unwrap();
         scene.set_anchored(wall, true).unwrap();
 
-        let neighbour = cube(&mut scene, 1.0, Vec3::new(0.0, 0.0, 10.0));
-        scene.set_collision(neighbour, true).unwrap();
-        scene.set_uses_gravity(neighbour, true).unwrap();
+        let neighbor = cube(&mut scene, 1.0, Vec3::new(0.0, 0.0, 10.0));
+        scene.set_collision(neighbor, true).unwrap();
+        scene.set_uses_gravity(neighbor, true).unwrap();
 
         // Parked apart, the two bodies have nothing to say to each other.
         scene
-            .set_vec_field(neighbour, VecField::Position, Vec3::new(6.0, 0.0, 10.0))
+            .set_vec_field(neighbor, VecField::Position, Vec3::new(6.0, 0.0, 10.0))
             .unwrap();
         for _ in 0..3 {
             scene.step(SECOND);
         }
         let apart = scene
-            .vec_field(neighbour, VecField::Position)
+            .vec_field(neighbor, VecField::Position)
             .unwrap()
             .to_array();
         assert!(
@@ -746,15 +746,15 @@ mod tests {
         );
 
         // Walked into the wall, the cut the step keeps has to follow the body in, or
-        // the solver spends the step pushing the neighbour away from nothing.
+        // the solver spends the step pushing the neighbor away from nothing.
         scene
-            .set_vec_field(neighbour, VecField::Position, Vec3::new(1.2, 0.0, 10.0))
+            .set_vec_field(neighbor, VecField::Position, Vec3::new(1.2, 0.0, 10.0))
             .unwrap();
         for _ in 0..3 {
             scene.step(SECOND);
         }
         let gone = scene
-            .vec_field(neighbour, VecField::Position)
+            .vec_field(neighbor, VecField::Position)
             .unwrap()
             .to_array();
         assert!(gone[0] > 1.4, "the wall should have refused it: {gone:?}");

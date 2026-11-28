@@ -17,12 +17,12 @@ SECOND = 1.0 / 60.0
 HANDS = ("w", "a", "s", "d", "space")
 
 # The hatchback a script is given for writing nothing about size, and the weight of a box
-# that big at the world's own two hundred kilograms to the cubic metre.
+# that big at the world's own two hundred kilograms to the cubic meter.
 CHASSIS = (4.4, 2.0, 1.2)
 WEIGHT = 2112.0
 
 # What the drive model is set to give a car: the nose swung a hundred and twenty degrees
-# a second at full lock, and a full throttle chases twenty metres a second.
+# a second at full lock, and a full throttle chases twenty meters a second.
 TURN_RATE = 120.0
 
 
@@ -91,7 +91,7 @@ def test_a_car_is_born_a_hatchback_with_a_drive_on_it():
         assert auto.gravity is True, "and only a body the solver moves can answer a wheel"
 
         auto.size = (2.0, 1.0, 1.0)
-        assert auto.mass == pytest.approx(400.0), "two cubic metres of the world's stuff"
+        assert auto.mass == pytest.approx(400.0), "two cubic meters of the world's stuff"
     finally:
         auto.destroy()
 
@@ -555,7 +555,7 @@ def test_a_car_ploughs_a_prop_lighter_than_it_instead_of_stopping_at_it():
     """Weight has to be worth something to a moving body, or `mass` is only a number a
     script reads back. A two thousand kilogram car riding into a twenty two kilogram cone
     gives way a fortieth of the gap between them, so it keeps nearly all of its own way
-    and the cone is left travelling at it."""
+    and the cone is left traveling at it."""
     auto = park()
     cone = carbine.new("cube", name="Cone")
     cone.size = (0.4, 0.4, 0.7)
@@ -605,9 +605,9 @@ def test_a_car_cannot_budge_an_anchored_prop():
 
 
 def test_a_car_drives_a_block_as_heavy_as_itself_along_at_its_own_pace():
-    """A shove is worth more than the few centimetres the two bodies happen to share. A
+    """A shove is worth more than the few centimeters the two bodies happen to share. A
     block nearly the weight of the car takes half the pace the car arrived with, which is
-    what leaves the pair travelling together instead of the car crawling past a body the
+    what leaves the pair traveling together instead of the car crawling past a body the
     solver had to drag a step at a time."""
     auto = park()
     block = carbine.new("cube", name="Block")
@@ -621,7 +621,7 @@ def test_a_car_drives_a_block_as_heavy_as_itself_along_at_its_own_pace():
         settle(3.0)
 
         assert block.position.x > 12.0, f"the block was left behind: {block.position}"
-        # Half a metre of the block and 2.2 of the chassis is the gap they hold while
+        # Half a meter of the block and 2.2 of the chassis is the gap they hold while
         # they ride together.
         gap = block.position.x - auto.position.x
         assert gap == pytest.approx(2.7, abs=0.2), f"the car drove off from it: {gap}"

@@ -11,7 +11,7 @@ weather is doing.
 
     1 2 3 4   rain, snow, dust, ash     each one again switches it off
     up/down   a tenth less or more of whichever weathers are falling
-    n / b     run the clock on, or back: the sun moves and the sky changes colour
+    n / b     run the clock on, or back: the sun moves and the sky changes color
     f / v     thicken the fog, or clear it
     G  gale   a wind down -x: the streaks lean by themselves, because the engine
               already knows which way the air is moving
@@ -20,7 +20,7 @@ weather is doing.
 
 Fog is the knob to walk into. It is not made of particles, so it never falls: it is
 the air refusing to show far things, which is why the row of pillars at 12, 18, 24, 30
-and 36 metres goes away one at a time while the crate beside you stays the same colour.
+and 36 meters goes away one at a time while the crate beside you stays the same color.
 Rain, snow, dust and ash are the other way round - they fill the sky around wherever
 the eyes stand, and they lean when a wind runs.
 
@@ -71,7 +71,7 @@ def main() -> None:
     ground.color = "#3d4a3a"
 
     # One crate within arm's reach and a row of pillars going off into the distance:
-    # near things keep their colour while the far end of the field is taken away.
+    # near things keep their color while the far end of the field is taken away.
     near = carbine.new("cube", name="Crate")
     near.size = (1.0, 1.0, 1.0)
     near.position = (2.0, -3.0, 0.5)
@@ -101,7 +101,7 @@ def main() -> None:
 
     quake = carbine.physics.new("earthquake", name="Earthquake")
     quake.magnitude = 6.0
-    quake.epicentre = (0.0, -12.0, 0.5)
+    quake.epicenter = (0.0, -12.0, 0.5)
 
     panel = carbine.ui.new("rectangle", name="Hud")
     panel.position = (120, height - 44, 0)
@@ -156,7 +156,7 @@ def main() -> None:
                     print(f"{weather.name} thickness {weather.count} drops")
 
             # The clock is the one knob that has no weather in it: it moves the sun
-            # and recolours the sky, and nothing is born or destroyed.
+            # and recolors the sky, and nothing is born or destroyed.
             if carbine.key("n") or carbine.key("b"):
                 hours = carbine.atmosphere.time()
                 moving = CLOCK_PER_SECOND * step

@@ -208,7 +208,7 @@ def test_a_plain_copy_of_a_twin_leaves_the_group():
 
         copy.color = "#000000"
         assert copy.colorHex == "#000000"
-        assert original.colorHex == "#eb7a34", "it took the colour, not the sharing"
+        assert original.colorHex == "#eb7a34", "it took the color, not the sharing"
     finally:
         carbine.destroy("all")
 

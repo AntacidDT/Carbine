@@ -5,6 +5,7 @@ from types import ModuleType
 from . import _native
 from ._native import (
     Atmosphere,
+    Action,
     Actions,
     Camera,
     Chess,
@@ -52,6 +53,7 @@ from ._native import (
     keys,
     lightTypes,
     linkDuplicate,
+    loadProject,
     mouse,
     new,
     player,
@@ -60,6 +62,7 @@ from ._native import (
     released,
     render,
     running,
+    saveProject,
     spawnEntity,
     step,
     viewport,
@@ -137,6 +140,7 @@ sys.modules[__name__].__class__ = _Carbine
 
 __all__ = [
     "Atmosphere",
+    "Action",
     "Actions",
     "Camera",
     "Chess",
@@ -197,11 +201,13 @@ __all__ = [
     "packager",
     "player",
     "pressed",
+    "loadProject",
     "procedural",
     "readPixels",
     "released",
     "render",
     "running",
+    "saveProject",
     "scene",
     "spawnEntity",
     "step",

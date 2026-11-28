@@ -67,7 +67,7 @@ fn surface(part: &carbine_glb::Part) -> MeshData {
         uvs: part.uvs.clone(),
         indices: part.indices.clone(),
         // Nothing a file holds is a shell the way Carbine's own sphere is, and a
-        // file's picture is already laid out the way the modelling program chose.
+        // file's picture is already laid out the way the modeling program chose.
         latlong: false,
     }
 }
@@ -228,7 +228,7 @@ impl Scene {
             NodeTexture::default(),
             // A surface the file drew keeps the picture where the file put it: its own
             // UVs are already the artist's layout, so nothing is measured out for it
-            // until a script asks for tiles by writing a metre count on the part.
+            // until a script asks for tiles by writing a meter count on the part.
             TextureTiling(0.0),
             Visible::default(),
             Motion::default(),
@@ -262,7 +262,7 @@ impl Scene {
         Ok(None)
     }
 
-    /// Every surface a model reaches, folded into this node's own local metres.
+    /// Every surface a model reaches, folded into this node's own local meters.
     ///
     /// This is what makes `size` mean the whole vehicle rather than whichever surface the node
     /// wears itself, and what a collider on the anchor is cut from.
@@ -283,7 +283,7 @@ impl Scene {
             };
             if let Some((own_min, own_max)) = body.data.bounds() {
                 // All eight corners, not the two the box names: a file's node can be turned
-                // any way the modelling program left it, and a turned box's reach is not its
+                // any way the modeling program left it, and a turned box's reach is not its
                 // own corners' reach.
                 for x in [own_min.x, own_max.x] {
                     for y in [own_min.y, own_max.y] {
@@ -301,7 +301,7 @@ impl Scene {
     }
 
     /// The model's dimensions at scale one, with the same care a flat shape gets from a
-    /// primitive: an axis the model does not reach along stays a metre.
+    /// primitive: an axis the model does not reach along stays a meter.
     pub(crate) fn model_extent(&self, id: NodeId) -> Option<Vec3> {
         let (min, max) = self.model_bounds(id)?;
         let reach = max - min;
@@ -313,7 +313,7 @@ impl Scene {
     }
 
     /// The points a mesh collider is cut from: one pile per surface the model drew, each
-    /// in this node's metres. A surface stays its own pile rather than being folded into
+    /// in this node's meters. A surface stays its own pile rather than being folded into
     /// the ones beside it, because that is the whole point of asking for a mesh: a turret,
     /// a hull and a wheel are three solids to the solver, and the air between them is air.
     pub(crate) fn model_pieces(&self, id: NodeId) -> Vec<Vec<Vec3>> {
@@ -361,10 +361,10 @@ impl Scene {
     }
 
     /// This node and the branch an import hung under it, each with the matrix that carries its
-    /// local metres into this node's own. A body the script wrote itself is not walked into.
+    /// local meters into this node's own. A body the script wrote itself is not walked into.
     ///
     /// The node's own matrix is not part of any of them: what comes back is in the node's local
-    /// metres, the same place a plain node's mesh bounds live, so `size` stays the model at
+    /// meters, the same place a plain node's mesh bounds live, so `size` stays the model at
     /// scale one rather than the model measured through the scale it is asking about.
     fn model_walk(&self, id: NodeId) -> Vec<(NodeId, glam::Mat4)> {
         let mut out = vec![(id, glam::Mat4::IDENTITY)];
@@ -396,7 +396,7 @@ impl Scene {
     }
 }
 
-/// An axis a model does not reach along stays a metre, the way a flat primitive keeps its
+/// An axis a model does not reach along stays a meter, the way a flat primitive keeps its
 /// remaining axes authorable.
 fn axis_extent(reach: f32) -> f32 {
     if reach > f32::EPSILON { reach } else { 1.0 }
@@ -411,7 +411,7 @@ mod tests {
     use crate::player::GROUND_HEIGHT;
     use glam::Vec2;
 
-    /// A square sheet, `half` from its centre to each edge, lying flat in its own node.
+    /// A square sheet, `half` from its center to each edge, lying flat in its own node.
     fn sheet(half: f32, color: [f32; 4]) -> carbine_glb::Part {
         carbine_glb::Part {
             positions: vec![
@@ -506,7 +506,7 @@ mod tests {
         let turret = scene.descendant_named(id, "Turret").unwrap().unwrap();
         assert_eq!(scene.parent(turret).unwrap(), Some(hull));
 
-        // Standing where the file put them: the turret is a metre up the hull's own metres.
+        // Standing where the file put them: the turret is a meter up the hull's own meters.
         assert_eq!(
             scene.transform(hull).unwrap().position,
             Vec3::new(0.0, 0.0, 0.5)
@@ -522,7 +522,7 @@ mod tests {
     }
 
     #[test]
-    fn a_surface_and_a_colour_come_over_with_each_node() {
+    fn a_surface_and_a_color_come_over_with_each_node() {
         let mut scene = Scene::new();
         let id = anchor(&mut scene);
         let hull = tank(&scene, id);
@@ -552,13 +552,13 @@ mod tests {
         let hull = tank(&scene, id);
         let turret = scene.descendant_named(id, "Turret").unwrap().unwrap();
 
-        // A file's UVs are already the layout the modelling program chose, so a hung
+        // A file's UVs are already the layout the modeling program chose, so a hung
         // part arrives wearing the whole picture across each face rather than one
-        // tile per metre.
+        // tile per meter.
         assert_eq!(scene.tiling(hull).unwrap(), 0.0);
         assert_eq!(scene.tiling(turret).unwrap(), 0.0);
 
-        // The anchor is Carbine's own node, so it keeps the default metre, and so does
+        // The anchor is Carbine's own node, so it keeps the default meter, and so does
         // a body built by hand.
         assert_eq!(scene.tiling(id).unwrap(), 1.0);
         let brick = scene.create("cube", None, None).unwrap();
@@ -575,7 +575,7 @@ mod tests {
         let mut scene = Scene::new();
         let id = anchor(&mut scene);
 
-        // Hull spans a metre each way at half a metre up; the turret adds the last half metre.
+        // Hull spans a meter each way at half a meter up; the turret adds the last half meter.
         assert_eq!(
             scene.model_bounds(id).unwrap(),
             (Vec3::new(-1.0, -1.0, 0.5), Vec3::new(1.0, 1.0, 1.5))
@@ -623,7 +623,7 @@ mod tests {
             "every surface, not just the one the anchor wears itself"
         );
 
-        // And the metre of air between the deck and the turret is empty, which is the
+        // And the meter of air between the deck and the turret is empty, which is the
         // whole reason a mesh is offered: no piece of the body crosses it.
         let mut floors: Vec<(f32, f32)> = body
             .iter()
@@ -647,7 +647,7 @@ mod tests {
         scene.set_collision_type(id, CollisionType::Mesh).unwrap();
         scene.set_anchored(id, true).unwrap();
 
-        // A crate stood in the metre of air between the tank's deck and its turret,
+        // A crate stood in the meter of air between the tank's deck and its turret,
         // and left to gravity so the solver is free to move it.
         let crate_ = scene.create("cube", Some("Crate".into()), None).unwrap();
         scene
@@ -686,7 +686,7 @@ mod tests {
         scene.set_collision_type(id, CollisionType::Mesh).unwrap();
         scene.set_anchored(id, true).unwrap();
 
-        // The turret's cut stands a metre and a half up, and a step is spent with it
+        // The turret's cut stands a meter and a half up, and a step is spent with it
         // there - which is where the answer below is kept from.
         assert!(
             (roof(&scene, id) - 1.5).abs() < 1e-5,
@@ -898,8 +898,8 @@ mod tests {
             .set_model(id, Some(path.to_string_lossy().into_owned()))
             .unwrap();
 
-        // A square two metres each way, turned an eighth turn: its corners reach root-two
-        // out along both axes, which the two corners a box names would say are a metre.
+        // A square two meters each way, turned an eighth turn: its corners reach root-two
+        // out along both axes, which the two corners a box names would say are a meter.
         let reach = std::f32::consts::SQRT_2;
         let (min, max) = scene.model_bounds(id).unwrap();
         for (found, want) in [
@@ -915,7 +915,7 @@ mod tests {
         assert!((extent.y - 2.0 * reach).abs() < 1e-4, "{extent:?}");
         assert_eq!(
             extent.z, 1.0,
-            "an axis the sheet does not reach along stays a metre"
+            "an axis the sheet does not reach along stays a meter"
         );
     }
 
@@ -968,7 +968,7 @@ mod tests {
             .set_vec_field(id, VecField::Position, Vec3::new(0.0, 0.0, 4.0))
             .unwrap();
 
-        // The branch hangs half a metre under the pivot, so a pivot on the floor is a
+        // The branch hangs half a meter under the pivot, so a pivot on the floor is a
         // body buried to its axle in it.
         assert_eq!(scene.model_bounds(id).unwrap().0.z, -0.5);
 
@@ -979,7 +979,7 @@ mod tests {
         let position = scene.vec_field(id, VecField::Position).unwrap();
         assert!(
             (position.z - 0.5).abs() < 1e-3,
-            "the pivot stops half a metre up, where the file left it: {position:?}"
+            "the pivot stops half a meter up, where the file left it: {position:?}"
         );
         let floor = scene.collider(id)[0].aabb().0.z;
         assert!(

@@ -29,12 +29,29 @@ class Clock:
     def manual(self) -> None: ...
     def reset(self) -> None: ...
 
+class Action:
+    """A named action handle. `keybind` is the live raw binding in its context."""
+
+    @property
+    def name(self) -> str: ...
+    @property
+    def context(self) -> str: ...
+    keybind: str | list[str]
+    def down(self) -> bool: ...
+    def pressed(self) -> bool: ...
+    def released(self) -> bool: ...
+    def buffered(self, seconds: float = 0.15) -> bool: ...
+    def value(self) -> int: ...
+
 class Actions:
     """Named inputs over the raw keys. Bindings are grouped in contexts; `game` is
     where scripts start, and the top context's bindings win."""
 
     @property
     def contexts(self) -> list[str]: ...
+    def new(self, name: str) -> Action: ...
+    def get(self, name: str) -> Action | None: ...
+    def remove(self, name: str) -> bool: ...
     def bind(self, action: str, keys: str | list[str] | tuple[str, ...]) -> None: ...
     def axis(self, action: str, negative: str, positive: str) -> None: ...
     def unbind(self, action: str | None = None) -> None: ...
@@ -53,7 +70,7 @@ class Terrain:
     or `carbine.new("terrain")`. It is scenery rather than a body, so the knobs it adds
     are about the ground - how far it reaches, how tall its hills stand, how finely it
     is counted and the dice it was rolled from - rather than about a shape the solver
-    shoves. It is parented, moved, coloured, skinned and destroyed like any node, and
+    shoves. It is parented, moved, colored, skinned and destroyed like any node, and
     anything the floor catches walks on it without it being cut into a collider."""
 
     id: int
@@ -64,18 +81,18 @@ class Terrain:
     children: list[Object | Entity | Particle | Terrain | Sound | Video]
     def addChild(self, child: Object | Entity | Particle | Terrain | Sound | Video) -> None: ...
     def removeChild(self, child: Object | Entity | Particle | Terrain | Sound | Video) -> None: ...
-    # Meters from the scene origin. The map is laid centred on the node, so moving it
+    # Meters from the scene origin. The map is laid centered on the node, so moving it
     # carries the ground - and the floor anything standing on it is caught by - along.
     position: Vec3
     # Turning the node turns the ground with it: on its side it is a cliff face.
     rotation: Quat
     rotationEuler: Vec3
-    # How far the ground reaches along length and width, in metres, as a
+    # How far the ground reaches along length and width, in meters, as a
     # `(length, width)` pair. Writing a new one lays the ground again at the new reach;
-    # the hills keep their shape, counted across the map rather than by the metre.
+    # the hills keep their shape, counted across the map rather than by the meter.
     # A Vec3 is read for its first two axes; the height of the hills is `relief`.
     size: tuple[float, float] | Vec3
-    # How tall the hills stand above the node, in metres. Zero lays the ground flat.
+    # How tall the hills stand above the node, in meters. Zero lays the ground flat.
     relief: float
     # How finely the ground is counted: "low", "medium" or "high". A finer grid is the
     # same hills seen closer. `procedural.mapQualities()` is the list.
@@ -89,14 +106,14 @@ class Terrain:
     # How many seeded trees grow on the map. Writing a new count regrows only the
     # generated stand; anything a script hung on the map stays where it was.
     treeCount: int
-    # Ground colour accepts Vec3, RGB tuples, named colours or hex strings.
+    # Ground color accepts Vec3, RGB tuples, named colors or hex strings.
     color: Vec3 | str
     @property
     def colorHex(self) -> str: ...
     # The packed `.ktx2` the ground is skinned with, as a path. None paints it flat.
-    # The tile is laid by the metre across the map, so a grass skin reads as one lawn.
+    # The tile is laid by the meter across the map, so a grass skin reads as one lawn.
     texture: str | None
-    # Metres one tile of the skin covers. 1.0 lays a tile every metre; 0 smears the
+    # Meters one tile of the skin covers. 1.0 lays a tile every meter; 0 smears the
     # picture once across the whole map.
     textureTiling: float
     # Frame rate of a layered skin; zero uses the rate painted into the flipbook.
@@ -111,7 +128,7 @@ class Terrain:
 
 class Procedural:
     """The content generators, `carbine.procedural`. These make things rather than
-    asking for them: the particle generator takes a shape, a colour or an image and
+    asking for them: the particle generator takes a shape, a color or an image and
     turns it into a crowd flying through the world, the texture generator paints
     a surface and writes it as the `.ktx2` an object is skinned with, and the map
     generator lays a heightfield of seeded hills as ground to walk on."""
@@ -151,7 +168,7 @@ class Procedural:
     # word for both the size of the tile and how far its detail is summed, off
     # `textureQualities()`, and is `medium` left alone. The three names are read
     # forgivingly - `lawn`, `hi`, `small` all land somewhere - and a name the engine
-    # does not recognise raises ValueError, which says what it does offer. The picture
+    # does not recognize raises ValueError, which says what it does offer. The picture
     # comes out of `seed`, so the same word paints the same surface for anybody. An
     # `out` that names a folder writes into it and anything else is the exact file;
     # left alone the tile lands in the folder the game is run from, named for
@@ -193,9 +210,9 @@ class Procedural:
 
     # Lays a map into the world and hands back its handle: ground that is somewhere
     # to stand instead of a flat plane. Every knob is optional; one left out keeps the
-    # value the engine gives a fresh map, so `map()` alone is a 64-metre hill field and
+    # value the engine gives a fresh map, so `map()` alone is a 64-meter hill field and
     # `map(size=(256, 256), relief=20, seed="valley")` is a wide valley. `size` is how
-    # far the ground reaches along length and width in metres (a Vec3 is read for its
+    # far the ground reaches along length and width in meters (a Vec3 is read for its
     # first two axes); `relief` is how tall the hills stand above the node; `quality`
     # is how finely the ground is counted, off `mapQualities()`, and a finer grid is the
     # same hills seen closer. The hills come out of `seed`, so the same word lays the
@@ -203,7 +220,7 @@ class Procedural:
     # A map is scenery: it holds its place, is walked on by anything the floor catches,
     # and is not a body the solver shoves. Skin it like any object -
     # `ground.texture = carbine.procedural.texture("grass")` - and the tile is laid by
-    # the metre across it. A quality the engine does not recognise raises ValueError.
+    # the meter across it. A quality the engine does not recognize raises ValueError.
     # `biome` is the country the ground lays - `mapBiomes()` names them - and
     # `trees` is how many seeded trees grow on it. Left alone the count is what that
     # biome plants by default: a few on a meadow, a stand in a forest, none in a desert.
@@ -221,7 +238,7 @@ class Procedural:
     ) -> Terrain: ...
     # Raises a building: floors, walls, windows and a roof hanging under one root as
     # ordinary nodes, all rolled from `seed` before the first piece is laid. `style`
-    # is one of `buildingStyles()`; `floors`, `width` and `depth` are storeys and metres.
+    # is one of `buildingStyles()`; `floors`, `width` and `depth` are stories and meters.
     def building(
         self,
         *,
@@ -263,7 +280,7 @@ class Packager:
 
     # Converts an authored `.obj` or `.stl` to `.glb`, answering with the path it
     # wrote; the same `out` rules as `image()` apply. Hand the answer to `obj.model`:
-    # the file's nodes arrive as children, with their transforms and flat colours.
+    # the file's nodes arrive as children, with their transforms and flat colors.
     # Skins, animation and morph targets have nowhere to live in a Carbine GLB.
     # Anything else raises ValueError; an unwriteable target raises OSError.
     def model(
@@ -324,6 +341,11 @@ def close() -> None: ...
 # brand new, the player gives its camera and the pointer up, and the window closes. The
 # frame limits are engine settings rather than scene content, so those stay as named.
 def destroy(target: Object | Entity | Particle | Terrain | Sound | Video | str) -> None: ...
+# Saves the authored scene as a project folder: one folder per object, geometry in
+# `.glb`, audio in `.wav`/`.mp3`, and knobs in RON. Returns the folder path.
+def saveProject(path: str | os.PathLike[str]) -> str: ...
+# Loads a project folder, replacing the authored scene.
+def loadProject(path: str | os.PathLike[str]) -> None: ...
 def end() -> None: ...
 
 # Creates a node and hands it back as the class it actually is: an `Object` for
@@ -343,7 +365,7 @@ def new(
 # and stands still from there, and comes back as the class the node is - a body's
 # copies are `Object`s, an actor's are `Entity`s, a crowd's are `Particle`s. Left
 # alone `count` is 1, and 0 makes none. Whatever the node carries is carried: size,
-# colour, skin, whether it takes gravity, what shape it is cut as, a UI element's
+# color, skin, whether it takes gravity, what shape it is cut as, a UI element's
 # corners, a crowd's knobs and its air, and the branch under it as copies of their
 # own. Each copy then has its own place, turning, size and hit points.
 def duplicate(
@@ -353,7 +375,7 @@ def duplicate(
 
 # Like `duplicate`, and the copies tied to the original in one configuration, the way
 # Blender's linked duplicates share a data block. A write about what the thing *is*
-# lands on every member - colour, `transparent`, `texture`, `textureTiling`, `gravity`,
+# lands on every member - color, `transparent`, `texture`, `textureTiling`, `gravity`,
 # `gravityPull`, `mass`, `anchored`, `collision`, `collisionType`, an actor's
 # `hitPause` and `stayAfterDeath`, a UI element's `corner`, `polygon` and `outline`, a
 # vehicle's `type`, `topSpeed`, `turnRate` and `grip`, and every particle knob except

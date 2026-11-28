@@ -90,7 +90,7 @@ pub fn image(source: &Path, target: Option<&Path>) -> Result<PathBuf, PackError>
 /// OBJ and STL are read as Z-up, the way Carbine lays out a world; the writer crosses
 /// them into glTF's Y-up and the runtime reader crosses them back, so a vertex in the
 /// authored file stands where it stood before conversion. Materials become flat
-/// colours — skins, animation and morph targets have nowhere to live in a Carbine GLB.
+/// colors — skins, animation and morph targets have nowhere to live in a Carbine GLB.
 pub fn model(source: &Path, target: Option<&Path>) -> Result<PathBuf, PackError> {
     let extension = source
         .extension()
@@ -120,7 +120,7 @@ fn obj_model(source: &Path) -> Result<carbine_glb::Model, PackError> {
     let (objects, materials) = tobj::load_obj(source, &tobj::GPU_LOAD_OPTIONS)
         .map_err(|error| model_error(source, format!("the OBJ parser refused it: {error:?}")))?;
     // A missing MTL is not a failed model: the file still has its triangles, and a
-    // flat default colour is better than refusing a shape because its palette is gone.
+    // flat default color is better than refusing a shape because its palette is gone.
     let materials = materials.unwrap_or_default();
 
     let mut nodes = Vec::with_capacity(objects.len());

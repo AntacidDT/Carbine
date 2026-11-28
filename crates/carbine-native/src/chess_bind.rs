@@ -33,7 +33,7 @@ fn wanted_color(name: Option<&str>) -> PyResult<Color> {
         None | Some("white") => Ok(Color::White),
         Some("black") => Ok(Color::Black),
         Some(other) => Err(PyValueError::new_err(format!(
-            "\"{other}\" is not a colour; say white or black"
+            "\"{other}\" is not a color; say white or black"
         ))),
     }
 }
@@ -63,7 +63,7 @@ impl PyChess {
     }
 
     /// The board as eight rows from rank eight down, each square either `None` or a
-    /// `(colour, piece)` pair — the order a script paints it in.
+    /// `(color, piece)` pair — the order a script paints it in.
     fn board(&self) -> Vec<Vec<Option<(String, String)>>> {
         self.board
             .lock()
@@ -109,12 +109,12 @@ impl PyChess {
             .map(|(from, to)| format!("{}{}", square_name(from), square_name(to)))
     }
 
-    /// Whether a colour's king is attacked; left alone it asks about the player
+    /// Whether a color's king is attacked; left alone it asks about the player
     /// whose turn it is.
     #[pyo3(name = "inCheck")]
-    #[pyo3(signature = (colour=None))]
-    fn in_check(&self, colour: Option<&str>) -> PyResult<bool> {
-        let color = wanted_color(colour)?;
+    #[pyo3(signature = (color=None))]
+    fn in_check(&self, color: Option<&str>) -> PyResult<bool> {
+        let color = wanted_color(color)?;
         Ok(self.board.lock().unwrap().in_check(color))
     }
 

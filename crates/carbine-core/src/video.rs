@@ -58,7 +58,7 @@ pub struct VideoNode {
 }
 
 impl Scene {
-    /// Writes a video node into the world: a rectangle sixteen by nine metres
+    /// Writes a video node into the world: a rectangle sixteen by nine meters
     /// until the film reports its own shape. It draws the frame the decoder last
     /// handed over, so it is part of the world rather than an overlay.
     pub fn create_video(
@@ -71,8 +71,8 @@ impl Scene {
         let entity = self.entity(id)?;
         self.world.entity_mut(entity).insert(Video::default());
         self.set_vec_field(id, VecField::Scale, crate::Vec3::new(16.0, 9.0, 1.0))?;
-        // A film is a picture, not a painted shape: white keeps its colours the
-        // colours the decoder wrote until a script tints it.
+        // A film is a picture, not a painted shape: white keeps its colors the
+        // colors the decoder wrote until a script tints it.
         self.set_vec_field(id, VecField::Color, crate::Vec3::ONE)?;
         Ok(id)
     }
@@ -143,7 +143,7 @@ impl Scene {
     }
 
     /// Whether the voice is placed in the world: panned around the listener and
-    /// faded with distance. Off keeps the old centre-only playback.
+    /// faded with distance. Off keeps the old center-only playback.
     pub fn video_spatial(&self, id: NodeId) -> Result<bool, SceneError> {
         Ok(self.video(id)?.spatial)
     }
@@ -195,7 +195,7 @@ impl Scene {
     }
 
     /// Writes what the decoder found and shapes the rectangle to the film's own
-    /// aspect ratio. One metre high, as wide as the film is.
+    /// aspect ratio. One meter high, as wide as the film is.
     pub fn set_video_metadata(
         &mut self,
         id: NodeId,

@@ -100,7 +100,7 @@ impl Scene {
                 .entity_mut(entity)
                 .insert(crate::video::Video::default());
         }
-        // Pixels, not metres: a default panel big enough to read a film on.
+        // Pixels, not meters: a default panel big enough to read a film on.
         self.set_vec_field(id, VecField::Size, Vec3::new(320.0, 180.0, 1.0))?;
         Ok(id)
     }
@@ -356,7 +356,7 @@ pub struct UiItem<'a> {
     pub mesh: &'a MeshData,
     /// Text uses the local origin as its top-left, with local scale applied to glyphs.
     pub model: Mat4,
-    /// sRGB colour and alpha in 0..1.
+    /// sRGB color and alpha in 0..1.
     pub color: [f32; 4],
     /// Quad width and height in pixels; text layout uses its separate text width.
     pub size: [f32; 2],

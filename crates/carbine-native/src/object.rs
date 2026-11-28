@@ -53,7 +53,7 @@ pub(crate) fn set_rotation(id: NodeId, value: &Bound<'_, PyAny>) -> PyResult<()>
 }
 
 /// The image a node is skinned with, as a path. `None` paints it in its own
-/// colour again.
+/// color again.
 pub(crate) fn texture_of(id: NodeId) -> PyResult<Option<String>> {
     with_scene(|scene| scene.texture(id))
 }
@@ -62,7 +62,7 @@ pub(crate) fn set_texture_on(id: NodeId, value: Option<String>) -> PyResult<()> 
     with_scene(|scene| scene.set_texture(id, value))
 }
 
-/// How many metres of the object one tile of its skin covers. Nil is the whole
+/// How many meters of the object one tile of its skin covers. Nil is the whole
 /// picture across the face, which is how a model's own UVs are already laid out.
 pub(crate) fn tiling_of(id: NodeId) -> PyResult<f32> {
     with_scene(|scene| scene.tiling(id))
@@ -190,7 +190,7 @@ pub(crate) fn driver_of<'py>(py: Python<'py>, id: NodeId) -> PyResult<Option<Bou
     }
 }
 
-/// Node colour from a Vec3, RGB tuple, named colour or hex string.
+/// Node color from a Vec3, RGB tuple, named color or hex string.
 pub(crate) fn set_color_on(id: NodeId, value: &Bound<'_, PyAny>) -> PyResult<()> {
     if let Ok(hex) = value.extract::<String>() {
         return with_scene(|scene| scene.set_color_hex(id, &hex));
@@ -340,7 +340,7 @@ pub(crate) fn remove_child_on(id: NodeId, value: &Bound<'_, PyAny>) -> PyResult<
     with_scene(|scene| scene.remove_child(id, child))
 }
 
-/// The authored world: geometry, transform, colour. Objects are not
+/// The authored world: geometry, transform, color. Objects are not
 /// replicated and are not damageable; entities are.
 #[pyclass(module = "carbine", name = "Object")]
 #[derive(Clone)]
@@ -491,13 +491,13 @@ impl Object {
         vec3_of(self.id, VecField::Color)
     }
 
-    /// Accepts Vec3, RGB tuples, named colours or hex strings with optional alpha.
+    /// Accepts Vec3, RGB tuples, named colors or hex strings with optional alpha.
     #[setter]
     fn set_color(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
         set_color_on(self.id, &value)
     }
 
-    /// The colour as `#rrggbb`, the way a design tool writes it.
+    /// The color as `#rrggbb`, the way a design tool writes it.
     #[getter(colorHex)]
     fn color_hex(&self) -> PyResult<String> {
         with_scene(|scene| scene.color_hex(self.id))
@@ -523,7 +523,7 @@ impl Object {
         with_scene(|scene| scene.set_brightness(self.id, value))
     }
 
-    /// Metres of world a lamp reaches: past the end of it it lights nothing at all.
+    /// Meters of world a lamp reaches: past the end of it it lights nothing at all.
     #[getter]
     fn reach(&self) -> PyResult<f32> {
         with_scene(|scene| scene.reach(self.id))
@@ -576,7 +576,7 @@ impl Object {
         })
     }
 
-    /// Metres per second a full throttle is chasing. Light nodes and world objects
+    /// Meters per second a full throttle is chasing. Light nodes and world objects
     /// refuse it; only a vehicle has a top end.
     #[getter(topSpeed)]
     fn top_speed(&self) -> PyResult<f32> {
@@ -794,7 +794,7 @@ impl Object {
         with_scene(|scene| scene.set_alpha(self.id, alpha))
     }
 
-    /// The image painted over the object's own colour, as a path. Assign a
+    /// The image painted over the object's own color, as a path. Assign a
     /// string to skin it, `None` to paint it flat again.
     #[getter]
     fn texture(&self) -> PyResult<Option<String>> {
@@ -806,7 +806,7 @@ impl Object {
         set_texture_on(self.id, value)
     }
 
-    /// How many metres of this object one tile of its skin covers, so a picture
+    /// How many meters of this object one tile of its skin covers, so a picture
     /// stays the size it was painted for instead of stretching over a longer face.
     /// `0` writes the whole picture across each face instead.
     #[getter(textureTiling)]
@@ -886,7 +886,7 @@ impl Object {
         set_gravity_on(self.id, value)
     }
 
-    /// Metres per second squared. 10 is Earth, 1.6 the Moon, 0 lets it hang.
+    /// Meters per second squared. 10 is Earth, 1.6 the Moon, 0 lets it hang.
     #[getter(gravityPull)]
     fn gravity_pull(&self) -> PyResult<f32> {
         gravity_pull_of(self.id)
@@ -898,7 +898,7 @@ impl Object {
     }
 
     /// Kilograms. Left unwritten, an object weighs its box at two hundred
-    /// kilograms to the cubic metre, so a metre cube is 200.
+    /// kilograms to the cubic meter, so a meter cube is 200.
     #[getter]
     fn mass(&self) -> PyResult<f32> {
         mass_of(self.id)

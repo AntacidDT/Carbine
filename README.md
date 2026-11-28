@@ -1,6 +1,6 @@
 # Carbine
 
-A Rust engine with a thin Python scripting layer. See `fullspecv1.md` for the live API
+Carbine **0.2** — a Rust engine with a thin Python scripting layer. See `fullspec.md` for the live API
 contract and `mapAndaudioprocess.md` for the working log.
 
 Quick starts:
@@ -9,4 +9,13 @@ Quick starts:
 python examples/maps.py
 python examples/sound.py
 python examples/video.py [clip.mp4]
+python examples/pawn_walk.py
+```
+
+Save a scene as a folder of objects:
+
+```python
+import carbine
+carbine.saveProject("MyWorld")
+carbine.loadProject("MyWorld")
 ```

@@ -10,7 +10,7 @@
 //! `sky.sun` still answers with where the light comes from, and turning the sun node
 //! answers with the same thing from the other side.
 //!
-//! What a light carries is what every other object carries - a colour, a transparency,
+//! What a light carries is what every other object carries - a color, a transparency,
 //! a place and a turning - plus three of its own: how bright it is, how far its light
 //! reaches, and how it lays its edges.
 
@@ -34,11 +34,11 @@ pub const KIND: &str = "light";
 /// ones drawn. See [`Scene::lamps`].
 pub const MAX_LAMPS: usize = 8;
 
-/// How far a light born without an answer reaches, in metres: the size of a room and
+/// How far a light born without an answer reaches, in meters: the size of a room and
 /// a bit of the street outside it.
 const DEFAULT_REACH: f32 = 12.0;
 
-/// What the sun is born coloured. A light that started out orange would tint the whole
+/// What the sun is born colored. A light that started out orange would tint the whole
 /// world with a look nobody asked for, so a lamp is white until a script says otherwise.
 const WHITE: Vec3 = Vec3::ONE;
 
@@ -76,7 +76,7 @@ impl LightShape {
     }
 }
 
-/// What a light node is, beyond the colour and the place it shares with everything.
+/// What a light node is, beyond the color and the place it shares with everything.
 #[derive(Clone, Copy, Component)]
 pub(crate) struct Lamp {
     shape: LightShape,
@@ -99,7 +99,7 @@ impl Default for Lamp {
 }
 
 /// One lamp as the renderer is told to draw it: where it stands in the world, in
-/// metres, and how much light it carries there.
+/// meters, and how much light it carries there.
 #[derive(Clone, Copy, Debug)]
 pub struct LampItem {
     pub node: NodeId,
@@ -179,7 +179,7 @@ impl Scene {
         })
     }
 
-    /// Metres of light the lamp throws out. Past the end of it the world is exactly as
+    /// Meters of light the lamp throws out. Past the end of it the world is exactly as
     /// dark as it was with no lamp at all.
     pub fn reach(&self, id: NodeId) -> Result<f32, SceneError> {
         Ok(self.lamp(id)?.reach)
@@ -295,7 +295,7 @@ impl Scene {
             .count()
     }
 
-    /// The sun's own colour, brightness and transparency folded into one tint for the
+    /// The sun's own color, brightness and transparency folded into one tint for the
     /// light pass. A world with no sun node - one a script destroyed - is a world the
     /// sun leaves out, so it answers with nothing at all.
     pub fn sunlight(&self) -> [f32; 3] {
@@ -544,7 +544,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lamps_light_is_the_colour_it_was_given_scaled_by_its_own_brightness() {
+    fn a_lamps_light_is_the_color_it_was_given_scaled_by_its_own_brightness() {
         let mut scene = Scene::new();
         let sun = scene.sun().unwrap();
 

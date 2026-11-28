@@ -3,9 +3,9 @@
     python examples/textures.py
 
 The usual way to get a wall or a stretch of grass into a game is to find a website,
-sort the pictures by licence, download the one that tiles, and hope the size suits.
+sort the pictures by license, download the one that tiles, and hope the size suits.
 This is the same job done inside the engine: `carbine.procedural.texture()` rolls a
-surface from a seed, bakes its own relief into the colour, packs it as a `.ktx2` of
+surface from a seed, bakes its own relief into the color, packs it as a `.ktx2` of
 BC7 blocks and answers with the path - which is exactly what `obj.texture` takes.
 
 Four surfaces are on offer and each has its own ways of going wrong: `grass` dries to
@@ -15,7 +15,7 @@ is one word for both the size of the tile and how far its detail is summed, so `
 is 256 texels over three doublings and `high` is 1024 over seven, and six courses of
 brick are six courses either way - a finer tile is the same wall seen closer.
 
-All twelve variations start on two-metre cubes in a six-metre circle around you.
+All twelve variations start on two-meter cubes in a six-meter circle around you.
 Plain, dusty and mossy brick are directly ahead, left to right; turn right for grass,
 then rock, then sand. `o` shows only the plain cubes and `g` restores the full set.
 Quality and dice refresh every visible sample together, and repeated requests reuse
@@ -25,8 +25,8 @@ The tiles land in `examples/generated/`, named for everything asked for, so the 
 calling twice writes over its own picture. A new dice means a new file, which is also
 what makes the renderer read it again: a skin already uploaded is kept under the path
 it came from. A tile is laid at a size rather than stretched to fit: it covers one
-metre of whatever wears it, so the same brick sits on a two-metre cube and a ten-metre
-wall at one scale. `t` cycles half a metre, a metre, two metres, or one picture across
+meter of whatever wears it, so the same brick sits on a two-meter cube and a ten-meter
+wall at one scale. `t` cycles half a meter, a meter, two meters, or one picture across
 the whole face. Smooth UV and tone variation reduce visible repetition on larger
 faces; a face holding exactly one tile is left the way it was painted.
 
@@ -37,7 +37,7 @@ faces; a face holding exactly one tile is left the way it was painted.
     q            low - medium - high
     r            a new dice, so the same surfaces come back differently
     h            the skins off, or back on
-    t            the reach of one tile: half a metre, a metre, two, or smeared
+    t            the reach of one tile: half a meter, a meter, two, or smeared
 
 WASD walks, the mouse looks, space jumps. Close the window to quit.
 """
@@ -52,13 +52,13 @@ import carbine
 GENERATED = Path(__file__).resolve().parent / "generated"
 SURFACES = tuple(carbine.procedural.textureTypes())
 QUALITIES = ("low", "medium", "high")
-# The reach of one tile, in metres of the thing wearing it. Nil is the other ask: the
+# The reach of one tile, in meters of the thing wearing it. Nil is the other ask: the
 # whole picture pulled across each face, the way a model's own UVs already are.
 TILES = (1.0, 0.5, 2.0, 0.0)
 ORANGE = "#eb7a34"
 CREAM = "#fff8f0"
 
-# The colour each surface wears when it is not skinned, so `h` shows what the picture
+# The color each surface wears when it is not skinned, so `h` shows what the picture
 # was doing: a flat patch of it against the painted one.
 FLAT = {"grass": "#3d5a2c", "sand": "#c8b183", "rock": "#6f6f72", "brick": "#964434"}
 
@@ -265,7 +265,7 @@ def main() -> None:
                 if wall.texture:
                     for node in worn:
                         node.texture = None
-                    print("surfaces painted by their own colour")
+                    print("surfaces painted by their own color")
                 else:
                     for node in worn:
                         node.texture = skins.get(node.id)

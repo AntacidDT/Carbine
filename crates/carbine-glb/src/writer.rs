@@ -5,7 +5,7 @@
 //! writer is the reader's mirror, so a model that goes through `write` and comes back through
 //! `read` is the same model — that round-trip is the test.
 //!
-//! Only what `Model` actually holds is written: nodes, transforms, triangles and a flat colour.
+//! Only what `Model` actually holds is written: nodes, transforms, triangles and a flat color.
 //! Skins, animations, textures and morph targets have nowhere to live in this crate, so a file
 //! carrying them comes back out without them. That is the cleaning the Packager is for.
 
@@ -104,7 +104,7 @@ pub fn write(model: &Model) -> Vec<u8> {
     out
 }
 
-/// One primitive: three attributes, an index run and a flat colour.
+/// One primitive: three attributes, an index run and a flat color.
 fn primitive(bin: &mut Bin, part: &Part) -> Json {
     let flip = up_fix().transpose();
     let positions: Vec<Vec3> = part
@@ -245,7 +245,7 @@ impl Bin {
         self.accessors.len() - 1
     }
 
-    /// Colours go back out as linear light, which is where they came from.
+    /// Colors go back out as linear light, which is where they came from.
     fn push_material(&mut self, material: &Material) -> usize {
         let [r, g, b, a] = material.color;
         let mut members = Vec::new();

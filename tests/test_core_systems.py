@@ -86,6 +86,28 @@ def test_actions_bind_raw_keys_and_axes():
     carbine.injectKey("w", False)
 
 
+def test_actions_can_be_handles():
+    crouch = carbine.actions.new("crouch")
+    crouch.keybind = "ctrl"
+    assert crouch.name == "crouch"
+    assert crouch.keybind == "ctrl"
+    assert carbine.actions.get("crouch").keybind == "ctrl"
+
+    carbine.injectKey("ctrl", True)
+    assert crouch.down() is True
+    assert crouch.pressed() is True
+    carbine.injectKey("ctrl", False)
+    assert crouch.released() is True
+
+    crouch.keybind = ["ctrl", "c"]
+    assert crouch.keybind == ["ctrl", "c"]
+    assert carbine.actions.remove("crouch") is True
+    assert carbine.actions.get("crouch") is None
+
+    for key in ("ctrl", "c"):
+        carbine.injectKey(key, False)
+
+
 def test_actions_contexts_and_bad_names():
     carbine.actions.bind("jump", "space")
     carbine.actions.pushContext("ui")

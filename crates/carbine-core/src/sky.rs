@@ -6,7 +6,7 @@ use crate::node::{SceneError, parse_hex_color};
 /// The backdrop behind the world: a horizon to zenith gradient carried in a faint
 /// haze, plus the one directional light every object is shaded by.
 ///
-/// Colours are sRGB channels in 0..1, the same way an object's colour is stored.
+/// Colors are sRGB channels in 0..1, the same way an object's color is stored.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sky {
     pub enabled: bool,
@@ -16,12 +16,12 @@ pub struct Sky {
     pub horizon: Vec3,
     /// How much haze the gradient is carried in, 0..1. The haze is a dome of soft
     /// blobs, not a film thrown on the window, so this is how far the sky's own air
-    /// pulls away from the colour the gradient asked for.
+    /// pulls away from the color the gradient asked for.
     pub noise: f32,
     /// The direction the light arrives from, in world space. Normals facing it
-    /// get full colour, normals facing away get ambient.
+    /// get full color, normals facing away get ambient.
     pub sun: Vec3,
-    /// How much of the colour survives on a face that points away from the sun.
+    /// How much of the color survives on a face that points away from the sun.
     pub ambient: f32,
 }
 
@@ -40,7 +40,7 @@ impl Default for Sky {
     }
 }
 
-/// A backdrop colour written the way an object colour is written.
+/// A backdrop color written the way an object color is written.
 fn sky_color(hex: &str) -> Result<Vec3, SceneError> {
     parse_hex_color(hex)
         .map(|(color, _)| color)
@@ -56,7 +56,7 @@ impl Scene {
         self.sky.enabled = enabled;
     }
 
-    /// The colour at the top of the sky.
+    /// The color at the top of the sky.
     pub fn set_sky_zenith(&mut self, color: Vec3) {
         self.sky.zenith = color;
     }
@@ -65,7 +65,7 @@ impl Scene {
         self.sky.horizon = color;
     }
 
-    /// The two backdrop colours from names or hex strings; any alpha is ignored.
+    /// The two backdrop colors from names or hex strings; any alpha is ignored.
     pub fn set_sky_colors_hex(&mut self, zenith: &str, horizon: &str) -> Result<(), SceneError> {
         let zenith = sky_color(zenith)?;
         let horizon = sky_color(horizon)?;
@@ -147,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn sky_colours_round_trip_and_haze_stays_visible() {
+    fn sky_colors_round_trip_and_haze_stays_visible() {
         let mut scene = Scene::new();
 
         scene.set_sky_zenith(Vec3::new(0.1, 0.2, 0.3));
@@ -168,7 +168,7 @@ mod tests {
     }
 
     #[test]
-    fn the_backdrop_takes_hex_colours_the_way_an_object_does() {
+    fn the_backdrop_takes_hex_colors_the_way_an_object_does() {
         let mut scene = Scene::new();
 
         scene.set_sky_colors_hex("#2f6cb3", "#e0eaf2").unwrap();
@@ -181,13 +181,13 @@ mod tests {
         );
 
         assert!(matches!(
-            scene.set_sky_colors_hex("not a colour", "#000000"),
+            scene.set_sky_colors_hex("not a color", "#000000"),
             Err(SceneError::BadColor(_))
         ));
     }
 
     #[test]
-    fn named_sky_colours_share_the_parser_and_ignore_alpha() {
+    fn named_sky_colors_share_the_parser_and_ignore_alpha() {
         let mut scene = Scene::new();
         scene.set_sky_colors_hex(" Navy ", "Light  Yellow").unwrap();
         assert_eq!(scene.sky().zenith, sky_color("#000080").unwrap());
@@ -213,7 +213,7 @@ mod tests {
     }
 
     #[test]
-    fn a_backdrop_colour_can_be_changed_on_its_own() {
+    fn a_backdrop_color_can_be_changed_on_its_own() {
         let mut scene = Scene::new();
         let before = scene.sky().horizon;
 

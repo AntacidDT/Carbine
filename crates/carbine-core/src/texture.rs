@@ -1,5 +1,5 @@
 //! The texture generator: a picture made from a seed instead of from a file somebody
-//! had to find, check the licence on and pack.
+//! had to find, check the license on and pack.
 //!
 //! A script names what the surface is made of, what has gone wrong with it and how
 //! finely it wants to see it, and the engine paints that tile and writes it as the
@@ -30,7 +30,7 @@ const RELIEF: f32 = 0.22;
 const SUN: [f32; 3] = [0.42, 0.26, 0.87];
 
 /// How far the light reaches into a hollow and how much it leaves in shadow. The lit
-/// side comes out about a sixth brighter than the flat colour and the dark side keeps a
+/// side comes out about a sixth brighter than the flat color and the dark side keeps a
 /// little bounce, so no recipe has to be painted twice to be seen.
 const AMBIENT: f32 = 0.72;
 const KEY: f32 = 0.46;
@@ -54,7 +54,7 @@ const DRY: usize = 14;
 const DUST: usize = 15;
 const SPECKLE: usize = 16;
 
-/// Fields the height pass raises and the colour pass reads back, instead of rolling the
+/// Fields the height pass raises and the color pass reads back, instead of rolling the
 /// same noise twice. Three slots is the most any surface shares: rock keeps its ground
 /// and its two creases, sand its ground and its pebbles, grass its blades. A surface
 /// fills only the slots it uses, in the order its height recipe names them.
@@ -218,13 +218,13 @@ impl fmt::Display for TextureError {
 
 impl std::error::Error for TextureError {}
 
-/// A colour as a painter mixes it: display-encoded, 0..1 a channel, because the file
+/// A color as a painter mixes it: display-encoded, 0..1 a channel, because the file
 /// it lands in is read as a picture and not as light.
 fn tint(r: f32, g: f32, b: f32) -> Vec3 {
     Vec3::new(r, g, b)
 }
 
-/// The walk from one colour to another, held to the two ends.
+/// The walk from one color to another, held to the two ends.
 fn wash(from: Vec3, to: Vec3, at: f32) -> Vec3 {
     from.lerp(to, at.clamp(0.0, 1.0))
 }
@@ -319,7 +319,7 @@ impl Canvas {
         fbm_tile(u, v, cells_x, cells_y, self.octaves, self.dice(index))
     }
 
-    /// Relief is cut from a shallower sum than colour: a bump is felt at the scale of
+    /// Relief is cut from a shallower sum than color: a bump is felt at the scale of
     /// a handful of cells, and past that it is a mip the camera never rests on.
     fn bump(&self, u: f32, v: f32, cells: i64, index: usize) -> f32 {
         fbm_tile(u, v, cells, cells, self.octaves.min(4), self.dice(index))
@@ -362,13 +362,13 @@ impl Canvas {
         let count = self.size as usize;
         let rows = rows.max(1);
 
-        // One height per texel, and the slope read off its neighbours instead of asked
+        // One height per texel, and the slope read off its neighbors instead of asked
         // for again. A tile that meets its own edges lets the last column borrow the
         // first one's height, which is what keeps the light from drawing a seam even
-        // where the colour alone would not have shown one.
+        // where the color alone would not have shown one.
         //
         // The fields both passes want are raised once and kept beside the height, so the
-        // colour reads them rather than rolling the same noise a second time. They are
+        // color reads them rather than rolling the same noise a second time. They are
         // deterministic, so handing them over moves no byte.
         let mut heights = vec![0.0f32; count * count];
         let mut shared = vec![[0.0f32; SHARED]; count * count];
@@ -398,7 +398,7 @@ impl Canvas {
     }
 
     /// The heights of the rows this band covers, `first` being the tile row it starts on.
-    /// The fields the colour will want again are kept beside each height as it is raised.
+    /// The fields the color will want again are kept beside each height as it is raised.
     fn raise(
         &self,
         kind: TextureType,
@@ -427,7 +427,7 @@ impl Canvas {
         }
     }
 
-    /// The colours of the rows this band covers, lit off the map the tile has raised.
+    /// The colors of the rows this band covers, lit off the map the tile has raised.
     fn light(
         &self,
         raised: Raised<'_>,
@@ -475,8 +475,8 @@ impl Canvas {
     }
 
     /// How high the surface stands at one point of the tile. Asked a texel apart by the
-    /// light above, so it is kept cheap and free of anything the colour only knows. The
-    /// fields the colour shares are written into `shared` as they are rolled.
+    /// light above, so it is kept cheap and free of anything the color only knows. The
+    /// fields the color shares are written into `shared` as they are rolled.
     fn height(&self, kind: TextureType, at: Place, shared: &mut [f32; SHARED]) -> f32 {
         match kind {
             TextureType::Grass => self.grass_height(at, shared),
@@ -486,7 +486,7 @@ impl Canvas {
         }
     }
 
-    /// The colour of one texel of the tile, given how high it stands there and the fields
+    /// The color of one texel of the tile, given how high it stands there and the fields
     /// the height pass already rolled for it.
     fn color(&self, spot: &Spot, kind: TextureType, height: f32, shared: &[f32; SHARED]) -> Vec3 {
         match kind {
@@ -595,13 +595,13 @@ impl Canvas {
                 if self.roll(ix, iy, cells, cells, PEBBLE_KEEP) < keep {
                     continue;
                 }
-                let centre = cell
+                let center = cell
                     + Vec2::new(
                         self.roll(ix, iy, cells, cells, PEBBLE_AT),
                         self.roll(ix, iy, cells, cells, PEBBLE_AT + 1),
                     );
                 let radius = 0.20 + 0.26 * self.roll(ix, iy, cells, cells, PEBBLE_WIDE);
-                let far = at.distance(centre) / radius;
+                let far = at.distance(center) / radius;
                 dome = dome.max((1.0 - far * far).max(0.0));
             }
         }
@@ -639,7 +639,7 @@ impl Canvas {
             tint(0.57, 0.55, 0.51),
             crag * 0.6 + ground * 0.4,
         );
-        // A warm band through the middle of it, so ten metres of it is not one grey.
+        // A warm band through the middle of it, so ten meters of it is not one gray.
         color = wash(
             color,
             tint(0.49, 0.44, 0.37),
@@ -724,7 +724,7 @@ impl Canvas {
 
     /// The roll one brick of the layout is cut from. Numbered by course and by brick in
     /// the course, which is a whole number of each across the tile, so a brick at the
-    /// edge is rolled the same as the one its neighbour is on the other side.
+    /// edge is rolled the same as the one its neighbor is on the other side.
     fn brick_roll(&self, brick: IVec2, index: usize) -> f32 {
         self.roll(
             brick.x as i64,
@@ -1063,7 +1063,7 @@ mod tests {
     }
 
     /// The mean of one channel of a painted tile, which is what it looks like from a
-    /// metre off.
+    /// meter off.
     fn mean(tile: &[u8], channel: usize) -> f32 {
         let count = tile.len() / 4;
         (0..count)
@@ -1156,7 +1156,7 @@ mod tests {
                 let far = canvas.color(&right, kind, also, &there_fields);
                 assert!(
                     (far - near).abs().max_element() < 1e-3,
-                    "{} {:?} is a different colour across its own edge: {near} vs {far}",
+                    "{} {:?} is a different color across its own edge: {near} vs {far}",
                     kind.name(),
                     variation.unwrap_or("plain"),
                 );
@@ -1242,7 +1242,7 @@ mod tests {
             "a new seed changed only {different} texels of it"
         );
 
-        // Every texel is a colour with an alpha left alone for the blend, and none of
+        // Every texel is a color with an alpha left alone for the blend, and none of
         // them is a hole.
         assert_eq!(size * size * 4, first.len() as u32);
         assert!(

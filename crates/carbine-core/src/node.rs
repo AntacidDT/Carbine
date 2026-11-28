@@ -11,7 +11,7 @@ use crate::mesh::{MeshData, MeshHandle};
 use crate::motion::Motion;
 use crate::primitives;
 
-/// Carbine orange (sRGB #eb7a34), the default colour of a new object.
+/// Carbine orange (sRGB #eb7a34), the default color of a new object.
 pub const DEFAULT_COLOR: Vec3 = Vec3::new(0.921, 0.478, 0.204);
 
 /// Alpha is an eight bit count: 255 is opaque and 0 is invisible.
@@ -85,12 +85,12 @@ impl Default for Opacity {
 #[derive(Component, Default)]
 pub(crate) struct NodeTexture(pub(crate) Option<String>);
 
-/// How many metres of the object one tile of its skin covers.
+/// How many meters of the object one tile of its skin covers.
 ///
-/// A new object gets a metre, so a picture stays the size it was painted for whether
-/// it lies on a one metre floor tile or on the six metre wall across the room: the
+/// A new object gets a meter, so a picture stays the size it was painted for whether
+/// it lies on a one meter floor tile or on the six meter wall across the room: the
 /// renderer measures how far a face spans along each of its own two axes and lays one
-/// tile per metre of each, so a picture never stretches to fit. Nil is the other
+/// tile per meter of each, so a picture never stretches to fit. Nil is the other
 /// ask: one tile smeared across whatever shape the face happens to have, which is
 /// what a model's own UVs already are.
 ///
@@ -197,7 +197,7 @@ impl fmt::Display for SceneError {
             Self::CrossedTree => write!(
                 formatter,
                 "a UI element and a world object cannot share a branch: one is measured in \
-                 pixels, the other in metres. Hang them both on the scene root instead."
+                 pixels, the other in meters. Hang them both on the scene root instead."
             ),
             Self::NotAChild => write!(formatter, "that node is not a child of this one"),
             Self::DuplicateChild => {
@@ -264,7 +264,7 @@ impl fmt::Display for SceneError {
             ),
             Self::BadColor(color) => write!(
                 formatter,
-                "\"{color}\" is not a colour; use a named colour, #rgb, #rgba, #rrggbb or #rrggbbaa"
+                "\"{color}\" is not a color; use a named color, #rgb, #rgba, #rrggbb or #rrggbbaa"
             ),
             Self::UnknownDisaster(kind) => write!(
                 formatter,
@@ -730,7 +730,7 @@ impl Scene {
         Ok(())
     }
 
-    /// The node's place in world metres, after every parent transform has been
+    /// The node's place in world meters, after every parent transform has been
     /// composed. The audio layer uses it to pan a voice around the listener.
     pub fn node_world_position(&self, id: NodeId) -> Result<Vec3, SceneError> {
         Ok(self.global_matrix(id)?.transform_point3(Vec3::ZERO))
@@ -747,7 +747,7 @@ impl Scene {
             VecField::Scale => transform.scale,
             VecField::Size => transform.scale * self.natural_extent(id)?,
             VecField::RotationEuler => euler_degrees(transform.rotation),
-            VecField::Color => unreachable!("colour is handled above"),
+            VecField::Color => unreachable!("color is handled above"),
         })
     }
 
@@ -773,7 +773,7 @@ impl Scene {
             VecField::Scale => transform.scale = value,
             VecField::Size => transform.scale = value / extent,
             VecField::RotationEuler => transform.rotation = quat_from_euler_degrees(value),
-            VecField::Color => unreachable!("colour is handled above"),
+            VecField::Color => unreachable!("color is handled above"),
         }
         self.sun_aimed_from(id);
         Ok(())
@@ -816,7 +816,7 @@ impl Scene {
                 set_axis(&mut euler, axis, value);
                 transform.rotation = quat_from_euler_degrees(euler);
             }
-            VecField::Color => unreachable!("colour is handled above"),
+            VecField::Color => unreachable!("color is handled above"),
         }
         *self.component_mut::<Transform>(id)? = transform;
         self.sun_aimed_from(id);
@@ -827,12 +827,12 @@ impl Scene {
         Ok(self.component::<ObjectColor>(id)?.0)
     }
 
-    /// The colour the way a design tool writes it: `#rrggbb`, lowercase.
+    /// The color the way a design tool writes it: `#rrggbb`, lowercase.
     pub fn color_hex(&self, id: NodeId) -> Result<String, SceneError> {
         Ok(hex_of(self.color(id)?))
     }
 
-    /// Accepts named colours, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`.
+    /// Accepts named colors, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`.
     /// Only a trailing hex alpha changes the node's transparency.
     pub fn set_color_hex(&mut self, id: NodeId, hex: &str) -> Result<(), SceneError> {
         let (color, alpha) =
@@ -844,7 +844,7 @@ impl Scene {
         Ok(())
     }
 
-    /// The colour on one node, with no group asked about it.
+    /// The color on one node, with no group asked about it.
     pub(crate) fn paint(&mut self, id: NodeId, color: Vec3) -> Result<(), SceneError> {
         self.component_mut::<ObjectColor>(id)?.0 = color;
         Ok(())
@@ -871,7 +871,7 @@ impl Scene {
         self.spread(id, move |scene, member| scene.fade(member, alpha))
     }
 
-    /// The image path a node is skinned with, or `None` for a flat colour.
+    /// The image path a node is skinned with, or `None` for a flat color.
     pub fn texture(&self, id: NodeId) -> Result<Option<String>, SceneError> {
         Ok(self.component::<NodeTexture>(id)?.0.clone())
     }
@@ -895,7 +895,7 @@ impl Scene {
         self.spread(id, move |scene, member| scene.skin(member, shared.clone()))
     }
 
-    /// How many metres of this node one tile of its skin covers.
+    /// How many meters of this node one tile of its skin covers.
     pub fn tiling(&self, id: NodeId) -> Result<f32, SceneError> {
         Ok(self.component::<TextureTiling>(id)?.0)
     }
@@ -919,15 +919,15 @@ impl Scene {
         Ok(())
     }
 
-    pub(crate) fn tile(&mut self, id: NodeId, metres: f32) -> Result<(), SceneError> {
-        self.component_mut::<TextureTiling>(id)?.0 = metres.max(0.0);
+    pub(crate) fn tile(&mut self, id: NodeId, meters: f32) -> Result<(), SceneError> {
+        self.component_mut::<TextureTiling>(id)?.0 = meters.max(0.0);
         Ok(())
     }
 
-    /// How far a tile reaches, in metres. Nil writes the whole picture across each
-    /// face instead of laying it once per metre.
-    pub fn set_tiling(&mut self, id: NodeId, metres: f32) -> Result<(), SceneError> {
-        self.spread(id, move |scene, member| scene.tile(member, metres))
+    /// How far a tile reaches, in meters. Nil writes the whole picture across each
+    /// face instead of laying it once per meter.
+    pub fn set_tiling(&mut self, id: NodeId, meters: f32) -> Result<(), SceneError> {
+        self.spread(id, move |scene, member| scene.tile(member, meters))
     }
 
     pub fn is_visible(&self, id: NodeId) -> Result<bool, SceneError> {
@@ -937,6 +937,31 @@ impl Scene {
     pub fn set_visible(&mut self, id: NodeId, visible: bool) -> Result<(), SceneError> {
         self.component_mut::<Visible>(id)?.0 = visible;
         Ok(())
+    }
+
+    /// Replaces a node's geometry with one already in memory. The project loader uses
+    /// this to put a saved `.glb` back on the node it came from, keeping its kind,
+    /// transform and collision rather than turning it into a model anchor.
+    pub fn set_mesh(&mut self, id: NodeId, data: MeshData) -> Result<(), SceneError> {
+        let handle = self.next_mesh_handle();
+        let entity = self.entity(id)?;
+        self.world
+            .entity_mut(entity)
+            .insert(NodeMesh { handle, data });
+        Ok(())
+    }
+
+    /// A node with no built-in shape and no model: the kind is written on it, and
+    /// whatever children a project saved hang under it. Used for authored containers.
+    pub fn create_container(
+        &mut self,
+        kind: &str,
+        name: Option<String>,
+        parent: Option<NodeId>,
+    ) -> Result<NodeId, SceneError> {
+        let id = self.create_model(name, parent)?;
+        self.component_mut::<NodeKind>(id)?.0 = kind.to_owned();
+        Ok(id)
     }
 
     pub fn mesh(&self, id: NodeId) -> Result<MeshData, SceneError> {
@@ -972,7 +997,7 @@ impl Scene {
     }
 
     /// Whether `parent` may hold a node of `child_ui` kind. The overlay is measured
-    /// in pixels and the world in metres, so a branch never crosses between them -
+    /// in pixels and the world in meters, so a branch never crosses between them -
     /// except at the scene root, which is where both kinds are hung.
     pub(crate) fn branch_allows(&self, parent: NodeId, child_ui: bool) -> Result<(), SceneError> {
         if parent == self.root {
@@ -1035,7 +1060,7 @@ fn channel(value: f32) -> u8 {
 }
 
 /// Channels in 0..1 written the way a design tool writes them: `#rrggbb`, lowercase.
-/// Anything that wants a colour out of the engine asks for it in this form, so a
+/// Anything that wants a color out of the engine asks for it in this form, so a
 /// preset and a script's own write go through the same door.
 pub(crate) fn hex_of(color: Vec3) -> String {
     format!(
@@ -1126,7 +1151,7 @@ pub(crate) fn parse_hex_color(hex: &str) -> Option<(Vec3, Option<f32>)> {
 /// Whether a path is a file Carbine's one image loader can read. Only the header is
 /// opened: the renderer checks the whole container when it puts the skin on the GPU,
 /// and a script that names a PNG hears about it here rather than watching an object
-/// draw in a flat colour.
+/// draw in a flat color.
 fn packed(path: &str) -> Result<(), String> {
     let mut head = [0u8; carbine_ktx::MAGIC.len()];
     let Ok(mut file) = std::fs::File::open(path) else {
@@ -1223,7 +1248,7 @@ mod tests {
     }
 
     #[test]
-    fn size_is_meters_and_colour_is_write_through() {
+    fn size_is_meters_and_color_is_write_through() {
         let mut scene = Scene::new();
         let node = scene.create("rectangle", None, None).unwrap();
 
@@ -1443,7 +1468,7 @@ mod tests {
     }
 
     #[test]
-    fn named_colours_match_their_swatches_without_alpha() {
+    fn named_colors_match_their_swatches_without_alpha() {
         for (name, hex) in [
             ("Red", "#ff0000"),
             ("Dark Red", "#8b0000"),
@@ -1457,11 +1482,11 @@ mod tests {
             ("Skin color", "#f1c27d"),
             ("White", "#ffffff"),
             ("Black", "#000000"),
-            ("Grey", "#808080"),
             ("Gray", "#808080"),
-            ("Light Grey", "#d3d3d3"),
+            ("Gray", "#808080"),
             ("Light Gray", "#d3d3d3"),
-            ("Dark Grey", "#a9a9a9"),
+            ("Light Gray", "#d3d3d3"),
+            ("Dark Gray", "#a9a9a9"),
             ("Dark Gray", "#a9a9a9"),
             ("Green", "#008000"),
             ("Light Green", "#90ee90"),
@@ -1485,7 +1510,7 @@ mod tests {
     }
 
     #[test]
-    fn named_colours_ignore_case_and_collapse_whitespace() {
+    fn named_colors_ignore_case_and_collapse_whitespace() {
         for (name, hex) in [
             ("  rEd  ", "#ff0000"),
             ("\tDARK   rEd\n", "#8b0000"),
@@ -1498,7 +1523,7 @@ mod tests {
     }
 
     #[test]
-    fn hex_colours_keep_all_forms_and_eight_bit_alpha() {
+    fn hex_colors_keep_all_forms_and_eight_bit_alpha() {
         for (written, hex, alpha) in [
             ("#aBc", "#aabbcc", None),
             ("AbC", "#aabbcc", None),
@@ -1516,7 +1541,7 @@ mod tests {
     }
 
     #[test]
-    fn a_named_colour_preserves_a_nodes_alpha() {
+    fn a_named_color_preserves_a_nodes_alpha() {
         let mut scene = Scene::new();
         let card = scene.create("rectangle", None, None).unwrap();
         scene.set_color_hex(card, "#1234").unwrap();
@@ -1526,7 +1551,7 @@ mod tests {
     }
 
     #[test]
-    fn colours_are_written_as_hex_and_read_back() {
+    fn colors_are_written_as_hex_and_read_back() {
         let mut scene = Scene::new();
         let card = scene.create("rectangle", None, None).unwrap();
 
@@ -1575,7 +1600,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_node_lays_its_skin_one_metre_across() {
+    fn a_new_node_lays_its_skin_one_meter_across() {
         let mut scene = Scene::new();
         let crate_ = scene.create("cube", None, None).unwrap();
 
@@ -1656,7 +1681,7 @@ mod tests {
     }
 
     #[test]
-    fn bad_colours_are_rejected() {
+    fn bad_colors_are_rejected() {
         let mut scene = Scene::new();
         let card = scene.create("rectangle", None, None).unwrap();
         scene.set_color_hex(card, "#1234").unwrap();
