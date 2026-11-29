@@ -15,7 +15,6 @@ use carbine_render::Renderer;
 use rusty_h264_common::YuvFrame;
 use rusty_h264_decoder::Decoder;
 use symphonia::core::codecs::video::well_known::CODEC_ID_H264;
-use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::FormatOptions;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::io::MediaSourceStream;
@@ -216,11 +215,18 @@ impl FilmEngine {
                     continue;
                 };
 
-                let time = if film.audio.is_some() {
-                    audio::position(node.id).unwrap_or(node.time + dt.max(0.0))
-                } else {
-                    node.time + dt.max(0.0)
-                };
+                // The scene clock is master: it is the same clock the frame was
+                // rendered on. The mixer is only consulted to catch drift; a voice
+                // whose timestamp has wrapped past the end is already at the start.
+                let time = node.time + dt.max(0.0);
+                if film.audio.is_some()
+                    && let Some(sound_at) = audio::position(node.id)
+                {
+                    let drift = (sound_at - time).abs();
+                    if drift > 0.20 && drift < film.meta.duration * 0.5 {
+                        audio::seek(node.id, time);
+                    }
+                }
                 let _ = scene.set_video_time(node.id, time);
 
                 loop {
@@ -412,12 +418,15 @@ fn parameter_sets(extra: &[u8]) -> (usize, Vec<u8>) {
     (length_size, out)
 }
 
-/// Decodes the video track on a worker thread and sends RGBA frames.
+/// Decodes the video track on a worker thread and sends display-ordered RGBA
+/// frames. The pure-Rust decoder reorders B-pictures internally, so the whole
+/// Annex-B stream is handed to `decode_stream` rather than feeding one packet at
+/// a time (which yields decode order and mislabels B-frame timestamps).
 fn spawn_frames(path: &str, meta: Meta, start: f32) -> Result<Receiver<Frame>, String> {
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
     let mut hint = Hint::new();
     hint.with_extension("mp4");
-    let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
     let mut format = get_probe()
         .probe(
             &hint,
@@ -449,69 +458,90 @@ fn spawn_frames(path: &str, meta: Meta, start: f32) -> Result<Receiver<Frame>, S
         .unwrap_or_default();
     let (length_size, sets) = parameter_sets(&extra);
 
+    // SPS/PPS belong at the head of the stream, not on every access unit.
+    let mut annex = sets.clone();
+    let mut timestamps = Vec::new();
+    while let Ok(Some(packet)) = format.next_packet() {
+        if packet.track_id != track_id {
+            continue;
+        }
+        let at = time_base
+            .calc_time(packet.pts)
+            .map(|time| time.as_secs_f64() as f32)
+            .unwrap_or(timestamps.len() as f32 / meta.fps.max(1.0));
+        timestamps.push(at);
+        annex.extend_from_slice(&avcc_to_annex_b(&packet.data, length_size, &[]));
+    }
+    timestamps.sort_by(f32::total_cmp);
+
     let (sender, receiver): (SyncSender<Frame>, Receiver<Frame>) = std::sync::mpsc::sync_channel(8);
     std::thread::spawn(move || {
         let mut decoder = Decoder::new();
+        let threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(2)
+            .clamp(1, 4);
         let mut index = 0usize;
-        loop {
-            let packet = match format.next_packet() {
-                Ok(Some(packet)) => packet,
-                Ok(None) => break,
-                Err(SymphoniaError::IoError(error))
-                    if error.kind() == std::io::ErrorKind::UnexpectedEof =>
-                {
-                    break;
-                }
-                Err(_) => break,
-            };
-            if packet.track_id != track_id {
-                continue;
+        let mut closed = false;
+        let _ = decoder.decode_stream_threaded_sink(&annex, threads, |frame| {
+            if closed {
+                return;
             }
-            let at = time_base
-                .calc_time(packet.pts)
-                .map(|time| time.as_secs_f64() as f32)
+            let pts = timestamps
+                .get(index)
+                .copied()
                 .unwrap_or(index as f32 / meta.fps.max(1.0));
             index += 1;
-            if at + 1.0 / meta.fps.max(1.0) < start {
-                continue;
+            if pts + 1.0 / meta.fps.max(1.0) < start {
+                return;
             }
-            let annex = avcc_to_annex_b(&packet.data, length_size, &sets);
-            if let Ok(Some(frame)) = decoder.decode(&annex) {
-                let rgba = to_rgba(&frame);
-                if sender
-                    .send(Frame {
-                        pts: at.max(start),
-                        rgba,
-                    })
-                    .is_err()
-                {
-                    break;
-                }
+            let rgba = to_rgba(&frame);
+            if sender
+                .send(Frame {
+                    pts: pts.max(start),
+                    rgba,
+                })
+                .is_err()
+            {
+                closed = true;
             }
-        }
+        });
     });
     Ok(receiver)
 }
 
 /// Planar 4:2:0 to RGBA, the full-range coefficient set a display expects.
+/// Fixed-point coefficients keep a 1080p conversion inside a frame budget.
 fn to_rgba(frame: &YuvFrame) -> Vec<u8> {
+    const C: i32 = 1024;
+    const YC: i32 = 1192; // 1.164 * C
+    const RV: i32 = 1634; // 1.596 * C
+    const GU: i32 = -402; // -0.392 * C
+    const GV: i32 = -833; // -0.813 * C
+    const BU: i32 = 2065; // 2.017 * C
+
     let width = frame.width;
     let height = frame.height;
     let mut out = vec![0u8; width * height * 4];
     let chroma_width = width / 2;
     for y in 0..height {
+        let luma_row = y * width;
+        let chroma_row = (y / 2) * chroma_width;
+        let mut pixel = luma_row * 4;
         for x in 0..width {
-            let luma = frame.y[y * width + x] as f32 - 16.0;
-            let u = frame.u[(y / 2) * chroma_width + x / 2] as f32 - 128.0;
-            let v = frame.v[(y / 2) * chroma_width + x / 2] as f32 - 128.0;
-            let red = 1.164 * luma + 1.596 * v;
-            let green = 1.164 * luma - 0.392 * u - 0.813 * v;
-            let blue = 1.164 * luma + 2.017 * u;
-            let at = (y * width + x) * 4;
-            out[at] = red.clamp(0.0, 255.0) as u8;
-            out[at + 1] = green.clamp(0.0, 255.0) as u8;
-            out[at + 2] = blue.clamp(0.0, 255.0) as u8;
-            out[at + 3] = 255;
+            let luma = frame.y[luma_row + x] as i32 - 16;
+            let ci = chroma_row + x / 2;
+            let u = frame.u[ci] as i32 - 128;
+            let v = frame.v[ci] as i32 - 128;
+            let base = YC * luma;
+            let r = (base + RV * v) / C;
+            let g = (base + GU * u + GV * v) / C;
+            let b = (base + BU * u) / C;
+            out[pixel] = r.clamp(0, 255) as u8;
+            out[pixel + 1] = g.clamp(0, 255) as u8;
+            out[pixel + 2] = b.clamp(0, 255) as u8;
+            out[pixel + 3] = 255;
+            pixel += 4;
         }
     }
     out

@@ -99,6 +99,15 @@ class _Carbine(ModuleType):
     all is `carbine.atmosphere.lightQuality`."""
 
     @property
+    def groundHeight(self) -> float:
+        """The flat floor. Write a negative value to fall below zero."""
+        return _native.groundHeight()
+
+    @groundHeight.setter
+    def groundHeight(self, meters: float) -> None:
+        _native.setGroundHeight(meters)
+
+    @property
     def fpsCap(self) -> int | None:
         return _native.fpsCap()
 
@@ -180,6 +189,7 @@ __all__ = [
     "end",
     "fps",
     "fpsCap",
+    "groundHeight",
     "fpsLimit",
     "grabMouse",
     "handlingTypes",

@@ -402,6 +402,23 @@ fn chess() -> PyChess {
     PyChess::new()
 }
 
+/// The flat floor the world is born with, in meters.
+#[pyfunction]
+#[pyo3(name = "groundHeight")]
+fn ground_height() -> f32 {
+    with_scene(|scene| Ok(scene.ground_height())).unwrap_or(0.0)
+}
+
+/// Moves the flat floor. A negative value lets a walker fall below zero.
+#[pyfunction]
+#[pyo3(name = "setGroundHeight")]
+fn set_ground_height(meters: f64) {
+    let _ = with_scene(|scene| {
+        scene.set_ground_height(meters as f32);
+        Ok(())
+    });
+}
+
 #[pyfunction]
 #[pyo3(name = "fpsCap")]
 fn fps_cap() -> Option<u32> {
@@ -853,6 +870,8 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(init, module)?)?;
     module.add_function(wrap_pyfunction!(render, module)?)?;
     module.add_function(wrap_pyfunction!(set_fps_cap, module)?)?;
+    module.add_function(wrap_pyfunction!(ground_height, module)?)?;
+    module.add_function(wrap_pyfunction!(set_ground_height, module)?)?;
     module.add_function(wrap_pyfunction!(fps_cap, module)?)?;
     module.add_function(wrap_pyfunction!(set_monitor_sync, module)?)?;
     module.add_function(wrap_pyfunction!(monitor_sync, module)?)?;

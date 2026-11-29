@@ -35,6 +35,8 @@ def test_a_world_brings_its_default_objects(quiet):
     spawn = next(child for child in world.children if child.name == "Spawnpoint")
 
     assert ground.kind == "groundplane"
+    assert ground.collision is True
+    assert ground.collisionType == "box"
     assert ground.colorHex == "#458c45"
     assert ceiling.kind == "skyceiling"
     assert ceiling.visible is False
@@ -42,6 +44,12 @@ def test_a_world_brings_its_default_objects(quiet):
     assert ceiling.warnIfLow is True
     assert sky.kind == "sky"
     assert spawn.kind == "spawnpoint"
+
+
+def test_a_lone_groundplane_is_solid_too(quiet):
+    ground = carbine.new("groundplane")
+    assert ground.collision is True
+    assert ground.collisionType == "box"
 
 
 def test_the_sky_ceiling_only_moves_up_and_down(quiet, capfd):

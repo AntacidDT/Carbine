@@ -20,7 +20,6 @@ use crate::node::{
     Children, DEFAULT_COLOR, NodeId, NodeKind, NodeMesh, NodeName, NodeTexture, ObjectColor,
     Opacity, Parent, Scene, SceneError, TextureTiling, Transform, Visible,
 };
-use crate::player::GROUND_HEIGHT;
 use crate::procgen::{Rng, Seed, fbm2, salt};
 
 /// The kind word for a node that is ground to walk on.
@@ -577,7 +576,7 @@ impl Scene {
     /// walker's feet and a falling body's underside are caught by, so a map is walked on
     /// without being cut into a collider.
     pub(crate) fn floor_at(&self, x: f32, y: f32) -> f32 {
-        let mut floor = GROUND_HEIGHT;
+        let mut floor = self.ground;
         for id in self.node_tree() {
             let Ok(field) = self.component::<Terrain>(id) else {
                 continue;
@@ -617,6 +616,7 @@ fn sane_size(size: Vec2) -> Vec2 {
 mod tests {
     use super::*;
     use crate::node::VecField;
+    use crate::player::GROUND_HEIGHT;
     use crate::procgen::Seed;
 
     fn map(scene: &mut Scene, seed: Seed) -> NodeId {

@@ -86,6 +86,8 @@ impl Scene {
         self.world
             .entity_mut(entity)
             .insert(NodeKind(GROUNDPLANE_KIND.to_owned()));
+        // A groundplane is the floor; it is solid from the moment it exists.
+        self.set_collision(id, true)?;
         Ok(id)
     }
 

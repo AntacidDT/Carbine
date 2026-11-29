@@ -97,7 +97,8 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 
 ### `world` and the things it brings
 `new("World")` is a node holding the five objects a playable world starts with: a
-green `groundplane` (a 1000 m plane, authored content you can delete), an invisible
+green `groundplane` (a 1000 m plane with box collision from birth, authored content
+you can delete), an invisible
 `skyceiling` at **z = 3000**, a `sky` marker and a `spawnpoint`. All are ordinary
 objects with the normal node surface. The sun stays at the scene root so destroying
 the world does not take the daylight with it.
@@ -171,6 +172,7 @@ it has a window:
 
 | Property | Type | Default | Meaning |
 |---|---|---|---|
+| `groundHeight` | `float` | `0.0` | The flat floor everything falls onto. Write a negative value to let a walker or a body go below zero. |
 | `fpsCap` | `int \| None` | `None` | Ceiling the window must not pass; `None`/`0` = no ceiling. |
 | `monitorSync` | `bool` | `False` | Hand the pace to the screen. |
 | `monitorHz` | `int` (ro) | — | What the panel asks; 0 on some desktops until the first `render()`, re-asked every second (unplugging noticed). |
@@ -896,7 +898,11 @@ starts, moves and ends.
 A video is a rectangle showing an `.mp4`, with the film's own sound played by the
 mixer. `play()` probes the file with Symphonia, shapes the rectangle to the film's
 aspect ratio (one meter high), decodes H.264 with `rusty_h264` on a worker thread
-for RGBA frames, and decodes the AAC track into a clip. No external binary runs. Frames are uploaded to a per-node GPU texture
+for RGBA frames, and decodes the AAC track into a clip. The whole Annex-B stream is
+decoded with `decode_stream` so B-pictures arrive in display order; a packet-at-a-time
+decode would mislabel reorder frames and stick on the first GOP. No external binary runs.
+A film is shown unlit and unfogged, with one copy of the frame across the screen;
+setting `scale` after `play()` overrides the aspect-sized default. Frames are uploaded to a per-node GPU texture
 as the playhead passes them; a draw item asks for that texture instead of a skin.
 
 | Member | Meaning |
@@ -908,8 +914,8 @@ as the playhead passes them; a draw item asks for that texture instead of a skin
 | `width`, `height`, `fps` | What the probe found; zero until first `play()`. |
 | `play()` / `stop()` | Probe and start / stop and rewind. A file Symphonia cannot read raises `ValueError`. |
 
-When a film has an audio track its mixer voice is the clock: frames are chosen to
-match the playhead the sound card is actually at, so picture and sound stay together
+The scene clock drives the picture, and the mixer voice is pulled into line when it
+drifts, so picture and sound stay together
 even if a frame was slow to arrive. A silent film uses the game clock instead.
 
 A film with no audio track plays silently. H.264 is decoded by `rusty_h264` and the MP4 container by Symphonia;

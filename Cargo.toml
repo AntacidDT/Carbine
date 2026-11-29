@@ -52,6 +52,18 @@ winit = "0.30.13"
 # reason: searching the eight ways a BC7 block can be cut is maths, not game logic, and at
 # -O0 a 512x512 tile costs 286 ms to pack where it costs 13 ms. A script that paints tiles
 # as it plays would spend its whole frame budget in somebody else's inner loop.
+# The H.264 decoder is a hot loop. Unoptimized debug builds decode ~3 fps at 1080p,
+# which makes a film fall behind its own audio; compile the codec with the same
+# optimisation the BC7 encoder already gets.
+[profile.dev.package.carbine-native]
+opt-level = 2
+
+[profile.dev.package.rusty_h264-common]
+opt-level = 2
+
+[profile.dev.package.rusty_h264-decoder]
+opt-level = 2
+
 [profile.dev.package.rusty_dds]
 debug-assertions = false
 opt-level = 2

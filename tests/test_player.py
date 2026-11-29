@@ -349,3 +349,19 @@ def test_render_folds_the_keyboard_in_and_walks(walker):
     assert carbine.dt() > 0.0, "a frame measured its own length"
     assert walker.position.x > 0.3, walker.position
     assert carbine.camera().position.x > 0.3, "the eyes went with the feet"
+
+
+def test_a_sunken_floor_lets_the_player_fall_below_zero(walker):
+    player = carbine.player()
+    carbine.groundHeight = -25.0
+    try:
+        player.position = (0.0, 0.0, 2.0)
+        for _ in range(180):
+            carbine.step(1.0 / 60.0)
+        assert player.position.z <= 0.0, player.position
+        assert player.position.z >= -25.0 - 1e-2, player.position
+        assert player.grounded
+    finally:
+        carbine.groundHeight = 0.0
+        carbine.camera().position = (0.0, -6.0, 4.0)
+        carbine.camera().target = (0.0, 0.0, 0.5)

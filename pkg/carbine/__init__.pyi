@@ -294,6 +294,8 @@ packager: Packager
 # difference. `monitorHz` is what the screen asks for — zero on some desktops until the
 # first `render()` puts a frame up, and then re-asked every second, so unplugging is
 # noticed — and `fpsLimit` is the rate the two settle at, `None` when neither holds.
+# The flat floor the world is born with. Below zero, a walker can fall past it.
+groundHeight: float
 fpsCap: int | None
 monitorSync: bool
 monitorHz: int

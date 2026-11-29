@@ -30,7 +30,6 @@ use crate::node::{
     Children, DEFAULT_COLOR, MAX_ALPHA, NodeId, NodeKind, NodeName, NodeTexture, ObjectColor,
     Opacity, Parent, Scene, SceneError, TextureTiling, Transform, Visible,
 };
-use crate::player::GROUND_HEIGHT;
 use crate::procgen::{Rng, Seed, salt};
 
 /// The most drops one system may fly. Past this a script is not making weather, it
@@ -651,7 +650,7 @@ impl Scene {
             let skin = size * drop.scale * 0.5;
 
             let hit = if collide {
-                stopped(drop.at, skin, velocity, blockers, budget)
+                stopped(drop.at, skin, velocity, blockers, budget, self.ground)
             } else {
                 None
             };
@@ -691,8 +690,8 @@ impl Scene {
             burst.velocity.z -= SPLASH_GRAVITY * dt;
             burst.at += burst.velocity * dt;
             // A thrown droplet does not sink into the ground it was thrown off.
-            if burst.at.z < GROUND_HEIGHT {
-                burst.at.z = GROUND_HEIGHT;
+            if burst.at.z < self.ground {
+                burst.at.z = self.ground;
                 burst.velocity.z = 0.0;
             }
             alive.push(burst);
@@ -863,9 +862,10 @@ fn stopped(
     velocity: Vec3,
     blockers: &[Blocker],
     budget: &mut usize,
+    ground: f32,
 ) -> Option<(Vec3, Vec3)> {
-    if velocity.z < 0.0 && at.z - skin <= GROUND_HEIGHT {
-        return Some((Vec3::Z, Vec3::new(at.x, at.y, GROUND_HEIGHT + skin)));
+    if velocity.z < 0.0 && at.z - skin <= ground {
+        return Some((Vec3::Z, Vec3::new(at.x, at.y, ground + skin)));
     }
 
     for blocker in blockers {
@@ -898,6 +898,7 @@ fn stopped(
 mod tests {
     use super::*;
     use crate::node::VecField;
+    use crate::player::GROUND_HEIGHT;
 
     const SECOND: f32 = 1.0 / 60.0;
 

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use bytemuck::{Pod, Zeroable};
 use carbine_core::{
@@ -42,7 +43,8 @@ struct Uniforms {
     tile: f32,
     latlong: f32,
     extent: vec3<f32>,
-    _pad: f32,
+    /// 1 for a live video frame: its texels are shown as they are, unlit and unfogged.
+    video: f32,
 };
 
 /// The lamps this frame is lit by, nearest the eyes first. A lamp is a place, how
@@ -342,6 +344,10 @@ fn lamp_light(pixel: Pixel, face: vec3<f32>) -> vec3<f32> {
 fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
     // Images are stored top row first and mesh v grows upward, so v is flipped.
     let skin = sampled(vec2<f32>(pixel.uv.x, 1.0 - pixel.uv.y), pixel.spread);
+    // A film is a picture, not a surface: lighting and fog would tint it.
+    if (uniforms.video > 0.5) {
+        return vec4<f32>(skin.rgb * uniforms.color.rgb, uniforms.color.a * skin.a);
+    }
     let base = mix(uniforms.color.rgb, skin.rgb * uniforms.color.rgb, uniforms.skinned);
     let face = normalize(pixel.normal);
     let facing = max(dot(face, uniforms.sun.xyz), 0.0);
@@ -369,6 +375,54 @@ fn fragment(pixel: Pixel) -> @location(0) vec4<f32> {
     return vec4<f32>(tinted, uniforms.color.a * mix(1.0, skin.a, uniforms.skinned));
 }
 "#;
+
+/// The same world shader with a per-instance model and tint. One draw call serves
+/// every copy of a mesh instead of one draw call (and one bind group) per object.
+static WORLD_INSTANCED_SHADER: OnceLock<String> = OnceLock::new();
+
+fn instanced_world_shader() -> &'static str {
+    WORLD_INSTANCED_SHADER
+        .get_or_init(|| {
+            WORLD_SHADER
+                .replace(
+                    "@group(0) @binding(0) var<uniform> uniforms: Uniforms;",
+                    "@group(0) @binding(0) var<uniform> uniforms: Uniforms;\n\
+                     struct Instance { model: mat4x4<f32>, tint: vec4<f32> };\n\
+                     @group(1) @binding(0) var<storage, read> instances: array<Instance>;",
+                )
+                .replace(
+                    "    @location(4) spread: f32,\n};",
+                    "    @location(4) spread: f32,\n    @location(5) tint: vec4<f32>,\n};",
+                )
+                .replace(
+                    "    @location(2) uv: vec2<f32>,\n) -> Pixel {",
+                    "    @location(2) uv: vec2<f32>,\n    @builtin(instance_index) iid: u32,\n) -> Pixel {",
+                )
+                .replace("uniforms.model", "mat4x4<f32>(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)")
+                .replace(
+                    "    let place = mat4x4<f32>(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0) * vec4<f32>(position, 1.0);",
+                    "    let place = instances[iid].model * vec4<f32>(position, 1.0);",
+                )
+                .replace(
+                    "    pixel.normal = normalize((mat4x4<f32>(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0) * vec4<f32>(normal, 0.0)).xyz);",
+                    "    pixel.normal = normalize((instances[iid].model * vec4<f32>(normal, 0.0)).xyz);",
+                )
+                .replace(
+                    "    pixel.spread = spread(normal);",
+                    "    pixel.spread = spread(normal);\n    pixel.tint = instances[iid].tint;",
+                )
+                .replace("uniforms.color", "pixel.tint")
+        })
+        .as_str()
+}
+
+/// One copy of a mesh: the model matrix and the tint a script wrote.
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct InstanceRow {
+    model: [[f32; 4]; 4],
+    tint: [f32; 4],
+}
 
 /// The world seen from the sun, with nothing written but depth. This is the
 /// picture the shade is read out of afterwards.
@@ -720,7 +774,8 @@ struct Uniforms {
     latlong: f32,
     /// How far the mesh reaches along each of its own axes, at scale one.
     extent: [f32; 3],
-    _pad: f32,
+    /// One for a live video frame, which is shown unlit.
+    video: f32,
 }
 
 /// The world shader mirrors this field for field, and its `extent` is a `vec3` sitting
@@ -872,6 +927,8 @@ struct Spec {
     /// A pipeline whose second vertex buffer is one row per thing drawn, used by a
     /// crowd.
     instanced: bool,
+    /// A world pipeline whose per-copy model and tint come from a storage buffer.
+    world_instanced: bool,
     skinned: bool,
     /// Whether the pass it draws into carries a depth attachment.
     depth: bool,
@@ -887,6 +944,21 @@ const WORLD: Spec = Spec {
     uniform_bytes: std::mem::size_of::<Uniforms>(),
     fullscreen: false,
     instanced: false,
+    world_instanced: false,
+    skinned: true,
+    depth: true,
+    depth_write: true,
+    depth_only: false,
+};
+
+/// Solid objects drawn together: one bind group and one draw per mesh.
+const WORLD_INSTANCED: Spec = Spec {
+    label: "carbine world instanced",
+    source: "",
+    uniform_bytes: std::mem::size_of::<Uniforms>(),
+    fullscreen: false,
+    instanced: false,
+    world_instanced: true,
     skinned: true,
     depth: true,
     depth_write: true,
@@ -901,6 +973,7 @@ const GLASS: Spec = Spec {
     uniform_bytes: std::mem::size_of::<Uniforms>(),
     fullscreen: false,
     instanced: false,
+    world_instanced: false,
     skinned: true,
     depth: true,
     depth_write: false,
@@ -915,6 +988,7 @@ const CAST: Spec = Spec {
     uniform_bytes: std::mem::size_of::<CastUniforms>(),
     fullscreen: false,
     instanced: false,
+    world_instanced: false,
     skinned: false,
     depth: true,
     depth_write: true,
@@ -927,6 +1001,7 @@ const SKY: Spec = Spec {
     uniform_bytes: std::mem::size_of::<SkyUniforms>(),
     fullscreen: true,
     instanced: false,
+    world_instanced: false,
     skinned: false,
     depth: true,
     depth_write: false,
@@ -982,6 +1057,7 @@ const TEXT: Spec = Spec {
     uniform_bytes: std::mem::size_of::<TextUniforms>(),
     fullscreen: false,
     instanced: false,
+    world_instanced: false,
     skinned: true,
     depth: false,
     depth_write: false,
@@ -994,6 +1070,7 @@ const UI: Spec = Spec {
     uniform_bytes: std::mem::size_of::<UiUniforms>(),
     fullscreen: false,
     instanced: false,
+    world_instanced: false,
     // Every UI element binds a picture now: a white pixel for shapes, a skin or
     // a video frame for images and films.
     skinned: true,
@@ -1010,6 +1087,7 @@ const PARTICLES: Spec = Spec {
     uniform_bytes: std::mem::size_of::<ParticleUniforms>(),
     fullscreen: false,
     instanced: true,
+    world_instanced: false,
     skinned: true,
     depth: true,
     depth_write: false,
@@ -1085,6 +1163,7 @@ struct Animation {
 struct Pipeline {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
+    layout2: Option<wgpu::BindGroupLayout>,
     uniform_bytes: u64,
     /// One uniform buffer per draw slot, grown as the scene needs more. Reusing a
     /// single buffer for a whole frame would make every object read the last
@@ -1119,6 +1198,7 @@ pub struct Gpu {
     /// platform layer before a frame is drawn.
     videos: HashMap<u64, VideoTexture>,
     world: HashMap<wgpu::TextureFormat, Pipeline>,
+    world_instanced: HashMap<wgpu::TextureFormat, Pipeline>,
     glass: HashMap<wgpu::TextureFormat, Pipeline>,
     casts: HashMap<wgpu::TextureFormat, Pipeline>,
     sky: HashMap<wgpu::TextureFormat, Pipeline>,
@@ -1226,6 +1306,7 @@ impl Gpu {
             plain,
             videos: HashMap::new(),
             world: HashMap::new(),
+            world_instanced: HashMap::new(),
             glass: HashMap::new(),
             casts: HashMap::new(),
             sky: HashMap::new(),
@@ -1471,7 +1552,7 @@ impl Gpu {
             self.text_cache.atlas.as_ref().map(|_| {
                 ensure_pipeline(&mut self.text, &self.device, format, &TEXT, ui_items.len())
             });
-        let world = ensure_pipeline(&mut self.world, &self.device, format, &WORLD, opaque.len());
+        let _world = ensure_pipeline(&mut self.world, &self.device, format, &WORLD, opaque.len());
         let glass_pipeline =
             ensure_pipeline(&mut self.glass, &self.device, format, &GLASS, glass.len());
         let sky_pipeline = if sky.enabled {
@@ -1614,9 +1695,47 @@ impl Gpu {
                 pass.draw(0..3, 0..1);
             }
 
+            // One instanced draw per mesh+skin, rather than one draw per object.
+            let instanced = ensure_pipeline(
+                &mut self.world_instanced,
+                &self.device,
+                format,
+                &WORLD_INSTANCED,
+                opaque.len(),
+            );
+            // (mesh, skin) key, the copies' transforms and tints, the skin view,
+            // and one original item whose shared uniforms are used.
+            type DrawGroup = (
+                (u64, Option<String>),
+                Vec<InstanceRow>,
+                wgpu::TextureView,
+                usize,
+            );
+            let mut groups: Vec<DrawGroup> = Vec::new();
             for (index, item) in opaque.iter().enumerate() {
+                let key = (item.handle.0, item.texture.map(str::to_owned));
+                if let Some(group) = groups.iter_mut().find(|group| group.0 == key) {
+                    group.1.push(InstanceRow {
+                        model: item.model.to_cols_array_2d(),
+                        tint: [item.color[0], item.color[1], item.color[2], item.alpha],
+                    });
+                } else {
+                    groups.push((
+                        key,
+                        vec![InstanceRow {
+                            model: item.model.to_cols_array_2d(),
+                            tint: [item.color[0], item.color[1], item.color[2], item.alpha],
+                        }],
+                        skins[index].clone(),
+                        index,
+                    ));
+                }
+            }
+            pass.set_pipeline(&instanced.pipeline);
+            for (group_index, (_, rows, skin, example)) in groups.iter().enumerate() {
+                let item = &opaque[*example];
                 let mesh = ensure_mesh(&mut self.meshes, &self.device, item.handle, item.mesh);
-                let uniforms = world_uniforms(
+                let mut uniforms = world_uniforms(
                     &view_proj,
                     item,
                     &sky,
@@ -1626,24 +1745,47 @@ impl Gpu {
                     &light_view,
                     &sunlight,
                 );
-                self.queue
-                    .write_buffer(&world.uniforms[index], 0, bytemuck::bytes_of(&uniforms));
+                uniforms.model = Mat4::IDENTITY.to_cols_array_2d();
+                self.queue.write_buffer(
+                    &instanced.uniforms[group_index],
+                    0,
+                    bytemuck::bytes_of(&uniforms),
+                );
                 let bind = bind_group(
                     &self.device,
-                    &world.layout,
-                    &world.uniforms[index],
+                    &instanced.layout,
+                    &instanced.uniforms[group_index],
                     &self.sampler,
-                    &skins[index],
-                    world.skinned,
+                    skin,
+                    instanced.skinned,
                     Some((&cast, &self.cast_sampler)),
                     Some(&lamp_register),
                     Some(&self.tile_sampler),
                 );
-                pass.set_pipeline(&world.pipeline);
+                let instance_buffer =
+                    self.device
+                        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                            label: Some("carbine instances"),
+                            contents: bytemuck::cast_slice(rows),
+                            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::STORAGE,
+                        });
+                let instance_bind = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("carbine instances"),
+                    layout: instanced
+                        .layout2
+                        .as_ref()
+                        .expect("an instanced pipeline has a second layout"),
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: instance_buffer.as_entire_binding(),
+                    }],
+                });
                 pass.set_bind_group(0, &bind, &[]);
+                pass.set_bind_group(1, &instance_bind, &[]);
                 pass.set_vertex_buffer(0, mesh.vertex.slice(..));
+                pass.set_vertex_buffer(1, instance_buffer.slice(..));
                 pass.set_index_buffer(mesh.index.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(0..mesh.index_count, 0, 0..1);
+                pass.draw_indexed(0..mesh.index_count, 0, 0..rows.len() as u32);
             }
 
             for (index, (_, item)) in glass.iter().enumerate() {
@@ -1857,7 +1999,7 @@ impl Gpu {
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba8UnormSrgb,
+                format: wgpu::TextureFormat::Rgba8Unorm,
                 usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
                 view_formats: &[],
             });
@@ -2180,14 +2322,14 @@ fn world_uniforms(
         // The sun node's own color and strength, which is one for one as long as it
         // is the sun the world was born with and nobody has written on it.
         tint: [sunlight[0], sunlight[1], sunlight[2], 0.0],
-        skinned: f32::from(item.texture.is_some()),
+        skinned: f32::from(item.texture.is_some() || item.video.is_some()),
         blocky: f32::from(light.style == LightType::Blocky),
         // A face is measured in the object's own meters, so the shader needs the
         // shape's reach along each axis as well as the tile size a script asked for.
         tile: item.tiling,
         latlong: f32::from(item.mesh.latlong),
         extent: item.mesh.natural_extent().to_array(),
-        _pad: 0.0,
+        video: f32::from(item.video.is_some()),
     }
 }
 
@@ -2265,9 +2407,14 @@ fn ensure_pipeline<'a>(
     draw_count: usize,
 ) -> &'a mut Pipeline {
     let pipeline = pipelines.entry(format).or_insert_with(|| {
+        let source = if spec.world_instanced {
+            instanced_world_shader()
+        } else {
+            spec.source
+        };
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some(spec.label),
-            source: wgpu::ShaderSource::Wgsl(spec.source.into()),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         // A cast writes depth and nothing else, so it is built with no fragment
         // stage at all rather than one that writes to no one.
@@ -2293,6 +2440,8 @@ fn ensure_pipeline<'a>(
                     &[]
                 } else if spec.instanced {
                     &PARTICLE_LAYOUTS
+                } else if spec.world_instanced {
+                    &WORLD_INSTANCE_LAYOUTS
                 } else {
                     &VERTEX_LAYOUTS
                 },
@@ -2327,9 +2476,15 @@ fn ensure_pipeline<'a>(
             cache: None,
         });
         let layout = pipeline.get_bind_group_layout(0);
+        let layout2 = if spec.world_instanced {
+            Some(pipeline.get_bind_group_layout(1))
+        } else {
+            None
+        };
         Pipeline {
             pipeline,
             layout,
+            layout2,
             uniform_bytes: spec.uniform_bytes as u64,
             uniforms: Vec::new(),
             skinned: spec.skinned,
@@ -2559,6 +2714,27 @@ const QUAD_CORNERS: [[f32; 2]; 4] = [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.
 const QUAD_INDICES: [u32; 6] = [0, 1, 2, 0, 2, 3];
 
 const QUAD_ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![0 => Float32x2];
+
+const WORLD_INSTANCE_ATTRIBUTES: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
+    3 => Float32x4,
+    4 => Float32x4,
+    5 => Float32x4,
+    6 => Float32x4,
+    7 => Float32x4,
+];
+
+static WORLD_INSTANCE_LAYOUTS: [Option<wgpu::VertexBufferLayout<'static>>; 2] = [
+    Some(wgpu::VertexBufferLayout {
+        array_stride: std::mem::size_of::<Vertex>() as u64,
+        step_mode: wgpu::VertexStepMode::Vertex,
+        attributes: &VERTEX_ATTRIBUTES,
+    }),
+    Some(wgpu::VertexBufferLayout {
+        array_stride: std::mem::size_of::<InstanceRow>() as u64,
+        step_mode: wgpu::VertexStepMode::Instance,
+        attributes: &WORLD_INSTANCE_ATTRIBUTES,
+    }),
+];
 
 const INSTANCE_ATTRIBUTES: [wgpu::VertexAttribute; 4] =
     wgpu::vertex_attr_array![1 => Float32x4, 2 => Float32x4, 3 => Float32x4, 4 => Float32x4];

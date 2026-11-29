@@ -132,6 +132,30 @@ Update after every chunk. No commits unless asked.
   x/y locked, low warning + `warnIfLow`), sky, spawnpoint and the sun. Entities
   spawn at the spawnpoint and carry `spawnlocation`. Weather falls from the ceiling.
 - [x] Animation: `obj.animate(...)` tweens position/scale/size in the core step.
+- [x] Groundplane is always solid: `create_groundplane` gives it box collision at
+  creation, both as a World default and as a standalone `new("groundplane")`.
+- [x] Ground is movable: `carbine.groundHeight` can be negative, so a world with no
+  groundplane can be walked below zero; player, bodies, weather and camera honor it.
+- [x] Video display fixed: frames are shown unlit and unfogged, sampled as plain
+  RGBA (not sRGB), with one copy across the face; `play()` sizes the screen to the
+  film's aspect, so a custom scale must be written after it. A/V sync drives the
+  picture from the scene clock and re-seeks the mixer only on drift, so a long clip
+  no longer sticks on its first frames. The benchmark is a cinema: camera pulled
+  back, dark floor and frame around the world video, HUD panel and Q/E camera,
+  Z/X seek, R restart controls. The spectator now walks the floor as the B144
+  character (WASD/mouse/space) and the screen stands upright facing the seats.
+- [x] A/V sync root cause: a 1080p picture was decoded at ~3 fps in a debug build
+  because YUV to RGBA ran unoptimized. `to_rgba` is now fixed-point integer math
+  (~10 ms/frame) with `carbine-native` compiled at `opt-level = 2` in dev, and the
+  decoder uses `decode_stream_threaded_sink` for display-ordered B-frames.
+- [x] Witty Alien benchmark: `examples/witty_alien.py` plays `~/Sequence 01.mp4`
+  (1920x1080, 60 fps, AAC stereo) through the pure-Rust video + audio path and
+  prints FPS/ms/playhead once a second.
+- [x] Jupiter demo: `examples/jupiter.py` — generated banded sphere, black sky,
+  orange horizon, fog, two spawnpoints and 20 link-duplicated pawns. B144's six
+  nodes are used: arms and legs hang from joint pivots and swing with the walk;
+  `1`/`3`/`C` switch camera modes. The sphere, character and every pawn carry
+  mesh/sphere collision, and the pawns stroll to random targets.
 - [x] Benchmark: `examples/pawn_swarm.py` link-duplicates the pawn GLB into
   50,000 entities to measure scene-walk/draw-call cost with one shared mesh handle.
 - [x] Projects on disk: `saveProject`/`loadProject` mirror the scene as folders;
@@ -146,4 +170,4 @@ grounding, `procedural.map()`, 17 pytest cases. Audio: `.wav`/`.mp3`, Sound node
 mixer, cpal; 18 pytest cases. Video: `.mp4`, Video node, rusty_h264 frames, AAC sound;
 18 pytest cases, plus UI image/video cases. Verification: `cargo fmt --all`, clippy 0 warnings,
 `cargo test -p carbine-core` 376 passed, `cargo test -p carbine-audio` 17 passed,
-whole `.venv/bin/pytest` 472 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).
+whole `.venv/bin/pytest` 469 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).

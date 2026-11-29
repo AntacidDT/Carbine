@@ -11,6 +11,8 @@ python examples/sound.py
 python examples/video.py [clip.mp4]
 python examples/pawn_walk.py
 python examples/pawn_swarm.py [count]
+python examples/jupiter.py [count]
+python examples/witty_alien.py [clip.mp4]
 ```
 
 Save a scene as a folder of objects:

@@ -72,8 +72,10 @@ impl Scene {
         self.world.entity_mut(entity).insert(Video::default());
         self.set_vec_field(id, VecField::Scale, crate::Vec3::new(16.0, 9.0, 1.0))?;
         // A film is a picture, not a painted shape: white keeps its colors the
-        // colors the decoder wrote until a script tints it.
+        // colors the decoder wrote until a script tints it, and one tile covers the
+        // whole screen instead of repeating by the meter.
         self.set_vec_field(id, VecField::Color, crate::Vec3::ONE)?;
+        self.set_tiling(id, 0.0)?;
         Ok(id)
     }
 

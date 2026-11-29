@@ -31,6 +31,7 @@ pub const PITCH_LIMIT: f32 = 89.0;
 
 /// The height everything comes to rest on. Real floors come later; for now the
 /// world has one plane at the origin.
+#[allow(dead_code)]
 pub const GROUND_HEIGHT: f32 = 0.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -185,7 +186,7 @@ impl Scene {
         }
         self.player.position = position;
         self.player.velocity = Vec3::ZERO;
-        self.player.grounded = position.z <= GROUND_HEIGHT + 1e-4;
+        self.player.grounded = position.z <= self.ground + 1e-4;
     }
 
     pub fn player_yaw(&self) -> f32 {
@@ -431,7 +432,7 @@ impl Scene {
                 let line = self.ridden_nose().unwrap_or(look);
                 let mut back = head - line * player.distance + self.shake;
                 // A camera under the floor shows the world from inside it.
-                back.z = back.z.max(GROUND_HEIGHT + 0.1);
+                back.z = back.z.max(self.ground + 0.1);
                 self.set_camera_position(back);
                 self.set_camera_target(head);
             }

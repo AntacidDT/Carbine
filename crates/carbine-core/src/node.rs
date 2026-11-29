@@ -345,6 +345,9 @@ pub struct Scene {
     /// member lands on all of them; see [`crate::duplicate`].
     pub(crate) links: HashMap<u64, Vec<NodeId>>,
     pub(crate) next_link: u64,
+    /// The flat floor under the world. Everything falls onto it even with no map,
+    /// and a script may sink it below zero to make a place with no ground at zero.
+    pub(crate) ground: f32,
     pub(crate) camera: Camera,
     pub(crate) sky: crate::sky::Sky,
     pub(crate) input: crate::input::Input,
@@ -405,6 +408,7 @@ impl Scene {
             next_mesh: 1,
             links: HashMap::new(),
             next_link: 0,
+            ground: 0.0,
             camera: Camera::default(),
             sky: crate::sky::Sky::default(),
             input: crate::input::Input::default(),
@@ -423,6 +427,18 @@ impl Scene {
         // anything else and pointed wherever the backdrop is lit for.
         scene.make_sun();
         scene
+    }
+
+    /// The flat floor the world is born with, in meters. A map's surface is higher
+    /// where it reaches; nothing can fall below this.
+    pub fn ground_height(&self) -> f32 {
+        self.ground
+    }
+
+    /// Moves the flat floor. A negative value lets a walker or a falling body go
+    /// below zero, which a world with no groundplane needs.
+    pub fn set_ground_height(&mut self, height: f32) {
+        self.ground = if height.is_finite() { height } else { 0.0 };
     }
 
     pub fn root(&self) -> NodeId {
