@@ -22,3 +22,6 @@ carbine-render = { path = "../carbine-render" }
 cpal.workspace = true
 glam.workspace = true
 pyo3.workspace = true
+rusty_h264-common.workspace = true
+rusty_h264-decoder.workspace = true
+symphonia.workspace = true

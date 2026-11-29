@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
 use std::io::Read;
+use std::sync::Arc;
 
 use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
@@ -62,7 +63,7 @@ pub(crate) struct NodeKind(pub(crate) String);
 #[derive(Component)]
 pub(crate) struct NodeMesh {
     pub(crate) handle: MeshHandle,
-    pub(crate) data: MeshData,
+    pub(crate) data: Arc<MeshData>,
 }
 
 #[derive(Component)]
@@ -504,7 +505,10 @@ impl Scene {
                 NodeName(name.unwrap_or_else(|| primitives::default_name(kind))),
                 NodeKind(kind.to_owned()),
                 Transform::default(),
-                NodeMesh { handle, data },
+                NodeMesh {
+                    handle,
+                    data: Arc::new(data),
+                },
                 ObjectColor(DEFAULT_COLOR),
                 Opacity::default(),
                 NodeTexture::default(),
@@ -761,7 +765,13 @@ impl Scene {
             return self.set_color(id, value);
         }
 
-        let extent = self.natural_extent(id)?;
+        // Only a size write needs the mesh's bounds. Asking for them on a position
+        // write would scan every vertex, which is ruinous for a crowd of copies.
+        let extent = if field == VecField::Size {
+            Some(self.natural_extent(id)?)
+        } else {
+            None
+        };
         let value = if field == VecField::Position {
             self.constrain_sky_position(id, value)
         } else {
@@ -771,7 +781,7 @@ impl Scene {
         match field {
             VecField::Position => transform.position = value,
             VecField::Scale => transform.scale = value,
-            VecField::Size => transform.scale = value / extent,
+            VecField::Size => transform.scale = value / extent.expect("a size write has an extent"),
             VecField::RotationEuler => transform.rotation = quat_from_euler_degrees(value),
             VecField::Color => unreachable!("color is handled above"),
         }
@@ -792,7 +802,11 @@ impl Scene {
             return self.set_color(id, color);
         }
 
-        let extent = self.natural_extent(id)?;
+        let extent = if field == VecField::Size {
+            Some(self.natural_extent(id)?)
+        } else {
+            None
+        };
         let mut transform = *self.component::<Transform>(id)?;
         if field == VecField::Position && axis != Axis::Z && self.is_skyceiling(id).unwrap_or(false)
         {
@@ -807,6 +821,7 @@ impl Scene {
             VecField::Position => set_axis(&mut transform.position, axis, value),
             VecField::Scale => set_axis(&mut transform.scale, axis, value),
             VecField::Size => {
+                let extent = extent.expect("a size write has an extent");
                 let mut size = transform.scale * extent;
                 set_axis(&mut size, axis, value);
                 transform.scale = size / extent;
@@ -945,9 +960,10 @@ impl Scene {
     pub fn set_mesh(&mut self, id: NodeId, data: MeshData) -> Result<(), SceneError> {
         let handle = self.next_mesh_handle();
         let entity = self.entity(id)?;
-        self.world
-            .entity_mut(entity)
-            .insert(NodeMesh { handle, data });
+        self.world.entity_mut(entity).insert(NodeMesh {
+            handle,
+            data: Arc::new(data),
+        });
         Ok(())
     }
 
@@ -966,7 +982,7 @@ impl Scene {
 
     pub fn mesh(&self, id: NodeId) -> Result<MeshData, SceneError> {
         let mesh = self.component::<NodeMesh>(id)?;
-        Ok(mesh.data.clone())
+        Ok((*mesh.data).clone())
     }
 
     /// The mesh's dimensions in meters at scale one, or one on axes the mesh

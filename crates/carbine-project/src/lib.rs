@@ -210,7 +210,7 @@ pub fn save(scene: &Scene, directory: &Path) -> Result<PathBuf, ProjectError> {
     let mut roots = Vec::new();
     let sun = scene.sun();
     for id in scene.children(scene.root()).map_err(core)? {
-        if Some(id) == sun {
+        if Some(id) == sun || is_runtime_copy(scene, id) {
             continue;
         }
         let mut used = HashSet::new();
@@ -227,6 +227,12 @@ pub fn save(scene: &Scene, directory: &Path) -> Result<PathBuf, ProjectError> {
         })?;
     fs::write(directory.join("project.ron"), text).map_err(|error| io(directory, error))?;
     Ok(directory.to_path_buf())
+}
+
+/// A linked duplicate is a runtime instance, not an authored asset. Its group
+/// head is the written node; the copies live only in memory.
+fn is_runtime_copy(scene: &Scene, id: NodeId) -> bool {
+    scene.is_linked(id).unwrap_or(false) && scene.link_head(id) != id
 }
 
 fn save_node(
@@ -375,7 +381,7 @@ fn save_node(
     if doc.model.is_none() && doc.terrain.is_none() {
         let mut used = HashSet::new();
         for child in scene.children(id).map_err(core)? {
-            if Some(child) == scene.sun() {
+            if Some(child) == scene.sun() || is_runtime_copy(scene, child) {
                 continue;
             }
             doc.children

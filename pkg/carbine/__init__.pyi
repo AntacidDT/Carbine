@@ -262,7 +262,7 @@ class Procedural:
 class Packager:
     """The importer, `carbine.packager`. Carbine reads images as `.ktx2` and objects
     as `.glb`; audio (`.wav`/`.mp3`) and video (`.mp4`) go straight to a node. This
-    turns an authored picture or model into the one format the engine reads; Enginebay
+    turns an authored picture into the one format the engine reads; Enginebay
     does the same work when a file is dropped into a project."""
 
     # Converts a picture to `.ktx2` — BC7 blocks with a full mip chain, the bytes a
@@ -278,17 +278,7 @@ class Packager:
         self, path: str | os.PathLike[str], *, out: str | os.PathLike[str] | None = None
     ) -> str: ...
 
-    # Converts an authored `.obj` or `.stl` to `.glb`, answering with the path it
-    # wrote; the same `out` rules as `image()` apply. Hand the answer to `obj.model`:
-    # the file's nodes arrive as children, with their transforms and flat colors.
-    # Skins, animation and morph targets have nowhere to live in a Carbine GLB.
-    # Anything else raises ValueError; an unwriteable target raises OSError.
-    def model(
-        self, path: str | os.PathLike[str], *, out: str | os.PathLike[str] | None = None
-    ) -> str: ...
 
-clock: Clock
-actions: Actions
 scene: Scene
 ui: Ui
 physics: Physics

@@ -239,7 +239,7 @@ impl Scene {
         if let (Some(part), Some(handle)) = (part, handle) {
             spawned.insert(NodeMesh {
                 handle,
-                data: surface(part),
+                data: std::sync::Arc::new(surface(part)),
             });
         }
         let entity = spawned.id();

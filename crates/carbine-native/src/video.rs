@@ -246,7 +246,7 @@ impl Video {
     }
 
     /// Probes the film, starts its picture and its sound. Raises `ValueError` when
-    /// no source is set, the file is not there, or `ffmpeg`/`ffprobe` cannot read it.
+    /// no source is set, the file is not there, or Symphonia cannot read it.
     fn play(&self) -> PyResult<()> {
         let (path, volume, looping, time) = with_scene(|scene| {
             let path = scene

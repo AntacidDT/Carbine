@@ -16,7 +16,7 @@ Update after every chunk. No commits unless asked.
 
 - Rust core does every calculation; Python is a thin scripting layer.
 - Own runtime parsers where they pay (GLB, KTX2, WAV, collision). Codec crates ARE
-  allowed for MP3/AAC (Symphonia) and MP4 pictures (system ffmpeg); cpal owns the
+  allowed for MP3/AAC (Symphonia) and MP4 pictures (rusty_h264, pure Rust); cpal owns the
   output device. The `.ogg` plan was dropped: nobody has `.ogg`, and converting to
   it added a container with no runtime benefit.
 - Generator rules: configure fully BEFORE producing; `seed` accepts/returns the
@@ -57,14 +57,14 @@ Update after every chunk. No commits unless asked.
   `play()`; `stop()` silences it and rewinds. Video has the same alias.
 
 ### Video
-- `.mp4` only. `play()` probes with `ffprobe`, spawns `ffmpeg` on a worker thread
+- `.mp4` only. `play()` probes with Symphonia, decodes H.264 with `rusty_h264` on a worker thread
   for RGBA frames, and decodes the AAC track into the same mixer.
 - `carbine.new("Video")` is a rectangle (one meter high, film aspect) whose draw
   item asks for a per-node GPU texture; frames are uploaded as the playhead passes.
 - `carbine-render` owns the video texture cache; `Gpu::upload_video` pads rows to
   the 256-byte copy alignment.
 - Looping restarts both the decoder and the audio voice. A film with no audio track
-  plays silently. Missing ffmpeg/ffprobe raises `ValueError` in `play()`.
+  plays silently. A file Symphonia cannot read raises `ValueError` in `play()`.
 - Decoded frames are capped at 1280 px wide so phone 4K clips do not eat memory.
 - UI media: `ui.new("Image")` and `ui.new("Video")` are overlay quads. The UI shader
   samples a per-element picture (a white pixel for plain shapes, a packed `.ktx2`
@@ -114,9 +114,10 @@ Update after every chunk. No commits unless asked.
 - [x] Full verification chain for map.
 - [x] Audio: `carbine-audio` crate (WAV + MP3 + MP4 audio + mixer).
 - [x] Audio: cpal output, `carbine.new("Sound")`, stubs, tests, demo.
-- [x] Video: `carbine.new("Video")`, ffmpeg frames, AAC audio, GPU texture upload.
+- [x] Video: `carbine.new("Video")`, rusty_h264 frames, AAC audio, GPU texture upload.
 - [x] Full verification chain for map + audio + video.
-- [x] Packager `model()` — OBJ/STL → GLB, bindings, stubs, tests, spec.
+- [x] Packager `model()` was removed: 3D editors already write GLB; only picture
+  → KTX2 conversion belongs in the engine.
 - [x] Map biomes + tree count; building generator; flipbook KTX2 layers.
 - [x] Media hardening: A/V clock sync, seek, spatial pan/attenuation.
 - [x] Mini chess: `carbine.chess()` rules in core (legal moves, castling, en passant,
@@ -131,6 +132,8 @@ Update after every chunk. No commits unless asked.
   x/y locked, low warning + `warnIfLow`), sky, spawnpoint and the sun. Entities
   spawn at the spawnpoint and carry `spawnlocation`. Weather falls from the ceiling.
 - [x] Animation: `obj.animate(...)` tweens position/scale/size in the core step.
+- [x] Benchmark: `examples/pawn_swarm.py` link-duplicates the pawn GLB into
+  50,000 entities to measure scene-walk/draw-call cost with one shared mesh handle.
 - [x] Projects on disk: `saveProject`/`loadProject` mirror the scene as folders;
   geometry `.glb`, audio `.wav`/`.mp3`, video `.mp4`, skins `.ktx2`, knobs RON.
 - [x] Demo: `examples/pawn_walk.py` walks the MIT `carbinepawn.glb` as the player through a seeded scatter of crates and balls in a default World.
@@ -140,7 +143,7 @@ Update after every chunk. No commits unless asked.
 
 Map, audio and video are implemented and green. Map: core heightfield, analytic
 grounding, `procedural.map()`, 17 pytest cases. Audio: `.wav`/`.mp3`, Sound node,
-mixer, cpal; 18 pytest cases. Video: `.mp4`, Video node, ffmpeg frames, AAC sound;
+mixer, cpal; 18 pytest cases. Video: `.mp4`, Video node, rusty_h264 frames, AAC sound;
 18 pytest cases, plus UI image/video cases. Verification: `cargo fmt --all`, clippy 0 warnings,
 `cargo test -p carbine-core` 376 passed, `cargo test -p carbine-audio` 17 passed,
 whole `.venv/bin/pytest` 472 passed, 1 skipped; `cargo test --workspace` green. NO commits made (none requested).

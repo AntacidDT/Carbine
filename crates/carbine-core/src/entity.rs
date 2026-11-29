@@ -107,7 +107,10 @@ impl Scene {
             Children::default(),
         ));
         if let Some(data) = body {
-            entity.insert(NodeMesh { handle, data });
+            entity.insert(NodeMesh {
+                handle,
+                data: std::sync::Arc::new(data),
+            });
         }
         if let Some(position) = position
             && let Some(mut transform) = entity.get_mut::<Transform>()

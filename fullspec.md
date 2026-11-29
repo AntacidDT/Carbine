@@ -22,7 +22,7 @@ Version **0.2.0**. Status markers: everything below is **implemented**.
 - **Own runtime parsers where they pay**: GLB reader, KTX2 reader, WAV reader,
   hand-rolled GJK/EPA collision. Codec crates are allowed for the formats it would
   be irresponsible to re-implement: MP3 (pure-Rust Symphonia), MP4 audio (AAC via
-  Symphonia), and MP4 pictures (the system `ffmpeg`). cpal owns the output device.
+  Symphonia), and MP4 pictures (`rusty_h264`, pure Rust). cpal owns the output device.
 - Desktop first, GPLv3 with exception. Projects are folders of RON and native assets
   (`.glb`, `.wav`/`.mp3`, `.mp4`, `.ktx2`), so a shell and Git see the world.
 - Self-hosted accounts and 5-player P2P are planned. Editor layer ("Enginebay")
@@ -41,7 +41,7 @@ Version **0.2.0**. Status markers: everything below is **implemented**.
 | `carbine-ktx` | Own KTX2 reader + BC7 packer interface (decoder-free loader) |
 | `carbine-pack` | The Packager: authored file in, engine format out (only crate that knows PNG/OBJ/STL) |
 | `carbine-project` | Project folders: one directory per object, `.glb` geometry, audio files and RON knobs |
-| `carbine-native` | PyO3 bindings — the whole Python surface, cpal output, ffmpeg video decoding |
+| `carbine-native` | PyO3 bindings — the whole Python surface, cpal output, pure-Rust MP4 decoding |
 
 Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 `import carbine` stands alone; `atexit` closes the engine cleanly if the script never does.
@@ -82,7 +82,7 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `physics` | The `Physics` register (disasters). |
 | `atmosphere` | The `Atmosphere` register (sky, light, time, fog, weather). |
 | `procedural` | The `Procedural` generators. |
-| `packager` | The `Packager` importer: `image()` and `model()`. |
+| `packager` | The `Packager` importer: `image()` (pictures → `.ktx2`). |
 | `chess()` | A fresh `Chess` board; the rules live in `carbine-core`. |
 | `saveProject` / `loadProject` | The scene as a folder of objects, readable with `ls`. |
 | `clock` | Frame timing: variable/fixed/manual, accumulator, tick count. |
@@ -801,18 +801,9 @@ source, same stem (`wood.png → wood.ktx2`). `out` naming a folder (exists, or
 trailing separator) packs into it keeping the stem; anything else is the exact
 file. `pathlib.Path` fine for both.
 
-### `model(path, *, out=None) -> str`
-Model → `.glb`. Reads **obj** and **stl** with pure-Rust `tobj`/`stl_io`; anything else
-`ValueError` (FBX ruled out), unwriteable target `OSError`. No `out`: beside the source,
-same stem (`chair.obj → chair.glb`). `out` naming a folder (exists, or trailing
-separator) writes into it keeping the stem; anything else is the exact file.
-`pathlib.Path` fine for both. The answer goes straight to `obj.model` — the file's
-nodes arrive as children, keeping their transforms, triangles and flat colors; skins,
-animation and morph targets have nowhere to live in a Carbine GLB.
 
 ### Audio and video
-There is no converter entry for either. `packager.image` and `packager.model` are the
-only Packager calls; audio and video are handed straight to a node's `source` (§18).
+There is no converter entry for either. `packager.image` is the only Packager call; audio and video are handed straight to a node's `source` (§18).
 
 ---
 
@@ -903,9 +894,9 @@ starts, moves and ends.
 
 ### Video — `carbine.new("Video")`
 A video is a rectangle showing an `.mp4`, with the film's own sound played by the
-mixer. `play()` probes the file with `ffprobe`, shapes the rectangle to the film's
-aspect ratio (one meter high), starts `ffmpeg` on a worker thread for RGBA frames,
-and decodes the AAC track into a clip. Frames are uploaded to a per-node GPU texture
+mixer. `play()` probes the file with Symphonia, shapes the rectangle to the film's
+aspect ratio (one meter high), decodes H.264 with `rusty_h264` on a worker thread
+for RGBA frames, and decodes the AAC track into a clip. No external binary runs. Frames are uploaded to a per-node GPU texture
 as the playhead passes them; a draw item asks for that texture instead of a skin.
 
 | Member | Meaning |
@@ -915,14 +906,14 @@ as the playhead passes them; a draw item asks for that texture instead of a skin
 | `volume`, `looping`/`loop`, `time`, `duration`, `spatial` | As for Sound. |
 | `seek(seconds)` | Moves picture and sound together without stopping. |
 | `width`, `height`, `fps` | What the probe found; zero until first `play()`. |
-| `play()` / `stop()` | Probe and start / stop and rewind. Missing `ffmpeg`/`ffprobe` raises `ValueError`. |
+| `play()` / `stop()` | Probe and start / stop and rewind. A file Symphonia cannot read raises `ValueError`. |
 
 When a film has an audio track its mixer voice is the clock: frames are chosen to
 match the playhead the sound card is actually at, so picture and sound stay together
 even if a frame was slow to arrive. A silent film uses the game clock instead.
 
-A film with no audio track plays silently. Codec support is whatever the installed
-`ffmpeg` decodes; H.264/AAC is the tested path. `ui.new("video")` gives the same
+A film with no audio track plays silently. H.264 is decoded by `rusty_h264` and the MP4 container by Symphonia;
+AAC comes from Symphonia. No external video binary is involved. `ui.new("video")` gives the same
 film on the pixel overlay; a world `new("Video")` puts it in the map. Both share the
 decoder, the mixer and the per-node frame texture.
 

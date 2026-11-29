@@ -1,8 +1,8 @@
 """`carbine.new("Video")` - an `.mp4` on a rectangle, with its own sound.
 
-The frames are decoded by the system's ffmpeg and the audio track in Rust. These
-tests author tiny films on the fly; a machine without an encoder skips rather than
-fails. They step the world for the headless clock and draw a frame for the GPU path.
+Frames are decoded by pure-Rust rusty_h264 and the container by Symphonia. These
+tests author tiny films with ffmpeg on the fly; a machine without an encoder skips
+rather than fails. They step the world for the headless clock and draw a frame for the GPU path.
 """
 
 import shutil
@@ -183,7 +183,7 @@ def test_a_broken_mp4_is_refused_when_played(quiet, tmp_path):
     video = carbine.new("video")
     video.source = str(broken)
 
-    with pytest.raises(ValueError, match="ffprobe|video"):
+    with pytest.raises(ValueError, match="format reader|video"):
         video.play()
     assert video.playing is False
 

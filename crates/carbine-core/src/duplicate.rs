@@ -305,6 +305,24 @@ impl Scene {
         outcome
     }
 
+    /// The authored head of the link group `id` belongs to, or `id` itself when
+    /// it was never linked. A linked duplicate is a runtime copy: its head is the
+    /// node a script originally wrote, and only that head is project content.
+    pub fn link_head(&self, id: NodeId) -> NodeId {
+        let Some(group) = self.link_of(id) else {
+            return id;
+        };
+        self.links
+            .get(&group)
+            .and_then(|members| {
+                members
+                    .iter()
+                    .copied()
+                    .find(|member| self.ids.contains_key(member))
+            })
+            .unwrap_or(id)
+    }
+
     /// Whether `id` is a member of a link group with more than itself in it.
     pub fn is_linked(&self, id: NodeId) -> Result<bool, SceneError> {
         let Some(group) = self.link_of(id) else {

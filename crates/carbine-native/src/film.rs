@@ -1,21 +1,27 @@
-//! The film layer: probing an `.mp4`, decoding its frames off the frame thread, and
-//! starting its sound track in the mixer.
+//! The film layer: MP4 demuxed by Symphonia, H.264 decoded by rusty_h264.
 //!
-//! H.264 and AAC are not codecs Carbine writes; they are delegated to the system's
-//! `ffmpeg` for frames and to a pure-Rust decoder for the audio track. The frames
-//! arrive on a worker thread and are uploaded to the GPU at the playhead the scene
-//! keeps. A machine without `ffmpeg` can still load and inspect the file; calling
-//! `play()` says what is missing.
+//! No external binary is involved. The audio track is already decoded by
+//! Symphonia in `carbine-audio`; here the video track's packets are converted
+//! from MP4's length-prefixed NALs into Annex-B and handed to a pure-Rust
+//! decoder. Frames arrive on a worker thread and are uploaded at the playhead.
 
 use std::collections::HashMap;
-use std::io::{BufReader, Read};
-use std::process::{Child, Command, Stdio};
+use std::io::Cursor;
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError};
-use std::sync::{Arc, Mutex};
 
 use carbine_audio::Clip;
 use carbine_core::{NodeId, Scene};
 use carbine_render::Renderer;
+use rusty_h264_common::YuvFrame;
+use rusty_h264_decoder::Decoder;
+use symphonia::core::codecs::video::well_known::CODEC_ID_H264;
+use symphonia::core::errors::Error as SymphoniaError;
+use symphonia::core::formats::FormatOptions;
+use symphonia::core::formats::probe::Hint;
+use symphonia::core::io::MediaSourceStream;
+use symphonia::core::meta::MetadataOptions;
+use symphonia::core::units::TimeBase;
+use symphonia::default::get_probe;
 
 use crate::audio;
 
@@ -24,7 +30,7 @@ thread_local! {
         std::cell::RefCell::new(FilmEngine::new());
 }
 
-/// What the probe found.
+/// What the MP4 track reports.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Meta {
     pub width: u32,
@@ -42,7 +48,6 @@ struct Playback {
     source: String,
     meta: Meta,
     receiver: Receiver<Frame>,
-    child: Arc<Mutex<Child>>,
     audio: Option<Clip>,
     volume: f32,
     looping: bool,
@@ -50,15 +55,6 @@ struct Playback {
     pending: Option<Frame>,
     uploaded: Option<f32>,
     ended: bool,
-}
-
-impl Drop for Playback {
-    fn drop(&mut self) {
-        if let Ok(mut child) = self.child.lock() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
-    }
 }
 
 struct FilmEngine {
@@ -80,28 +76,18 @@ impl FilmEngine {
         looping: bool,
         start: f32,
     ) -> Result<Meta, String> {
-        let mut meta = probe(path)?;
-        // A phone video can be 4K. Cap the decoded frame so a screen in a scene
-        // does not spend sixty megabytes per frame; the film keeps its aspect.
-        if meta.width > 1280 {
-            let height = (meta.height as f32 * 1280.0 / meta.width as f32).round() as u32;
-            meta.height = height.max(2).next_multiple_of(2);
-            meta.width = 1280;
-        }
-        // A film with a codec we cannot decode still plays its picture; only the
-        // probe and the frame decoder are required.
+        let meta = probe(path)?;
         let audio = carbine_audio::load_mp4_audio(path).ok().flatten();
         if let Some(clip) = &audio {
             audio::play_clip(node, clip.clone(), volume, looping, start);
         }
-        let (receiver, child) = spawn_frames(path, meta, start)?;
+        let receiver = spawn_frames(path, meta, start)?;
         self.films.insert(
             node.0,
             Playback {
                 source: path.to_owned(),
                 meta,
                 receiver,
-                child,
                 audio,
                 volume,
                 looping,
@@ -129,6 +115,40 @@ impl FilmEngine {
         }
     }
 
+    fn restart(&mut self, node: NodeId) {
+        let Some(film) = self.films.get(&node.0) else {
+            return;
+        };
+        let source = film.source.clone();
+        let meta = film.meta;
+        let volume = film.volume;
+        let looping = film.looping;
+        let audio_clip = film.audio.clone();
+
+        let receiver = match spawn_frames(&source, meta, 0.0) {
+            Ok(receiver) => receiver,
+            Err(_) => return,
+        };
+        if let Some(clip) = &audio_clip {
+            audio::play_clip(node, clip.clone(), volume, looping, 0.0);
+        }
+        self.films.insert(
+            node.0,
+            Playback {
+                source,
+                meta,
+                receiver,
+                audio: audio_clip,
+                volume,
+                looping,
+                last: None,
+                pending: None,
+                uploaded: None,
+                ended: false,
+            },
+        );
+    }
+
     fn seek(&mut self, node: NodeId, seconds: f32) {
         let Some(film) = self.films.get(&node.0) else {
             return;
@@ -144,8 +164,8 @@ impl FilmEngine {
             0.0
         };
 
-        let (receiver, child) = match spawn_frames(&source, meta, at) {
-            Ok(spawned) => spawned,
+        let receiver = match spawn_frames(&source, meta, at) {
+            Ok(receiver) => receiver,
             Err(_) => return,
         };
         audio::seek(node, at);
@@ -155,7 +175,6 @@ impl FilmEngine {
                 source,
                 meta,
                 receiver,
-                child,
                 audio: audio_clip,
                 volume,
                 looping,
@@ -167,43 +186,8 @@ impl FilmEngine {
         );
     }
 
-    fn restart(&mut self, node: NodeId) {
-        let Some(film) = self.films.get(&node.0) else {
-            return;
-        };
-        let source = film.source.clone();
-        let meta = film.meta;
-        let looping = film.looping;
-        let volume = film.volume;
-        let audio_clip = film.audio.clone();
-
-        let (receiver, child) = match spawn_frames(&source, meta, 0.0) {
-            Ok(spawned) => spawned,
-            Err(_) => return,
-        };
-        if let Some(clip) = &audio_clip {
-            audio::play_clip(node, clip.clone(), volume, looping, 0.0);
-        }
-        self.films.insert(
-            node.0,
-            Playback {
-                source,
-                meta,
-                receiver,
-                child,
-                audio: audio_clip,
-                volume,
-                looping,
-                last: None,
-                pending: None,
-                uploaded: None,
-                ended: false,
-            },
-        );
-    }
-
-    /// Pushes the playhead and whatever frame belongs to it. Without a renderer the
-    /// film still runs on the game clock, which is what a headless `step()` sees.
+    /// Pushes the playhead and whatever frame belongs to it. When the film has
+    /// sound the mixer's clock is master, so picture and sound stay together.
     fn sync(&mut self, scene: &mut Scene, mut renderer: Option<&mut Renderer>, dt: f32) {
         let nodes = scene.video_nodes();
         let live: Vec<u64> = nodes.iter().map(|node| node.id.0).collect();
@@ -224,7 +208,7 @@ impl FilmEngine {
             }
             let mut restart = false;
             let mut finish = false;
-            let mut duration = 0.0;
+            let duration;
 
             {
                 let Some(film) = self.films.get_mut(&node.id.0) else {
@@ -232,9 +216,6 @@ impl FilmEngine {
                     continue;
                 };
 
-                // The sound card never drifts: when a film has a track its mixer
-                // voice is the clock, and pictures are chosen to match it. A silent
-                // film, or a machine with no device, uses the game clock instead.
                 let time = if film.audio.is_some() {
                     audio::position(node.id).unwrap_or(node.time + dt.max(0.0))
                 } else {
@@ -277,12 +258,12 @@ impl FilmEngine {
 
                 let finished = time >= film.meta.duration && film.pending.is_none() && film.ended;
                 let past_end = time >= film.meta.duration + 1.0 / film.meta.fps.max(1.0);
+                duration = film.meta.duration;
                 if finished || past_end {
                     if film.looping {
                         restart = true;
                     } else {
                         finish = true;
-                        duration = film.meta.duration;
                     }
                 }
             }
@@ -298,6 +279,242 @@ impl FilmEngine {
             }
         }
     }
+}
+
+/// Reads the video track's size, length and frame rate from the MP4 header.
+fn probe(path: &str) -> Result<Meta, String> {
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension("mp4");
+    let mut format = get_probe()
+        .probe(
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .map_err(|error| error.to_string())?;
+
+    let track = format
+        .tracks()
+        .iter()
+        .find(|track| {
+            track
+                .codec_params
+                .as_ref()
+                .and_then(|params| params.video())
+                .is_some_and(|video| video.codec == CODEC_ID_H264)
+        })
+        .ok_or_else(|| "the file has no H.264 video track".to_owned())?;
+    let video = track
+        .codec_params
+        .as_ref()
+        .and_then(|params| params.video())
+        .ok_or_else(|| "the video track names no codec".to_owned())?;
+    let width = video.width.unwrap_or(0) as u32;
+    let height = video.height.unwrap_or(0) as u32;
+    if width == 0 || height == 0 {
+        return Err("the video track has no size".to_owned());
+    }
+
+    let track_id = track.id;
+    let time_base = track.time_base.unwrap_or_default();
+    let duration = track
+        .duration
+        .and_then(|span| time_base.calc_duration(span))
+        .map(|time| time.as_secs_f64() as f32)
+        .unwrap_or(0.0);
+    // MP4's num_frames is not reliable for every writer; one packet's duration is.
+    let mut fps = 30.0;
+    while let Ok(Some(packet)) = format.next_packet() {
+        if packet.track_id != track_id {
+            continue;
+        }
+        if let Some(seconds) = time_base
+            .calc_duration(packet.dur)
+            .map(|time| time.as_secs_f64() as f32)
+            .filter(|seconds| *seconds > 0.0)
+        {
+            fps = 1.0 / seconds;
+        }
+        break;
+    }
+    Ok(Meta {
+        width,
+        height,
+        fps: fps.max(0.1),
+        duration,
+    })
+}
+
+/// AVCC's four-byte NAL lengths become Annex-B start codes. SPS and PPS live in
+/// the container, not in the packets, so they are prepended to each access unit.
+fn avcc_to_annex_b(packet: &[u8], length_size: usize, parameter_sets: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(packet.len() + parameter_sets.len() + 16);
+    out.extend_from_slice(parameter_sets);
+    let mut at = 0;
+    while at + length_size <= packet.len() {
+        let mut length = 0usize;
+        for byte in &packet[at..at + length_size] {
+            length = (length << 8) | *byte as usize;
+        }
+        at += length_size;
+        if length == 0 || at + length > packet.len() {
+            break;
+        }
+        out.extend_from_slice(&[0, 0, 0, 1]);
+        out.extend_from_slice(&packet[at..at + length]);
+        at += length;
+    }
+    out
+}
+
+/// Pulls SPS/PPS out of the `avcC` record and returns the NAL length size.
+fn parameter_sets(extra: &[u8]) -> (usize, Vec<u8>) {
+    if extra.len() < 7 {
+        return (4, Vec::new());
+    }
+    let length_size = (extra[4] & 0x03) as usize + 1;
+    let mut out = Vec::new();
+    let count = (extra[5] & 0x1f) as usize;
+    let mut at = 6;
+    for _ in 0..count {
+        if at + 2 > extra.len() {
+            break;
+        }
+        let length = u16::from_be_bytes([extra[at], extra[at + 1]]) as usize;
+        at += 2;
+        if at + length > extra.len() {
+            break;
+        }
+        out.extend_from_slice(&[0, 0, 0, 1]);
+        out.extend_from_slice(&extra[at..at + length]);
+        at += length;
+    }
+    if at < extra.len() {
+        let count = extra[at] as usize;
+        at += 1;
+        for _ in 0..count {
+            if at + 2 > extra.len() {
+                break;
+            }
+            let length = u16::from_be_bytes([extra[at], extra[at + 1]]) as usize;
+            at += 2;
+            if at + length > extra.len() {
+                break;
+            }
+            out.extend_from_slice(&[0, 0, 0, 1]);
+            out.extend_from_slice(&extra[at..at + length]);
+            at += length;
+        }
+    }
+    (length_size, out)
+}
+
+/// Decodes the video track on a worker thread and sends RGBA frames.
+fn spawn_frames(path: &str, meta: Meta, start: f32) -> Result<Receiver<Frame>, String> {
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let mut hint = Hint::new();
+    hint.with_extension("mp4");
+    let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
+    let mut format = get_probe()
+        .probe(
+            &hint,
+            stream,
+            FormatOptions::default(),
+            MetadataOptions::default(),
+        )
+        .map_err(|error| error.to_string())?;
+
+    let track = format
+        .tracks()
+        .iter()
+        .find(|track| {
+            track
+                .codec_params
+                .as_ref()
+                .and_then(|params| params.video())
+                .is_some_and(|video| video.codec == CODEC_ID_H264)
+        })
+        .ok_or_else(|| "the file has no H.264 video track".to_owned())?;
+    let track_id = track.id;
+    let time_base: TimeBase = track.time_base.unwrap_or_default();
+    let extra = track
+        .codec_params
+        .as_ref()
+        .and_then(|params| params.video())
+        .and_then(|video| video.extra_data.first())
+        .map(|data| data.data.to_vec())
+        .unwrap_or_default();
+    let (length_size, sets) = parameter_sets(&extra);
+
+    let (sender, receiver): (SyncSender<Frame>, Receiver<Frame>) = std::sync::mpsc::sync_channel(8);
+    std::thread::spawn(move || {
+        let mut decoder = Decoder::new();
+        let mut index = 0usize;
+        loop {
+            let packet = match format.next_packet() {
+                Ok(Some(packet)) => packet,
+                Ok(None) => break,
+                Err(SymphoniaError::IoError(error))
+                    if error.kind() == std::io::ErrorKind::UnexpectedEof =>
+                {
+                    break;
+                }
+                Err(_) => break,
+            };
+            if packet.track_id != track_id {
+                continue;
+            }
+            let at = time_base
+                .calc_time(packet.pts)
+                .map(|time| time.as_secs_f64() as f32)
+                .unwrap_or(index as f32 / meta.fps.max(1.0));
+            index += 1;
+            if at + 1.0 / meta.fps.max(1.0) < start {
+                continue;
+            }
+            let annex = avcc_to_annex_b(&packet.data, length_size, &sets);
+            if let Ok(Some(frame)) = decoder.decode(&annex) {
+                let rgba = to_rgba(&frame);
+                if sender
+                    .send(Frame {
+                        pts: at.max(start),
+                        rgba,
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }
+    });
+    Ok(receiver)
+}
+
+/// Planar 4:2:0 to RGBA, the full-range coefficient set a display expects.
+fn to_rgba(frame: &YuvFrame) -> Vec<u8> {
+    let width = frame.width;
+    let height = frame.height;
+    let mut out = vec![0u8; width * height * 4];
+    let chroma_width = width / 2;
+    for y in 0..height {
+        for x in 0..width {
+            let luma = frame.y[y * width + x] as f32 - 16.0;
+            let u = frame.u[(y / 2) * chroma_width + x / 2] as f32 - 128.0;
+            let v = frame.v[(y / 2) * chroma_width + x / 2] as f32 - 128.0;
+            let red = 1.164 * luma + 1.596 * v;
+            let green = 1.164 * luma - 0.392 * u - 0.813 * v;
+            let blue = 1.164 * luma + 2.017 * u;
+            let at = (y * width + x) * 4;
+            out[at] = red.clamp(0.0, 255.0) as u8;
+            out[at + 1] = green.clamp(0.0, 255.0) as u8;
+            out[at + 2] = blue.clamp(0.0, 255.0) as u8;
+            out[at + 3] = 255;
+        }
+    }
+    out
 }
 
 pub(crate) fn play(
@@ -319,7 +536,9 @@ pub(crate) fn stop(node: NodeId) {
 }
 
 pub(crate) fn set_looping(node: NodeId, looping: bool) {
-    FILMS.with(|cell| cell.borrow_mut().set_looping(node, looping));
+    FILMS.with(|cell| {
+        cell.borrow_mut().set_looping(node, looping);
+    });
 }
 
 pub(crate) fn sync(scene: &mut Scene, renderer: Option<&mut Renderer>, dt: f32) {
@@ -332,121 +551,4 @@ pub(crate) fn stop_all() {
 
 pub(crate) fn video_error(why: String) -> pyo3::PyErr {
     pyo3::exceptions::PyValueError::new_err(why)
-}
-
-fn probe(path: &str) -> Result<Meta, String> {
-    let output = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=width,height,r_frame_rate",
-            "-show_entries",
-            "format=duration",
-            "-of",
-            "default=noprint_wrappers=1",
-            path,
-        ])
-        .output()
-        .map_err(|error| {
-            format!("ffprobe is needed to read a video, and it did not run: {error}")
-        })?;
-    if !output.status.success() {
-        return Err(format!(
-            "ffprobe refused \"{path}\": {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    let mut width = 0;
-    let mut height = 0;
-    let mut fps = 0.0;
-    let mut duration = 0.0;
-    for line in text.lines() {
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        match key.trim() {
-            "width" => width = value.trim().parse().unwrap_or(0),
-            "height" => height = value.trim().parse().unwrap_or(0),
-            "r_frame_rate" => fps = fraction(value.trim()).unwrap_or(0.0),
-            "duration" => duration = value.trim().parse().unwrap_or(0.0),
-            _ => {}
-        }
-    }
-    if width == 0 || height == 0 {
-        return Err(format!("\"{path}\" has no video track"));
-    }
-    if fps <= 0.0 {
-        fps = 30.0;
-    }
-    Ok(Meta {
-        width,
-        height,
-        fps,
-        duration,
-    })
-}
-
-fn fraction(text: &str) -> Option<f32> {
-    if let Some((top, bottom)) = text.split_once('/') {
-        let top: f32 = top.parse().ok()?;
-        let bottom: f32 = bottom.parse().ok()?;
-        (bottom != 0.0).then_some(top / bottom)
-    } else {
-        text.parse().ok()
-    }
-}
-
-fn spawn_frames(
-    path: &str,
-    meta: Meta,
-    start: f32,
-) -> Result<(Receiver<Frame>, Arc<Mutex<Child>>), String> {
-    let scale = format!("scale={}:{}", meta.width, meta.height);
-    let mut command = Command::new("ffmpeg");
-    command.args(["-v", "error"]);
-    if start > 0.0 {
-        command.args(["-ss", &start.to_string()]);
-    }
-    let mut child = command
-        .args(["-i", path, "-an", "-sn", "-vf", &scale])
-        .args(["-f", "rawvideo", "-pix_fmt", "rgba", "-"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| {
-            format!("ffmpeg is needed to decode a video, and it did not run: {error}")
-        })?;
-    let stdout = child
-        .stdout
-        .take()
-        .ok_or_else(|| "the video decoder has no output".to_owned())?;
-    let child = Arc::new(Mutex::new(child));
-    let (sender, receiver): (SyncSender<Frame>, Receiver<Frame>) = std::sync::mpsc::sync_channel(8);
-
-    std::thread::spawn(move || {
-        let mut reader = BufReader::new(stdout);
-        let frame_len = meta.width as usize * meta.height as usize * 4;
-        let mut buffer = vec![0u8; frame_len];
-        let mut index = 0u32;
-        loop {
-            if reader.read_exact(&mut buffer).is_err() {
-                break;
-            }
-            let frame = Frame {
-                pts: start + index as f32 / meta.fps.max(1.0),
-                rgba: buffer.clone(),
-            };
-            if sender.send(frame).is_err() {
-                break;
-            }
-            index += 1;
-        }
-    });
-
-    Ok((receiver, child))
 }

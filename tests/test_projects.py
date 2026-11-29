@@ -137,3 +137,19 @@ def test_saving_again_replaces_the_old_project(quiet, tmp_path):
 def test_a_missing_project_is_refused(quiet, tmp_path):
     with pytest.raises(ValueError, match="project.ron"):
         carbine.loadProject(tmp_path / "nowhere")
+
+
+def test_link_duplicates_are_not_saved(quiet, tmp_path):
+    base = carbine.new("cube", name="Original")
+    copies = carbine.linkDuplicate(base, 4)
+    out = Path(carbine.saveProject(tmp_path / "Linked"))
+
+    names = sorted(path.parent.name for path in out.rglob("object.ron"))
+    assert names == ["Original"]
+    assert all(copy is not None for copy in copies)
+
+    carbine.destroy("all")
+    carbine.loadProject(out)
+    assert carbine.scene.nodeCount == 1
+    assert find("Original") is not None
+    assert find("Original").kind == "cube"

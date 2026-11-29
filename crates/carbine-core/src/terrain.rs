@@ -352,7 +352,10 @@ impl Scene {
                 NodeName(name.unwrap_or_else(|| "Terrain".to_owned())),
                 NodeKind(KIND.to_owned()),
                 Transform::default(),
-                NodeMesh { handle, data },
+                NodeMesh {
+                    handle,
+                    data: std::sync::Arc::new(data),
+                },
                 ObjectColor(DEFAULT_COLOR),
                 Opacity::default(),
                 NodeTexture::default(),
@@ -561,9 +564,10 @@ impl Scene {
         let handle = self.next_mesh_handle();
         self.terrain_mut(id)?.heights = field;
         let entity = self.entity(id)?;
-        self.world
-            .entity_mut(entity)
-            .insert(NodeMesh { handle, data });
+        self.world.entity_mut(entity).insert(NodeMesh {
+            handle,
+            data: std::sync::Arc::new(data),
+        });
         self.grow_forest(id)?;
         Ok(())
     }

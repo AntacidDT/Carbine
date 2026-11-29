@@ -37,6 +37,8 @@ image = { version = "0.25", default-features = false, features = [
 pollster = "0.4"
 pyo3 = "0.30.1"
 ron = "0.12.3"
+rusty_h264-common = { version = "0.17.4", default-features = false, features = ["std"] }
+rusty_h264-decoder = { version = "0.17.4", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 symphonia = { version = "0.6.1", default-features = false, features = ["mp3", "isomp4", "aac"] }
 wgpu = "30.0.1"
