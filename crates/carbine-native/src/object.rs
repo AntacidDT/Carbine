@@ -4,7 +4,7 @@ use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::PyAny;
 
-use crate::math::{PyQuat, PyVec3, axis_at, extract_axes, vec3_field};
+use crate::math::{PyQuat, PyVec3, axis_at, extract_axes, extract_vec3, vec3_field};
 use crate::mesh::PyMesh;
 use crate::node_id_of;
 use crate::with_scene;
@@ -776,6 +776,29 @@ impl Object {
     fn set_outline_width(&self, value: f64) -> PyResult<()> {
         let width = finite_text_number(value)?;
         with_scene(|scene| scene.set_text_outline_width(self.id, width))
+    }
+
+    /// The color the glyph outline is drawn in. A writer usually picks a darker
+    /// shade of `color`, so white text keeps a black edge and green text a dark
+    /// green one. Text nodes only; accepts Vec3, RGB tuples, named colors or hex.
+    #[getter(outlineColor)]
+    fn outline_color(&self) -> PyResult<PyVec3> {
+        let color = with_scene(|scene| scene.text_outline_color(self.id))?;
+        Ok(PyVec3::plain(color))
+    }
+
+    #[setter(outlineColor)]
+    fn set_outline_color(&self, value: Bound<'_, PyAny>) -> PyResult<()> {
+        if !with_scene(|scene| scene.is_text(self.id))? {
+            return Err(PyValueError::new_err(
+                "outlineColor is a Text property; shapes stroke with `outline`",
+            ));
+        }
+        if let Ok(hex) = value.extract::<String>() {
+            return with_scene(|scene| scene.set_text_outline_color_hex(self.id, &hex));
+        }
+        let color = extract_vec3(&value)?;
+        with_scene(|scene| scene.set_text_outline_color(self.id, color))
     }
 
     /// Opacity from 0 (invisible) to 255 (opaque).

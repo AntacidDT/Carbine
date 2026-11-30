@@ -779,6 +779,14 @@ fn get_player() -> PyPlayer {
     PyPlayer::new()
 }
 
+/// The authored nodes at the top of the scene tree, as their real handles.
+/// This is the tree an editor walks; it excludes the root and the sun.
+#[pyfunction]
+fn objects<'py>(py: Python<'py>) -> PyResult<Vec<Bound<'py, PyAny>>> {
+    let roots = with_scene(|scene| Ok(scene.authored_roots()))?;
+    object::handles_for(py, roots)
+}
+
 /// The object kinds `new()` and `spawnEntity()` accept.
 #[pyfunction]
 fn kinds() -> Vec<&'static str> {
@@ -905,6 +913,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(get_procedural, module)?)?;
     module.add_function(wrap_pyfunction!(get_packager, module)?)?;
     module.add_function(wrap_pyfunction!(get_player, module)?)?;
+    module.add_function(wrap_pyfunction!(objects, module)?)?;
     module.add_function(wrap_pyfunction!(kinds, module)?)?;
     module.add_function(wrap_pyfunction!(collision_types, module)?)?;
     module.add_function(wrap_pyfunction!(light_type, module)?)?;

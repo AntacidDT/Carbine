@@ -132,6 +132,9 @@ Update after every chunk. No commits unless asked.
   x/y locked, low warning + `warnIfLow`), sky, spawnpoint and the sun. Entities
   spawn at the spawnpoint and carry `spawnlocation`. Weather falls from the ceiling.
 - [x] Animation: `obj.animate(...)` tweens position/scale/size in the core step.
+- [x] Groundplane surface meets the floor: a two-sided meter-thick plane is laid
+  at `groundHeight - 0.5`, and `carbine.groundHeight` moves its groundplanes with
+  it, so feet and eyes agree. The witty_alien floor does the same.
 - [x] Groundplane is always solid: `create_groundplane` gives it box collision at
   creation, both as a World default and as a standalone `new("groundplane")`.
 - [x] Ground is movable: `carbine.groundHeight` can be negative, so a world with no
@@ -162,6 +165,43 @@ Update after every chunk. No commits unless asked.
   geometry `.glb`, audio `.wav`/`.mp3`, video `.mp4`, skins `.ktx2`, knobs RON.
 - [x] Demo: `examples/pawn_walk.py` walks the MIT `carbinepawn.glb` as the player through a seeded scatter of crates and balls in a default World.
 - [x] PERMANENT easter egg: `carbine.alien()` rolls one of seven alien sayings — with thanks to Witty Alien. Do not remove.
+
+- [x] Demos grab the pointer correctly: `carbine.grabMouse(True)` is called; the
+  old `carbine.grabMouse = True` only shadowed the function, so mouse look never
+  engaged. Linked pawns inherit mesh collision from the original before duplication.
+  Witty Alien sits at Y=12 with the screen at Y=15 and a daylight sky. Its HUD
+  prints live player coordinates, grounded state and worst frame time (so a hitch
+  is no longer hidden by the once-a-second FPS average). Imported legs are covered
+  by the root's mesh collider — a regression test proves a mesh parent cuts its
+  adopted children. Separate limb colliders were tried and removed: they doubled
+  solver work and did the same job. A/V sync now follows the mixer clock while it
+  is within a second of the playhead instead of re-seeking the voice on drift.
+
+- [x] Enginebay MVP: `pkg/carbine/editor.py` — desktop Tk editor that uses only
+  public API calls (`objects()`, `new`, handle properties, `saveProject`,
+  `loadProject`, `player()`, `camera()`). Added `carbine.objects()` to enumerate
+  the authored scene tree and a `carbine-editor` console script. Style pass:
+  orange + graphite palette with generated gradients, Blender-like Scene over
+  Properties on the left, and a VS Code style bottom dock with a real pty shell
+  and a Python REPL that can drive the editor through `app`.
+- [x] Enginebay style pass: `widgets.py` supplies collapsible panels and drag-scrub
+  numbers; `editors.py` supplies the viewport, outliner, properties, console and
+  terminal; `editor.py` keeps the agreed layout (Scene/Properties left, viewport
+  centre, shell + REPL dock below). Blender only lends the visual language — no
+  1:1 area/workspace imitation.
+
+- [x] Text outline color: `outlineColor` on Text nodes (Vec3, RGB tuple, named
+  color or hex), so an outline can be a darker shade of the glyph instead of
+  always black. Renderer already consumed it; only the binding was missing.
+- [x] Enginebay keyboard pass: neutral light-first chrome with no decorative
+  labels, no Play button (F5), flat mode tabs (Layout/Build/Animate/Script/+),
+  `F3` command palette, `Shift+A` add picker, modal `G`/`R`/`S` transforms,
+  `X` delete, `F` frame, `T` tool rail, `N` right column, Ctrl+S/O/N.
+  Viewport: left-click picks the nearest object by depth, drag translates it;
+  a nine-tool rail sits on the viewport's left edge with hand-drawn icons.
+  Terminal: the text pane is the terminal, one key handler to the pty, no entry
+  line, and `TIOCSWINSZ` on resize. Usage: live CPU, RSS, FPS, frame ms, clock,
+  ticks and node count, with semantic warning/error/success colors.
 
 ## Current state
 

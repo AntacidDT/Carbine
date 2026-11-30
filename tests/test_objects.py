@@ -37,6 +37,20 @@ def test_kinds_are_advertised():
     ]
 
 
+def test_objects_lists_the_authored_scene_tree():
+    carbine.destroy("all")
+    parent = carbine.new("cube", name="Parent")
+    child = carbine.new("sphere", name="Child", parent=parent)
+    try:
+        roots = carbine.objects()
+        assert [node.name for node in roots] == ["Parent"]
+        assert roots[0] is not None
+        assert [node.name for node in parent.children] == ["Child"]
+        assert child.name == "Child"
+    finally:
+        carbine.destroy("all")
+
+
 def test_new_rectangle_defaults():
     card = carbine.new("rectangle")
     try:

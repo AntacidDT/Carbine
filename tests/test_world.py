@@ -50,6 +50,12 @@ def test_a_lone_groundplane_is_solid_too(quiet):
     ground = carbine.new("groundplane")
     assert ground.collision is True
     assert ground.collisionType == "box"
+    # Its top face is the flat floor, not half a meter inside it.
+    assert ground.position.z == pytest.approx(-0.5)
+
+    carbine.groundHeight = 6.0
+    assert ground.position.z == pytest.approx(5.5)
+    carbine.groundHeight = 0.0
 
 
 def test_the_sky_ceiling_only_moves_up_and_down(quiet, capfd):

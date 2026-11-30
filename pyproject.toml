@@ -8,6 +8,9 @@ description = "Carbine Engine: a Rust core with Python scripting"
 requires-python = ">=3.14"
 dynamic = ["version"]
 
+[project.scripts]
+carbine-editor = "carbine.editor:main"
+
 [tool.maturin]
 manifest-path = "crates/carbine-native/Cargo.toml"
 module-name = "carbine._native"

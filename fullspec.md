@@ -90,6 +90,7 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `camera()` | The `Camera` handle. |
 | `player()` | The `Player` controller handle. |
 | `mouse()` | The `Mouse` read-only state. |
+| `objects()` | Top-level authored nodes as their real handles; the scene tree an editor walks. The root and the sun are settings and are excluded. |
 | `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, light, model, vehicle, seat, driverSeat, terrain, sound, video, world, groundplane, skyceiling, sky, spawnpoint`. |
 | `collisionTypes()` | `["box", "sphere", "mesh"]`. |
 | `lightTypes()` | `["straight", "blocky"]` (shade-edge looks). |
@@ -659,8 +660,9 @@ A baked **SDF atlas** (ASCII + Latin-1); unsupported glyphs render `?`. Position
 | `content` | str | The string drawn. |
 | `size` | float | Font size in pixels, 1..400 (scalar, not a vector). |
 | `color` | Vec3 \| str | Glyph color. |
-| `outline` | bool | Black outline on/off (a bool here, a float on shapes). |
+| `outline` | bool | Outline on/off (a bool here, a float on shapes). |
 | `outlineWidth` | float | Outline pixels, stored 0..32, drawn up to 0.6 × font size. |
+| `outlineColor` | Vec3 \| str | The outline's own color, set like `color`. Write a darker shade of the glyph color — white text keeps a black edge, green text a dark green one. Text only. |
 | `wordWrap` | bool | Wrap long lines. |
 | `width` | float | Wrap width in pixels, clamped 1..16384. |
 | `position` | Vec3 | Pixels, top-left anchor. |
@@ -924,7 +926,7 @@ film on the pixel overlay; a world `new("Video")` puts it in the map. Both share
 decoder, the mixer and the per-node frame texture.
 
 ### Longer horizon
-Enginebay (editor), self-hosted accounts and five-player P2P.
+Enginebay (editor — see §19), self-hosted accounts and five-player P2P.
 
 ---
 
@@ -952,3 +954,26 @@ gold — plus hex `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`.
 - **The engine deals mechanics, the script deals meaning**: death, revive, what a
   corpse is for, what the weather is for — all script decisions on top of fixed
   core rules.
+## 19. Enginebay (desktop editor)
+
+`python -m carbine.editor` (or `carbine-editor`) opens Enginebay, a Tk desktop
+window with the engine's own offscreen renderer in the middle. It eats its own
+dogfood: every content verb is a public Python call. Adding a node calls
+`carbine.new(kind)`, the tree walks `carbine.objects()` and each handle's
+`children`, the inspector writes the handle's own properties, and File →
+Save/Open call `carbine.saveProject` / `carbine.loadProject`. Right-drag orbits,
+the wheel zooms, shift+right-drag pans, and Play toggles `carbine.player().enabled`.
+
+The look is Blender-*styled*, not a Blender clone: compact dark headers, glyph
+icons, collapsible panels, drag-scrub numbers, a corner axis gizmo and an orange
+work-light accent. The layout stays simple — Scene above Properties on the left,
+a big viewport in the middle, and a VS Code style dock below with a real shell
+Terminal and a Python REPL (with `app` and `carbine` in scope). The viewport is
+RGBA from `readPixels()` encoded as a PNG for Tk; no second renderer and no image
+library are involved. The palette lives in a `theme.py` registry:
+dark graphite panels, an orange work-light gradient over the viewport, monospace
+numbers and Blended Blender-style stacking. The left side holds Scene above
+Properties (a selected handle's fields, or the world's when nothing is chosen).
+The bottom dock has two real panes: a shell on a pty (Terminal) and Python's
+`InteractiveConsole` (Python REPL), where `app` is the editor and `carbine` the
+engine.

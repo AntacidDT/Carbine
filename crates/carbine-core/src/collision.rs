@@ -574,6 +574,28 @@ mod tests {
     }
 
     #[test]
+    fn a_mesh_parent_cuts_its_children_too() {
+        let mut scene = Scene::new();
+        let parent = cube(&mut scene, 2.0, Vec3::ZERO);
+        let child = scene.create("cube", None, Some(parent)).unwrap();
+        scene
+            .set_vec_field(child, VecField::Size, Vec3::splat(1.0))
+            .unwrap();
+        // Imported parts are marked adopted; a script-made child would not be
+        // walked into, which is why this test says so explicitly.
+        let entity = scene.entity(child).unwrap();
+        scene.world.entity_mut(entity).insert(crate::model::Adopted);
+        scene
+            .set_collision_type(parent, CollisionType::Mesh)
+            .unwrap();
+
+        // One collider on the root covers the parent and every drawn child: a
+        // leg under a character is solid without carrying its own collider.
+        assert_eq!(scene.collider(parent).len(), 2);
+        assert!(!scene.has_collision(child).unwrap());
+    }
+
+    #[test]
     fn a_child_collides_where_it_is_drawn() {
         let mut scene = Scene::new();
         let parent = cube(&mut scene, 2.0, Vec3::new(3.0, 0.0, 0.0));

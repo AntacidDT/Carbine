@@ -126,6 +126,8 @@ def make_player(parent, spawn):
         body.scale = (0.52, 0.52, 0.52)
         # The GLB faces the other way: turn its own frame, not the player controller.
         body.rotationEuler = (0.0, 0.0, 180.0)
+        # A mesh collider on the root cuts every child surface, legs included.
+        # Adding colliders to the limbs as well only doubles the solver's work.
         body.collision = True
         body.collisionType = "mesh"
         torso = next(
@@ -157,6 +159,8 @@ def scatter(parent, seed=7):
     base.collisionType = "mesh"
     base.gravity = True
     base.anchored = False
+    # Set the shape on the original before duplicating: every copy inherits it.
+    base.collisionType = "mesh"
     pawns = carbine.linkDuplicate(base, COUNT)
     for index, pawn in enumerate(pawns):
         angle = index * 2.39996323
@@ -239,7 +243,7 @@ def main() -> None:
     )
     print(f"{adapter}\n{hud.content}\nplanet skin {planet.texture}", flush=True)
     player = carbine.player()
-    carbine.grabMouse = True
+    carbine.grabMouse(True)
     phase = 0.0
     frames = 0
     try:

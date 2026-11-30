@@ -215,17 +215,20 @@ impl FilmEngine {
                     continue;
                 };
 
-                // The scene clock is master: it is the same clock the frame was
-                // rendered on. The mixer is only consulted to catch drift; a voice
-                // whose timestamp has wrapped past the end is already at the start.
-                let time = node.time + dt.max(0.0);
+                // The mixer is master while it is near the playhead: it advances on
+                // the sound card's own clock, so a slow or hitched frame cannot pull
+                // picture and sound apart. A jump of more than a second is a loop or
+                // a seek, not drift, and the scene clock carries that one frame.
+                let step = dt.clamp(0.0, 1.0);
+                let mut time = node.time + step;
                 if film.audio.is_some()
                     && let Some(sound_at) = audio::position(node.id)
+                    && sound_at.is_finite()
+                    && sound_at > 0.05
+                    && sound_at <= film.meta.duration + 0.5
+                    && (sound_at - node.time).abs() < 1.0
                 {
-                    let drift = (sound_at - time).abs();
-                    if drift > 0.20 && drift < film.meta.duration * 0.5 {
-                        audio::seek(node.id, time);
-                    }
+                    time = sound_at;
                 }
                 let _ = scene.set_video_time(node.id, time);
 

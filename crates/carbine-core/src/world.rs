@@ -80,6 +80,13 @@ impl Scene {
             data,
         );
         self.set_vec_field(id, VecField::Size, Vec3::new(1_000.0, 1_000.0, 1.0))?;
+        // The plane is a meter thick: sit it so its upper surface is exactly the
+        // flat floor a walker stands on, not half a meter inside it.
+        self.set_vec_field(
+            id,
+            VecField::Position,
+            Vec3::new(0.0, 0.0, self.ground_height() - 0.5),
+        )?;
         self.set_vec_field(id, VecField::Color, Vec3::new(0.27, 0.55, 0.27))?;
         self.set_anchored(id, true)?;
         let entity = self.entity(id)?;

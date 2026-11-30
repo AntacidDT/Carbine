@@ -281,6 +281,7 @@ def test_text_is_an_ordinary_object_with_scalar_size_and_boolean_outline(kind):
         assert label.width == 400
         assert label.outline is False
         assert label.outlineWidth == 1
+        assert label.outlineColor.toTuple() == (0.0, 0.0, 0.0)
         assert label.transparent == 255
         assert label.anchored is True
     finally:
@@ -304,6 +305,7 @@ def test_text_properties_round_trip_without_changing_transform(text):
     text.width = 125.5
     text.outline = True
     text.outlineWidth = 2.5
+    text.outlineColor = "#101010"
     text.transparent = 128
     assert text.content == "Measured FPS"
     assert text.size == 31.5
@@ -311,6 +313,7 @@ def test_text_properties_round_trip_without_changing_transform(text):
     assert text.width == 125.5
     assert text.outline is True
     assert text.outlineWidth == 2.5
+    assert text.outlineColor.toTuple() == pytest.approx((0.0627,) * 3, abs=1e-3)
     assert text.transparent == 128
     assert position.toTuple() == (12, 34, 0)
     assert scale.toTuple() == (2, 3, 1)
@@ -318,6 +321,28 @@ def test_text_properties_round_trip_without_changing_transform(text):
     text.outline = False
     assert text.wordWrap is False
     assert text.outline is False
+
+
+def test_a_text_outline_takes_its_own_color(text):
+    # White text wants a black edge; green text a dark green one.
+    label = carbine.ui.new("text")
+    try:
+        label.outline = True
+        label.outlineColor = "#00c853"
+        assert label.outlineColor.toTuple() == pytest.approx((0.0, 0.784, 0.325), abs=1e-3)
+        label.outlineColor = (1, 0, 0)
+        assert label.outlineColor.toTuple() == pytest.approx((1.0, 0.0, 0.0))
+    finally:
+        label.destroy()
+
+
+def test_only_text_has_an_outline_color():
+    shape = button()
+    try:
+        with pytest.raises(ValueError):
+            shape.outlineColor = "#ff0000"
+    finally:
+        shape.destroy()
 
 
 @pytest.mark.parametrize(

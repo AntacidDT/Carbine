@@ -439,10 +439,36 @@ impl Scene {
     /// below zero, which a world with no groundplane needs.
     pub fn set_ground_height(&mut self, height: f32) {
         self.ground = if height.is_finite() { height } else { 0.0 };
+        // The default floor is drawn here too: move every groundplane with the
+        // flat ground so what feet touch and what eyes see stay the same height.
+        let top = self.ground - 0.5;
+        let grounds: Vec<NodeId> = self
+            .ids
+            .iter()
+            .filter_map(|(id, entity)| {
+                self.world
+                    .get::<NodeKind>(*entity)
+                    .is_some_and(|kind| kind.0 == crate::world::GROUNDPLANE_KIND)
+                    .then_some(*id)
+            })
+            .collect();
+        for id in grounds {
+            let _ = self.set_vec_field(id, VecField::Position, Vec3::new(0.0, 0.0, top));
+        }
     }
 
     pub fn root(&self) -> NodeId {
         self.root
+    }
+
+    /// The authored nodes at the top of the tree. A scene tree an editor shows
+    /// starts here; the root and the sun are settings, not content.
+    pub fn authored_roots(&self) -> Vec<NodeId> {
+        self.children(self.root())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|id| self.sun != Some(*id))
+            .collect()
     }
 
     /// What a script has put in the world. The root is not content and neither is

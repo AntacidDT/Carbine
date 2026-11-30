@@ -193,6 +193,14 @@ impl Scene {
         Ok(self.text(id)?.outline_color)
     }
 
+    /// The same color written the way an object color is: a hex string or a
+    /// named color. The renderer never sees the string.
+    pub fn set_text_outline_color_hex(&mut self, id: NodeId, hex: &str) -> Result<(), SceneError> {
+        let (color, _alpha) = crate::node::parse_hex_color(hex)
+            .ok_or_else(|| SceneError::BadColor(hex.to_owned()))?;
+        self.set_text_outline_color(id, color)
+    }
+
     pub fn set_text_outline_color(&mut self, id: NodeId, color: Vec3) -> Result<(), SceneError> {
         self.text(id)?;
         if !color.is_finite() {

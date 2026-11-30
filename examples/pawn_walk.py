@@ -84,7 +84,7 @@ def main() -> None:
     carbine.fpsCap = 90
     adapter = carbine.init(1280, 720, title="Carbine Pawn Walk")
     carbine.atmosphere.time("14:00")
-    carbine.grabMouse = True
+    carbine.grabMouse(True)
 
     world = carbine.new("World")
     body = make_player(world)

@@ -19,6 +19,8 @@ import carbine
 
 CLIP = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Sequence 01.mp4"
 CHARACTER = Path.home() / "Documents" / "carbinecharacterMITlicensed.glb"
+# The screen hangs 3 m above the floor, and the whole cinema sits at Y=12.
+LEVEL = 12.0
 
 
 def frame_controls(screen, player, state):
@@ -52,18 +54,30 @@ def frame_controls(screen, player, state):
         screen.scale = (16.0, 9.0, 1.0)
 
 
+def describe_parts(node, depth=0):
+    """A one-off console dump so the collider tree can be inspected."""
+    lines = [
+        f"{'  ' * depth}{node.kind} {node.name}: size "
+        f"({node.size.x:.2f}, {node.size.y:.2f}, {node.size.z:.2f}) "
+        f"collision={node.collision} shape={node.collisionType}"
+    ]
+    for child in node.children:
+        lines.extend(describe_parts(child, depth + 1))
+    return lines
+
+
 def make_cinema():
     """Dark room, walkable floor, framed screen and a player body."""
-    # A dim night cinema: a real sky overhead, no fog eating the screen.
+    # A real sky, not a black void: the engine's daylight gradient.
     sky = carbine.atmosphere.sky()
     sky.enabled = True
-    sky.colors("#070912", "#2b2118")
+    sky.colors("#2f6cb3", "#cfe1ee")
     carbine.atmosphere.fog = 0.0
-    carbine.groundHeight = 1.0
+    carbine.groundHeight = LEVEL
 
     floor = carbine.new("plane", name="Cinema floor")
     floor.scale = (40.0, 24.0, 1.0)
-    floor.position = (0.0, 0.0, 1.0)
+    floor.position = (0.0, 0.0, LEVEL - 0.5)
     floor.color = "#1c1c20"
     floor.collision = True
 
@@ -75,6 +89,13 @@ def make_cinema():
         body.rotationEuler = (0.0, 0.0, 180.0)
         body.collision = True
         body.collisionType = "mesh"
+        # One mesh collider on the root already cuts every child surface, legs
+        # included. Separate limb colliders only double the solver's work.
+        print(
+            "body collider (one mesh cut covers every child):\n"
+            + "\n".join(describe_parts(body)),
+            flush=True,
+        )
 
     player = carbine.player()
     player.enabled = True
@@ -82,7 +103,7 @@ def make_cinema():
     player.speed = 7.0
     player.eyeHeight = 1.7
     player.distance = 8.0
-    player.position = (0.0, -9.0, 1.0)
+    player.position = (0.0, -9.0, LEVEL)
     # yaw 0 faces +X; the screen is along +Y from the seat.
     player.yaw = 90.0
     player.body = body
@@ -97,10 +118,12 @@ def main() -> None:
     adapter = carbine.init(1280, 720, title="Carbine — Witty Alien benchmark")
     carbine.destroy("all")
     player = make_cinema()
+    # The pointer must be grabbed for mouse look. Escape releases it, click regrabs.
+    carbine.grabMouse(True)
 
     screen = carbine.new("Video", name="Sequence 01")
     screen.source = str(CLIP)
-    screen.position = (0.0, 0.0, 3.0)
+    screen.position = (0.0, 0.0, LEVEL + 3.0)
     screen.looping = True
     screen.volume = 1.0
     screen.play()
@@ -127,14 +150,21 @@ def main() -> None:
     )
 
     reported = time.monotonic()
+    worst_ms = 0.0
     state = {"distance": 8.0}
     try:
         while carbine.running():
+            began = time.perf_counter()
             carbine.render()
+            worst_ms = max(worst_ms, (time.perf_counter() - began) * 1000.0)
             now = time.monotonic()
             if now - reported >= 1.0:
+                pos = player.position
                 line = (
                     f"{carbine.fps:5.1f} fps | {carbine.dt() * 1000:5.1f} ms | "
+                    f"worst {worst_ms:5.1f} ms | "
+                    f"xyz ({pos.x:6.1f}, {pos.y:6.1f}, {pos.z:5.1f}) | "
+                    f"{'grounded' if player.grounded else 'airborne'} | "
                     f"playhead {screen.time:6.2f}s / {screen.duration:.2f}s | "
                     f"{'playing' if screen.playing else 'stopped'}"
                 )
