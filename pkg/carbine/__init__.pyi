@@ -4,6 +4,8 @@ __version__: str
 
 # Permanent easter egg: one of the alien sayings, picked at random. No state change.
 def alien() -> str: ...
+def nick() -> str:
+    """A small Nick Eh 30 easter egg; rolls one line, touches nothing."""
 
 # A fresh chess board, with the rules in Rust.
 def chess() -> Chess: ...

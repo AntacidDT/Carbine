@@ -242,7 +242,33 @@ fn save_node(
     used: &mut HashSet<String>,
 ) -> Result<String, ProjectError> {
     let name = scene.name(id).map_err(core)?.to_owned();
-    let folder_name = unique_folder(&name, used);
+    let source_name = scene
+        .model(id)
+        .ok()
+        .flatten()
+        .and_then(|path| source_stem(&path))
+        .or_else(|| {
+            scene
+                .sound_source(id)
+                .ok()
+                .flatten()
+                .and_then(|path| source_stem(&path))
+        })
+        .or_else(|| {
+            scene
+                .video_source(id)
+                .ok()
+                .flatten()
+                .and_then(|path| source_stem(&path))
+        })
+        .or_else(|| {
+            scene
+                .texture(id)
+                .ok()
+                .flatten()
+                .and_then(|path| source_stem(&path))
+        });
+    let folder_name = unique_folder(source_name.as_deref().unwrap_or(&name), used);
     let folder = parent_dir.join(&folder_name);
     fs::create_dir_all(&folder).map_err(|error| io(&folder, error))?;
 
@@ -436,6 +462,15 @@ fn copy_asset(source: &str, folder: &Path, stem: &str) -> Option<String> {
     let target = folder.join(&name);
     fs::copy(source, &target).ok()?;
     Some(name)
+}
+
+/// A node that wears a file is named after that file on disk, not after the
+/// script handle. A generated body with no source keeps its own name.
+fn source_stem(path: &str) -> Option<String> {
+    Path::new(path)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .map(str::to_owned)
 }
 
 fn unique_folder(name: &str, used: &mut HashSet<String>) -> String {

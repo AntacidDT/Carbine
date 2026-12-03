@@ -476,3 +476,30 @@ def test_the_alien_answers():
         "SHES UNBEATABLE? ALMOST, WITH THE SOLE EXCEPTION OF ME!",
     }
     assert {carbine.alien() for _ in range(40)} <= sayings
+
+
+def test_a_hidden_nick_kind_warns_without_advertising_itself(capfd):
+    assert "NickEh30" not in carbine.kinds()
+    node = carbine.new("NickEh30")
+    try:
+        out = capfd.readouterr().err
+        assert (
+            "[HELP] YOU LET WHOM JOIN? NOT THAT DUDE FROM GTA VI PLEASE \n"
+            "DO NOT LET THIS TORTURE HAPPEN!"
+        ) in out
+        assert node.kind == "cube"
+        assert node.name == "Nick Eh 30"
+    finally:
+        node.destroy()
+
+
+def test_nick_answers_too():
+    sayings = {
+        "Hey guys, Nick Eh 30 here — stay positive!",
+        "It's Nick Eh 30, and we're not done yet.",
+        "Stay positive. Keep grinding.",
+        "Thanks for the support, eh?",
+        "Another win for the positive squad.",
+        "Nick Eh 30 — still got it.",
+    }
+    assert {carbine.nick() for _ in range(40)} <= sayings

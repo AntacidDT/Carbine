@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>transform</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #DDF7EA; stroke: #00A86B; }
+    .accent-stroke { stroke: #00A86B; }
+  </style>
+  <path d="M12 52 48 16M38 16h10v10M12 52V39M12 52h13"/><path d="m12 52 17-17M48 16l7-7M48 16l7 7"/>
+</svg>

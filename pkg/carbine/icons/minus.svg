@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>minus</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E9EDF1; stroke: #77818D; }
+    .accent-stroke { stroke: #77818D; }
+  </style>
+  <path d="M10 32h44"/>
+</svg>

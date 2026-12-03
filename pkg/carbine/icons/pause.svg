@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>pause</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E9EDF1; stroke: #77818D; }
+    .accent-stroke { stroke: #77818D; }
+  </style>
+  <rect x="15" y="10" width="12" height="44" rx="3" class="accent-fill"/><rect x="37" y="10" width="12" height="44" rx="3" class="accent-fill"/>
+</svg>

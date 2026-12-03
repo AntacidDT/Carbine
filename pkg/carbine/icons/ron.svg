@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>ron</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
+    .accent-stroke { stroke: #F28C28; }
+  </style>
+  <path d="M15 7h23l12 12v38H15a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z"/><path d="M38 7v13h12M21 43V29h9a5 5 0 0 1 0 10h-9m9 0 7 4M39 29h5a6 6 0 0 1 0 12h-5"/>
+</svg>

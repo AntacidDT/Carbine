@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>material</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
+    .accent-stroke { stroke: #F28C28; }
+  </style>
+  <path d="m32 7 23 13v24L32 57 9 44V20L32 7Z"/><path d="m9 20 23 13 23-13M32 33v24" /><path d="m32 7 0 26" class="accent-stroke"/>
+</svg>

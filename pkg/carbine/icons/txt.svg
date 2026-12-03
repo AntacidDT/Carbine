@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>txt</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E9EDF1; stroke: #77818D; }
+    .accent-stroke { stroke: #77818D; }
+  </style>
+  <path d="M15 7h23l12 12v38H15a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z"/><path d="M38 7v13h12M20 31h24M20 39h24M20 47h17"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>py</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E2F0FF; stroke: #3987D7; }
+    .accent-stroke { stroke: #3987D7; }
+  </style>
+  <path d="M32 7c-11 0-13 5-13 12v7h20v4H13c-5 0-8 4-8 10v5c0 7 5 11 12 11h7v-9c0-6 4-10 10-10h13c7 0 10-5 10-12v-6c0-8-5-12-13-12H32Z"/><circle cx="25" cy="15" r="2" class="accent-fill"/><path d="M32 57c11 0 13-5 13-12v-7H25v-4h26c5 0 8-4 8-10v-5c0-7-5-11-12-11h-7v9c0 6-4 10-10 10H17C10 27 7 32 7 39v6c0 8 5 12 13 12h12Z" opacity=".0"/>
+</svg>

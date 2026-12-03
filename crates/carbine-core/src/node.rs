@@ -518,6 +518,21 @@ impl Scene {
             return self.create_seat(name, parent, drives);
         }
 
+        // Hidden kind: no catalogue entry, no Shift+A, but a script can ask for
+        // it. The warning is deliberately loud and exactly as written in canon.
+        if kind == "nickeh30" {
+            eprintln!(
+                "[HELP] YOU LET WHOM JOIN? NOT THAT DUDE FROM GTA VI PLEASE \nDO NOT LET THIS TORTURE HAPPEN!"
+            );
+            let data = primitives::build("cube").ok_or(SceneError::MissingComponent)?;
+            return Ok(self.spawn(
+                "cube",
+                Some(name.unwrap_or_else(|| "Nick Eh 30".to_owned())),
+                parent,
+                data,
+            ));
+        }
+
         let Some(data) = primitives::build(&kind) else {
             return Err(SceneError::UnknownKind(kind));
         };

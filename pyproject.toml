@@ -8,6 +8,9 @@ description = "Carbine Engine: a Rust core with Python scripting"
 requires-python = ">=3.14"
 dynamic = ["version"]
 
+[project.optional-dependencies]
+editor = ["PySide6>=6.12,<7"]
+
 [project.scripts]
 carbine-editor = "carbine.editor:main"
 
@@ -16,4 +19,7 @@ manifest-path = "crates/carbine-native/Cargo.toml"
 module-name = "carbine._native"
 python-source = "pkg"
 features = ["extension-module"]
-include = [{ path = "crates/carbine-render/assets/LICENSE-DejaVu.txt", format = "wheel" }]
+include = [
+    { path = "crates/carbine-render/assets/LICENSE-DejaVu.txt", format = "wheel" },
+    { path = "pkg/carbine/icons/*.svg", format = "wheel" },
+]

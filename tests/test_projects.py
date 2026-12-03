@@ -79,8 +79,8 @@ def test_a_project_is_a_folder_of_objects(quiet, tone, tmp_path):
     assert (out / "World" / "object.ron").is_file()
     assert (out / "World" / "Crate" / "object.ron").is_file()
     assert (out / "World" / "Crate" / "geometry.glb").is_file()
-    assert (out / "World" / "Tone" / "audio.wav").is_file()
-    assert (out / "World" / "Tone" / "object.ron").is_file()
+    assert (out / "World" / "tone" / "audio.wav").is_file()
+    assert (out / "World" / "tone" / "object.ron").is_file()
     assert (out / "Field" / "object.ron").is_file()
     assert (out / "Label" / "object.ron").is_file()
 

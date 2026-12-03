@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>md</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E2F0FF; stroke: #3987D7; }
+    .accent-stroke { stroke: #3987D7; }
+  </style>
+  <path d="M15 7h23l12 12v38H15a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z"/><path d="M38 7v13h12M18 42V30l7 8 7-8v12M38 42V30h4a6 6 0 0 1 0 12h-4Z"/>
+</svg>

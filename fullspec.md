@@ -843,7 +843,9 @@ MyWorld/
 - A node with geometry writes a `geometry.glb` (through `carbine-glb`); the node
   keeps its kind and transform when loaded, not a model anchor.
 - A sound writes the audio it plays as `audio.wav` or `audio.mp3`.
-- A video writes `video.mp4`; a skin writes `texture.ktx2`.
+- A node wearing a file is named after that file's stem in the folder tree;
+  a generated body with no source keeps its own name. Audio with no source is
+  just `object.ron`; with a source it writes the `.wav`/`.mp3` it came from.
 - `object.ron` carries the knobs a model or audio container cannot: kind, transform,
   color, opacity, visibility, motion, collision, terrain/sound/video/particles/text/
   entity settings.
@@ -926,7 +928,10 @@ film on the pixel overlay; a world `new("Video")` puts it in the map. Both share
 decoder, the mixer and the per-node frame texture.
 
 ### Longer horizon
-Enginebay (editor — see §19), self-hosted accounts and five-player P2P.
+Enginebay (editor — see §19), self-hosted accounts and five-player P2P. The
+permanent easter eggs `carbine.alien()` and `carbine.nick()` live here too, as
+does the hidden `new("NickEh30")` kind — a cube with a loud [HELP] warning,
+kept out of `kinds()` and the editor's Add menu.
 
 ---
 
@@ -956,7 +961,12 @@ gold — plus hex `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`.
   core rules.
 ## 19. Enginebay (desktop editor)
 
-`python -m carbine.editor` (or `carbine-editor`) opens Enginebay, a Tk desktop
+The complete editor specification lives in **`enginebay-fullspec.md`** — layout,
+style tokens, keyboard model, dock panels, properties, easter eggs,
+limits and verification. The summary below stays as the quick reference.
+
+`python -m carbine.editor` (or `carbine-editor`) opens Enginebay, a Qt for Python
+desktop
 window with the engine's own offscreen renderer in the middle. It eats its own
 dogfood: every content verb is a public Python call. Adding a node calls
 `carbine.new(kind)`, the tree walks `carbine.objects()` and each handle's

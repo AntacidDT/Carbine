@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>light</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #FFF5D5; stroke: #E5B323; }
+    .accent-stroke { stroke: #E5B323; }
+  </style>
+  <path d="M32 8a16 16 0 0 0-9 29c3 2 4 5 4 8h10c0-3 1-6 4-8a16 16 0 0 0-9-29Z"/><path d="M27 50h10M29 56h6M32 2v3M7 24l5 2M52 26l5-2"/>
+</svg>

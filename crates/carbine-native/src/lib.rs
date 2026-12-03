@@ -505,6 +505,25 @@ fn project_error(error: carbine_project::ProjectError) -> PyErr {
 
 /// A word from the aliens. Each call rolls one out of the canon; the scene is not
 /// touched, so a script can ask whenever it likes without changing the game.
+/// A small nod to the streamer. Like the alien, it touches nothing in the
+/// scene and rolls from the wall clock so no engine seed moves forward.
+#[pyfunction]
+fn nick() -> &'static str {
+    const WORDS: &[&str] = &[
+        "Hey guys, Nick Eh 30 here — stay positive!",
+        "It's Nick Eh 30, and we're not done yet.",
+        "Stay positive. Keep grinding.",
+        "Thanks for the support, eh?",
+        "Another win for the positive squad.",
+        "Nick Eh 30 — still got it.",
+    ];
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|time| time.as_nanos() as u64)
+        .unwrap_or(0x3030_5EED_1234_0001);
+    WORDS[(nanos as usize) % WORDS.len()]
+}
+
 #[pyfunction]
 fn alien() -> &'static str {
     const WORDS: &[&str] = &[
@@ -886,6 +905,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(monitor_hz, module)?)?;
     module.add_function(wrap_pyfunction!(fps_limit, module)?)?;
     module.add_function(wrap_pyfunction!(alien, module)?)?;
+    module.add_function(wrap_pyfunction!(nick, module)?)?;
     module.add_function(wrap_pyfunction!(save_project, module)?)?;
     module.add_function(wrap_pyfunction!(load_project, module)?)?;
     module.add_function(wrap_pyfunction!(chess, module)?)?;

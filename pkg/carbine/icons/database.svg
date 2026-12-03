@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>database</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #E2F0FF; stroke: #3987D7; }
+    .accent-stroke { stroke: #3987D7; }
+  </style>
+  <ellipse cx="32" cy="14" rx="22" ry="8"/><path d="M10 14v36c0 5 10 8 22 8s22-3 22-8V14M10 32c0 5 10 8 22 8s22-3 22-8"/>
+</svg>

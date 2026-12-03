@@ -101,7 +101,9 @@ fixed black one. Orange is an accent for state, never chrome.
 ## Current Enginebay layout (from the supplied wireframe)
 
 Light/dark mode uses Moo-style semantic tokens; the top-bar toggle rotates a
-hand-drawn sun/moon while a full-window wiper swaps the palette underneath.
+hand-drawn sun/moon while an alpha-masked circular reveal grows out of the
+button with eased motion, showing the old theme outside the circle until it is
+fully covered.
 Typography is IBM Plex Sans (10 pt) with IBM Plex Mono for numbers and code —
 a Google Fonts pairing already installed locally, chosen over a heavier display
 face. Top bar with File/Edit/Tools; one big viewport; right column split into

@@ -164,7 +164,11 @@ Update after every chunk. No commits unless asked.
 - [x] Projects on disk: `saveProject`/`loadProject` mirror the scene as folders;
   geometry `.glb`, audio `.wav`/`.mp3`, video `.mp4`, skins `.ktx2`, knobs RON.
 - [x] Demo: `examples/pawn_walk.py` walks the MIT `carbinepawn.glb` as the player through a seeded scatter of crates and balls in a default World.
-- [x] PERMANENT easter egg: `carbine.alien()` rolls one of seven alien sayings — with thanks to Witty Alien. Do not remove.
+- [x] PERMANENT easter eggs: `carbine.alien()` rolls one of seven alien sayings —
+  with thanks to Witty Alien — and `carbine.nick()` rolls a small Nick Eh 30
+  line. Neither touches the scene or any engine seed. A hidden `new("NickEh30")`
+  kind — absent from `carbine.kinds()` and Shift+A — spawns a cube named
+  "Nick Eh 30" and prints the exact [HELP] warning. Do not remove.
 
 - [x] Demos grab the pointer correctly: `carbine.grabMouse(True)` is called; the
   old `carbine.grabMouse = True` only shadowed the function, so mouse look never
@@ -177,7 +181,10 @@ Update after every chunk. No commits unless asked.
   solver work and did the same job. A/V sync now follows the mixer clock while it
   is within a second of the playhead instead of re-seeking the voice on drift.
 
-- [x] Enginebay MVP: `pkg/carbine/editor.py` — desktop Tk editor that uses only
+- [x] Enginebay ported to Qt for Python (PySide6): QSS tokens, QImage viewport,
+  QSocketNotifier terminal, Qt shortcuts and a QPainter circular theme reveal.
+  The Tk prototype modules remain as legacy but are no longer imported.
+- [x] Enginebay MVP: `pkg/carbine/editor.py` — desktop editor that uses only
   public API calls (`objects()`, `new`, handle properties, `saveProject`,
   `loadProject`, `player()`, `camera()`). Added `carbine.objects()` to enumerate
   the authored scene tree and a `carbine-editor` console script. Style pass:
@@ -195,13 +202,62 @@ Update after every chunk. No commits unless asked.
   always black. Renderer already consumed it; only the binding was missing.
 - [x] Enginebay keyboard pass: neutral light-first chrome with no decorative
   labels, no Play button (F5), flat mode tabs (Layout/Build/Animate/Script/+),
-  `F3` command palette, `Shift+A` add picker, modal `G`/`R`/`S` transforms,
-  `X` delete, `F` frame, `T` tool rail, `N` right column, Ctrl+S/O/N.
+  `F3` command palette, `Shift+A` in-place Object/Text File menu, modal
+  `G`/`R`/`S` transforms, `X` delete, `F` frame, `N` right column, Ctrl+S/O/N.
   Viewport: left-click picks the nearest object by depth, drag translates it;
-  a nine-tool rail sits on the viewport's left edge with hand-drawn icons.
+  the viewport tool rail was removed; tools are keyboard-driven.
   Terminal: the text pane is the terminal, one key handler to the pty, no entry
   line, and `TIOCSWINSZ` on resize. Usage: live CPU, RSS, FPS, frame ms, clock,
   ticks and node count, with semantic warning/error/success colors.
+
+- [x] `enginebay-fullspec.md`: the complete Enginebay specification — every
+  panel, keybinding, widget, style token, easter egg and known limit.
+
+- [x] Enginebay modern pass: transparent top-right axis gizmo, independent tool
+  buttons on the viewport's right edge, flat underlined mode tabs, tighter
+  properties, richer light surfaces, dark terminal/REPL, Script-only dock
+  panels, default pitched camera with a faint grid. Outliner expansion survives
+  refresh; dragging a collidable body calls `carbine.step(0)` so the solver
+  refuses to shove it under the floor.
+
+- [x] Enginebay spec v2 pass: Viewport/Code workspaces, Scene as a real folder
+  viewer with drawn file symbols, 3D engine grid + orange selection outline,
+  Shift+` fly mode, G/R/S with X/Y/Z axis lock and numeric entry, Konsole
+  embedding attempt with pty fallback, Code workspace with VS Code layout.
+
+- [x] Enginebay visual spec v3: dark KDE/Blender/VS Code palette and typography,
+  72/28 Build split with 42/58 right column, 22/46/32 Code split, file-info
+  metadata panel, viewport pill/camera readout/shortcut caption, 24 px Blender
+  numeric fields with units, active-pane focus borders.
+
+- [x] Object dragging now snaps faces to nearby bodies after the solver step,
+  so held objects click onto neighbours instead of merely intersecting them.
+
+- [x] Shift+A is now an in-place Blender-style menu (Object → kinds, Text File
+  → Python/Markdown/Text) with drawn icons and real file creation. Fly mode
+  locks the pointer on click and WASD/mouse now move the camera. The viewport
+  tool rail is gone.
+
+- [x] Clicking an object selects only; G is the sole entry into movement.
+  Selection outline upgraded to glowing edge bars with corner handles.
+
+- [x] Fly sensitivity reduced: mouse rotation uses 0.12 per pixel instead of the
+  orbit drag factor, WASD speed lowered to 3.5 m/s.
+
+- [x] Saved objects with a source are named after that source's stem in the
+  project folder tree; generated objects keep their own names. Audio with no
+  source stays `object.ron`; with one it writes the `.wav`/`.mp3` it came from.
+
+- [x] Scene viewer draws saved object folders as their object kind, not as
+  folder shapes; container folders still use the folder symbol.
+
+- [x] Scene/Add icons redrawn as filled modern glyphs: shaded cube, play video,
+  speaker, picture frame, folder, and folded document sheets with semantic
+  `.py`/`.txt`/`.md`/`.ron` colours.
+
+- [x] Extracted the user's 44-icon Carbine SVG pack into `pkg/carbine/icons/`
+  and wired it into the Scene viewer and Shift+A menu. Dark mode retints only
+  the neutral SVG stroke so accent colours stay intact.
 
 ## Current state
 

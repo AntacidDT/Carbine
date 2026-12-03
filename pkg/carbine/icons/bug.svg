@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>bug</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
+    .accent-stroke { stroke: #F28C28; }
+  </style>
+  <path d="M22 25a10 10 0 0 1 20 0v19a10 10 0 0 1-20 0V25Z"/><path d="M32 15v39M22 29H9M42 29h13M22 41H9M42 41h13M22 21l-7-7M42 21l7-7"/>
+</svg>

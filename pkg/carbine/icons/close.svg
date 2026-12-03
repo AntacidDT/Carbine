@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>close</title>
+  <style>
+    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
+    .accent-stroke { stroke: #F28C28; }
+  </style>
+  <path d="m14 14 36 36M50 14 14 50"/>
+</svg>
