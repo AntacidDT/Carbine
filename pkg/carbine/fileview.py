@@ -51,6 +51,20 @@ def object_kind(folder: Path) -> str | None:
     return match.group(1) if match else None
 
 
+def object_meta(path: Path) -> tuple[str, str]:
+    """Name and kind from a saved object's `object.ron`."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return path.parent.name, "cube"
+    name = re.search(r'name:\s*"([^"]+)"', text)
+    kind = re.search(r'kind:\s*"([^"]+)"', text)
+    return (
+        name.group(1) if name else path.parent.name,
+        kind.group(1) if kind else "cube",
+    )
+
+
 def symbol_for(path: str) -> str:
     item = Path(path)
     suffix = item.suffix.lower()
@@ -252,54 +266,74 @@ class SymbolDelegate(QtWidgets.QStyledItemDelegate):
 
 
 class SceneView(QtWidgets.QWidget):
-    """Folder browser rooted at the current project folder."""
+    """A flat, realistic view of a project: objects and files, no World folder."""
 
     def __init__(self, root: str | os.PathLike[str], on_pick) -> None:
         super().__init__()
+        self.root = Path(root)
         self.on_pick = on_pick
-        self.model = QtWidgets.QFileSystemModel(self)
-        self.model.setRootPath(str(root))
-        self.model.setNameFilters([
-            "*.glb", "*.ktx2", "*.png", "*.jpg", "*.jpeg", "*.webp",
-            "*.mp4", "*.wav", "*.mp3", "*.py", "*.txt", "*.md", "*.ron", "*",
-        ])
-        self.model.setNameFilterDisables(False)
-        self.tree = QtWidgets.QTreeView(self)
-        self.tree.setModel(self.model)
-        self.tree.setRootIndex(self.model.index(str(root)))
-        self.tree.setHeaderHidden(True)
-        for column in (1, 2, 3):
-            self.tree.setColumnHidden(column, True)
-        for column in (1, 2, 3):
-            self.tree.setColumnHidden(column, True)
-        self.tree.setAlternatingRowColors(False)
-        self.tree.setItemDelegate(SymbolDelegate(Path(root)))
-        self.tree.clicked.connect(self.clicked)
-        self.tree.doubleClicked.connect(self.double_clicked)
         self.filter = QtWidgets.QLineEdit()
         self.filter.setPlaceholderText("Filter")
-        self.filter.textChanged.connect(self.filter_files)
+        self.filter.textChanged.connect(self.refresh)
+        self.tree = QtWidgets.QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setAlternatingRowColors(False)
+        self.tree.itemClicked.connect(self.clicked)
+        self.tree.itemDoubleClicked.connect(self.double_clicked)
+        self.tree.setIndentation(8)
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self.filter)
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.addLayout(top)
         layout.addWidget(self.tree)
+        self.refresh()
 
     def set_root(self, root: str | os.PathLike[str]) -> None:
-        self.model.setRootPath(str(root))
-        self.tree.setRootIndex(self.model.index(str(root)))
+        self.root = Path(root)
+        self.refresh()
 
-    def filter_files(self, text: str) -> None:
-        pattern = f"*{text}*" if text else "*"
-        self.model.setNameFilters([pattern])
-        self.tree.setRootIndex(self.model.index(self.model.rootPath()))
+    def refresh(self) -> None:
+        self.tree.clear()
+        needle = self.filter.text().lower().strip()
+        object_dirs = set()
+        for doc in sorted(self.root.rglob("object.ron")):
+            object_dirs.add(doc.parent)
+            name, kind = object_meta(doc)
+            if kind == "world":
+                continue  # the world itself is the scene, not a folder to open
+            if needle and needle not in name.lower() and needle not in kind.lower():
+                continue
+            icon = symbol_icon({
+                "video": "video", "sound": "sound",
+            }.get(kind, "cube"))
+            item = QtWidgets.QTreeWidgetItem([name])
+            item.setIcon(0, icon)
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, (str(doc), name, kind))
+            item.setToolTip(0, f"{name} · {kind}")
+            self.tree.addTopLevelItem(item)
 
-    def clicked(self, index) -> None:
-        self.on_pick(self.model.filePath(index))
+        for path in sorted(self.root.rglob("*")):
+            if not path.is_file() or path.name == "object.ron" or path.name == "project.ron":
+                continue
+            if any(parent in object_dirs for parent in path.parents):
+                continue
+            kind = symbol_for(str(path))
+            if needle and needle not in path.name.lower():
+                continue
+            item = QtWidgets.QTreeWidgetItem([path.name])
+            item.setIcon(0, symbol_icon(kind))
+            item.setData(0, QtCore.Qt.ItemDataRole.UserRole, (str(path), path.stem, kind))
+            item.setToolTip(0, str(path))
+            self.tree.addTopLevelItem(item)
 
-    def double_clicked(self, index) -> None:
-        self.on_pick(self.model.filePath(index), open_=True)
+    def clicked(self, item, _column) -> None:
+        path, name, kind = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+        self.on_pick(path, name, kind)
+
+    def double_clicked(self, item, _column) -> None:
+        path, _name, _kind = item.data(0, QtCore.Qt.ItemDataRole.UserRole)
+        self.on_pick(path, None, None, open_=True)
 
 
 def symbol_icon(kind: str, colour: str = "#E6E9EF", size: int = 22) -> QtGui.QIcon:

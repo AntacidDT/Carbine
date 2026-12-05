@@ -82,14 +82,15 @@ def stylesheet(mode: str) -> str:
     QWidget {{
         background: {p['PANEL']};
         color: {p['TEXT']};
-        font-family: "Inter", "Segoe UI", sans-serif;
+        font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
         font-size: 12px;
     }}
     QMainWindow, QDialog {{ background: {p['OUTER']}; }}
     QSplitter::handle {{ background: {p['BORDER']}; width: 1px; height: 1px; }}
 
     QMenuBar {{
-        background: {p['PANEL']};
+        background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+            stop:0 {p['SECTION']}, stop:1 {p['PANEL']});
         color: {p['TEXT']};
         border-bottom: 1px solid {p['BORDER']};
         padding: 0px 4px;
@@ -107,8 +108,10 @@ def stylesheet(mode: str) -> str:
     QToolButton, QPushButton {{
         background: {p['PANEL']};
         color: {p['TEXT']};
-        border: 1px solid transparent;
-        border-radius: 0px;
+        border: 1px solid {p['BORDER']};
+        border-top-color: {p['HOVER']};
+        border-bottom-color: {p['INPUT']};
+        border-radius: 2px;
         padding: 4px 10px;
     }}
     QToolButton:hover, QPushButton:hover {{ background: {p['SECTION']}; }}
@@ -142,15 +145,21 @@ def stylesheet(mode: str) -> str:
         background: {p['INPUT']};
         color: {p['TEXT']};
         border: 1px solid {p['BORDER']};
-        border-radius: 0px;
+        border-top-color: {p['INPUT']};
+        border-bottom-color: {p['HOVER']};
+        border-radius: 2px;
         padding: 3px 6px;
         min-height: 24px;
     }}
     QLineEdit:hover, QComboBox:hover {{ border-color: {p['HOVER']}; }}
     QLineEdit:focus, QComboBox:focus {{ border-color: {p['HOVER']}; outline: none; }}
-    QLineEdit#numericEntry {{ font-family: "JetBrains Mono", "Cascadia Mono", monospace; }}
+    QLineEdit#numericEntry {{ font-family: "IBM Plex Mono", "Cascadia Mono", monospace; }}
 
-    QFrame#panel, QWidget#propertiesRow, QWidget#rightWindow {{ background: {p['PANEL']}; border: none; }}
+    QFrame#panel, QWidget#propertiesRow, QWidget#rightWindow {{
+        background: {p['PANEL']};
+        border-top: 1px solid {p['HOVER']};
+        border-bottom: 1px solid {p['INPUT']};
+    }}
     QPushButton#panelHeader {{
         background: {p['SECTION']};
         color: {p['TEXT']};
@@ -168,8 +177,12 @@ def stylesheet(mode: str) -> str:
         letter-spacing: 1px;
     }}
     QLabel#secondary {{ color: {p['SECONDARY']}; }}
+    QLabel#axisX {{ color: {p['X']}; font-weight: 700; }}
+    QLabel#axisY {{ color: {p['Y']}; font-weight: 700; }}
+    QLabel#axisZ {{ color: {p['Z']}; font-weight: 700; }}
+    QFrame#sectionLine {{ color: {p['BORDER']}; background: {p['BORDER']}; max-height: 1px; }}
     QLabel#muted {{ color: {p['MUTED']}; }}
-    QLabel#unit {{ color: {p['MUTED']}; font-family: "JetBrains Mono", "Cascadia Mono", monospace; }}
+    QLabel#unit {{ color: {p['MUTED']}; font-family: "IBM Plex Mono", "Cascadia Mono", monospace; }}
     QToolButton#propertiesTab {{
         border: none;
         border-left: 3px solid transparent;
@@ -203,7 +216,7 @@ def stylesheet(mode: str) -> str:
         background: {p['CODE']};
         color: {p['TEXT']};
         border: none;
-        font-family: "JetBrains Mono", "Cascadia Mono", monospace;
+        font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
         font-size: 12px;
         selection-background-color: {p['HOVER']};
     }}
@@ -212,6 +225,8 @@ def stylesheet(mode: str) -> str:
     QWidget#viewport {{
         background: {p['CODE']};
         border: 1px solid {p['BORDER']};
+        border-top-color: rgba(235, 122, 40, 90);
+        border-left-color: rgba(235, 122, 40, 55);
     }}
     QWidget#viewport[kbFocus="true"] {{
         border: 1px solid {p['ACCENT']};
@@ -240,7 +255,7 @@ def stylesheet(mode: str) -> str:
         color: {p['SECONDARY']};
         background: rgba(20, 22, 27, 170);
         padding: 2px 6px;
-        font-family: "JetBrains Mono", "Cascadia Mono", monospace;
+        font-family: "IBM Plex Mono", "Cascadia Mono", monospace;
         font-size: 11px;
     }}
     QStatusBar {{ background: {p['PANEL']}; color: {p['SECONDARY']}; border-top: 1px solid {p['BORDER']}; }}

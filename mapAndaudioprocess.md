@@ -259,6 +259,33 @@ Update after every chunk. No commits unless asked.
   and wired it into the Scene viewer and Shift+A menu. Dark mode retints only
   the neutral SVG stroke so accent colours stay intact.
 
+- [x] Stability pass: selection outline moved out of the scene into a Qt painted
+  overlay (projected edges + glow + corner handles). Added an end-to-end smoke
+  test covering launch, add/select, transform, fly, workspaces, REPL, save,
+  theme and rendering. Global shortcuts now ignore keys while a menu/dialog is
+  open.
+
+- [x] Enginebay usability pass: flat Scene view with no World folder, double-click
+  files open in Code, File → Import creates nodes via the public API, subtle
+  control bevel, 16 ms frame timer and 120 fps cap. Smoke test extended.
+
+- [x] `carbine.importBlend(path, object="name" | "all")` with a headless Blender
+  exporter: GLB per object, manifest of transforms, nodes created through
+  `carbine.new` with mesh collision. Enginebay File → Import Blender… uses it.
+  No bpy API and no runtime Blender dependency. fullspec.md updated.
+
+- [x] GUI import pass: File → Import Blender… lists object names from the .blend
+  via `carbine.blendObjects`, and the viewport accepts dropped files.
+
+- [x] Visual polish pass: IBM Plex Sans/Mono explicitly, uppercase section headers,
+  coloured X/Y/Z numeric tags, warm viewport edge, subtle QSS bevel.
+
+- [x] Transform inspector hairlines between position/rotation/size; live modal
+  axis chips in the viewport; Right Window rail uses SVG pack icons.
+
+- [x] Right Window keeps its SVG icon rail; viewport-focused keys 1–5 switch the
+  same panels and keep the rail selection in sync.
+
 ## Current state
 
 Map, audio and video are implemented and green. Map: core heightfield, analytic

@@ -25,6 +25,7 @@ import os
 import pty
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -44,7 +45,7 @@ KINDS = (
 GLOBAL_MODE = "dark"
 VIEW_W = 800
 VIEW_H = 450
-FRAME_MS = 33
+FRAME_MS = 16
 ANSI = re.compile(r"\x1b\[[0-9;?]*[a-zA-Z]|\x1b\][^\x07]*\x07|\x1b[=>()]")
 
 Qt = QtCore.Qt
@@ -106,6 +107,21 @@ class AxisGizmo(QtWidgets.QWidget):
         self.setFixedSize(76, 76)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 
+    def dragEnterEvent(self, event) -> None:
+        if event.mimeData().hasUrls():
+            event.acceptProposedAction()
+
+    def dropEvent(self, event) -> None:
+        for url in event.mimeData().urls():
+            path = url.toLocalFile()
+            if not path:
+                continue
+            if path.lower().endswith(".blend"):
+                self.app.import_blend_dialog(path)
+            else:
+                self.app.import_file(path)
+        event.acceptProposedAction()
+
     def paintEvent(self, event) -> None:
         painter = QtGui.QPainter(self)
         painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
@@ -140,6 +156,7 @@ class Viewport(QtWidgets.QWidget):
         self.last_pointer = None
         self.warping = False
         self.setMouseTracking(True)
+        self.setAcceptDrops(True)
         self.axis = AxisGizmo()
         self.axis.setParent(self)
         self.axis.raise_()
@@ -172,7 +189,74 @@ class Viewport(QtWidgets.QWidget):
             painter.drawLine(0, y, width, y)
         for x in range(0, width, 96):
             painter.drawLine(x, start, x, height)
+        self.draw_selection_overlay(painter)
         painter.end()
+
+    def draw_selection_overlay(self, painter: QtGui.QPainter) -> None:
+        node = self.app.selected
+        if node is None or not hasattr(node, "position") or not hasattr(node, "size"):
+            return
+        if node.name.startswith("__EB_"):
+            return
+        pos = vec_tuple(node.position)
+        size = vec_tuple(node.size)
+        points = []
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    point = (
+                        pos[0] + sx * size[0] * 0.5,
+                        pos[1] + sy * size[1] * 0.5,
+                        pos[2] + sz * size[2] * 0.5,
+                    )
+                    projected = self.app.project_point(point)
+                    if projected is not None:
+                        points.append(projected)
+        if len(points) != 8:
+            return
+        accent = QtGui.QColor(palette(GLOBAL_MODE)["ACCENT"])
+        glow = QtGui.QColor(accent)
+        glow.setAlpha(70)
+        painter.setPen(QtGui.QPen(glow, 5))
+        for a, b in ((0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6), (5, 7), (6, 7)):
+            painter.drawLine(
+                QtCore.QPointF(*points[a]), QtCore.QPointF(*points[b])
+            )
+        painter.setPen(QtGui.QPen(accent, 1.6))
+        for a, b in ((0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6), (5, 7), (6, 7)):
+            painter.drawLine(
+                QtCore.QPointF(*points[a]), QtCore.QPointF(*points[b])
+            )
+        painter.setBrush(accent)
+        painter.setPen(QtCore.Qt.PenStyle.NoPen)
+        for x, y in points:
+            painter.drawRect(QtCore.QRectF(x - 3, y - 3, 6, 6))
+        painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+        self.draw_transform_axes(painter)
+
+    def draw_transform_axes(self, painter: QtGui.QPainter) -> None:
+        transform = self.app.transform
+        if transform is None:
+            return
+        p = palette(GLOBAL_MODE)
+        painter.setPen(QtGui.QPen(QtGui.QColor(p["TEXT"]), 1))
+        font = painter.font()
+        font.setPointSize(9)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.drawText(12, 56, f"{transform['mode'].upper()}  ·  X / Y / Z")
+        for index, axis in enumerate("XYZ"):
+            colour = QtGui.QColor(p[axis])
+            active = transform.get("axis") == axis.lower()
+            fill = QtGui.QColor(colour)
+            fill.setAlpha(170 if active else 35)
+            box = QtCore.QRectF(12 + index * 26, 62, 22, 16)
+            painter.setBrush(QtGui.QBrush(fill))
+            painter.setPen(QtGui.QPen(colour, 1.2))
+            painter.drawRoundedRect(box, 2, 2)
+            painter.setPen(QtGui.QPen(QtGui.QColor(p["TEXT"]), 1))
+            painter.drawText(box, QtCore.Qt.AlignmentFlag.AlignCenter, axis)
+        painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.RightButton:
@@ -476,18 +560,19 @@ class Panel(QtWidgets.QFrame):
         self.body.setObjectName("propertiesRow")
         self.body_layout = QtWidgets.QVBoxLayout(self.body)
         self.body_layout.setContentsMargins(14, 0, 0, 4)
-        self.header = QtWidgets.QPushButton(f"▼ {title}")
+        self.header = QtWidgets.QPushButton(f"▼ {title.upper()}")
         self.header.setObjectName("panelHeader")
         self.header.clicked.connect(self.toggle)
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 2, 0, 2)
         layout.addWidget(self.header)
         layout.addWidget(self.body)
+        self.title = title
         self.open = True
 
     def toggle(self) -> None:
         self.open = not self.open
-        self.header.setText(("▼" if self.open else "►") + self.header.text()[1:])
+        self.header.setText(("▼" if self.open else "►") + self.title.upper())
         self.body.setVisible(self.open)
 
 
@@ -528,19 +613,21 @@ class NumberField(QtWidgets.QLineEdit):
 
 class Properties(QtWidgets.QWidget):
     TABS = (
-        ("◈", "Scene"), ("◆", "Object"), ("◎", "Physics"),
-        ("◌", "World"), ("☀", "Render"),
+        ("layers", "Scene"), ("cube", "Object"), ("collision", "Physics"),
+        ("atmosphere", "World"), ("material", "Render"),
     )
 
     def __init__(self, app) -> None:
         super().__init__()
         self.app = app
         self.tab = "Scene"
+        self.icons = {name: glyph for glyph, name in self.TABS}
         self.tabs = {}
         side = QtWidgets.QVBoxLayout()
         for glyph, name in self.TABS:
             button = QtWidgets.QToolButton()
-            button.setText(glyph)
+            button.setIcon(symbol_icon(glyph, size=20))
+            button.setToolTip(name)
             button.setObjectName("propertiesTab")
             button.setCheckable(True)
             button.setFixedSize(34, 30)
@@ -556,7 +643,7 @@ class Properties(QtWidgets.QWidget):
         self.scroll.setWidgetResizable(True)
         self.scroll.setWidget(holder)
         layout = QtWidgets.QHBoxLayout(self)
-        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(side)
         layout.addWidget(self.scroll)
         self.select_tab("Scene")
@@ -565,12 +652,20 @@ class Properties(QtWidgets.QWidget):
         self.tab = name
         for key, button in self.tabs.items():
             button.setChecked(key == name)
+        holder = getattr(self.app, "side_tab_icon", None)
+        if holder is not None:
+            glyph = self.icons.get(name, "cube")
+            holder.setPixmap(symbol_icon(glyph, size=18).pixmap(18, 18))
+        label = getattr(self.app, "side_tab_label", None)
+        if label is not None:
+            label.setText(name)
         self.refresh()
 
     def number(self, panel, label, value, setter) -> None:
         row = QtWidgets.QHBoxLayout()
         tag = QtWidgets.QLabel(label.split(".")[-1].upper() if "." in label else "")
-        tag.setObjectName("muted")
+        axis = label.split(".")[-1].upper()
+        tag.setObjectName({"X": "axisX", "Y": "axisY", "Z": "axisZ"}.get(axis, "muted"))
         tag.setFixedWidth(18)
         row.addWidget(tag)
         name = QtWidgets.QLabel(label)
@@ -630,7 +725,12 @@ class Properties(QtWidgets.QWidget):
         elif tab == "Object" and node is not None:
             panel = self.add_panel("Transform")
             self.text(panel, "Name", node.name, lambda v: setattr(node, "name", v))
-            for field in ("position", "rotationEuler", "size"):
+            for index, field in enumerate(("position", "rotationEuler", "size")):
+                if index:
+                    line = QtWidgets.QFrame()
+                    line.setFrameShape(QtWidgets.QFrame.Shape.HLine)
+                    line.setObjectName("sectionLine")
+                    panel.body_layout.addWidget(line)
                 if not hasattr(node, field):
                     continue
                 for axis, value in zip("xyz", vec_tuple(getattr(node, field))):
@@ -807,6 +907,46 @@ class ThemeButton(QtWidgets.QToolButton):
         painter.end()
 
 
+class CodeEditor(QtWidgets.QWidget):
+    """A small VS Code-like text tab opened from the Scene folder viewer."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__()
+        self.path = Path(path)
+        self.editable = self.path.suffix.lower() in (".py", ".txt", ".md", ".ron")
+        header = QtWidgets.QLabel(str(self.path))
+        header.setObjectName("secondary")
+        self.text = QtWidgets.QPlainTextEdit()
+        self.text.setObjectName("terminal")
+        self.text.setReadOnly(not self.editable)
+        if self.editable:
+            try:
+                self.text.setPlainText(self.path.read_text(encoding="utf-8"))
+            except OSError:
+                self.text.setPlainText("")
+        else:
+            self.text.setPlainText(
+                f"{self.path.name}\n{binary_size(self.path):,} bytes\n"
+                "Binary media — use Import to add it to the scene."
+            )
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.addWidget(header)
+        layout.addWidget(self.text)
+
+    def save(self) -> None:
+        if not self.editable:
+            return
+        self.path.write_text(self.text.toPlainText(), encoding="utf-8")
+
+
+def binary_size(path: Path) -> int:
+    try:
+        return path.stat().st_size
+    except OSError:
+        return 0
+
+
 # ---------------------------------------------------------------------------
 # Main window
 # ---------------------------------------------------------------------------
@@ -828,6 +968,7 @@ class Enginebay(QtWidgets.QMainWindow):
             carbine.saveProject(str(self.project_root))
         self.project = str(self.project_root)
         carbine.camera().mode = "perspective"
+        carbine.fpsCap = 120
         self.player = carbine.player()
         self.player.enabled = False
 
@@ -844,7 +985,6 @@ class Enginebay(QtWidgets.QMainWindow):
         self.fly_mode = False
         self.held_keys = set()
         self.numeric = None
-        self.outline_key = None
 
         QtWidgets.QApplication.instance().setStyleSheet(stylesheet(GLOBAL_MODE))
         self.build_chrome()
@@ -957,6 +1097,7 @@ class Enginebay(QtWidgets.QMainWindow):
         right = QtWidgets.QSplitter(Qt.Orientation.Vertical)
         right.setFixedWidth(380)
         scene_view = SceneView(self.project_root, self.pick_path)
+        self.scene_view = scene_view
         scene_view.setObjectName("scenePanel")
         right.addWidget(scene_view)
         props = QtWidgets.QWidget()
@@ -964,11 +1105,12 @@ class Enginebay(QtWidgets.QMainWindow):
         prop_layout = QtWidgets.QVBoxLayout(props)
         prop_layout.setContentsMargins(0, 0, 0, 0)
         selector_row = QtWidgets.QHBoxLayout()
+        self.side_tab_icon = QtWidgets.QLabel()
+        self.side_tab_label = QtWidgets.QLabel("Scene")
+        self.side_tab_label.setObjectName("sectionTitle")
+        selector_row.addWidget(self.side_tab_icon)
+        selector_row.addWidget(self.side_tab_label)
         selector_row.addStretch(1)
-        self.panel_choice = QtWidgets.QComboBox()
-        self.panel_choice.addItems(["Properties", "Procedural", "Modifiers", "etc."])
-        self.panel_choice.currentTextChanged.connect(self.select_side_panel)
-        selector_row.addWidget(self.panel_choice)
         prop_layout.addLayout(selector_row)
         self.properties = Properties(self)
         prop_layout.addWidget(self.properties)
@@ -1028,6 +1170,7 @@ class Enginebay(QtWidgets.QMainWindow):
         layout.addWidget(top, 68)
         dock = QtWidgets.QTabWidget()
         dock.setObjectName("dock")
+        self.code_dock = dock
         self.code_repl = Repl(self)
         self.code_repl.setObjectName("codePanel")
         self.code_output = Output()
@@ -1038,15 +1181,17 @@ class Enginebay(QtWidgets.QMainWindow):
         layout.addWidget(dock, 32)
         return page
 
-    def pick_path(self, path: str, open_: bool = False) -> None:
-        name = Path(path).stem
-        if name == Path(self.project_root).name:
-            self.clear_selection()
+    def pick_path(self, path: str, name: str | None = None,
+                  kind: str | None = None, open_: bool = False) -> None:
+        if open_:
+            self.open_in_code(path)
             return
+        name = name or Path(path).stem
         for node in self.all_nodes():
             if node.name == name:
                 self.select_node(node)
                 return
+        self.clear_selection()
 
     def all_nodes(self):
         def walk(node):
@@ -1072,6 +1217,92 @@ class Enginebay(QtWidgets.QMainWindow):
                 pane.setProperty("kbFocus", active)
                 pane.style().polish(pane)
 
+    def current_code_editor(self) -> CodeEditor | None:
+        dock = getattr(self, "code_dock", None)
+        if dock is None:
+            return None
+        widget = dock.currentWidget()
+        return widget if isinstance(widget, CodeEditor) else None
+
+    def open_in_code(self, path: str) -> None:
+        """Open a clicked file in Enginebay's Code workspace."""
+        self.select_mode("Code")
+        dock = self.code_dock
+        for index in range(dock.count()):
+            if dock.widget(index).property("filePath") == path:
+                dock.setCurrentIndex(index)
+                return
+        editor = CodeEditor(path)
+        editor.setProperty("filePath", path)
+        dock.addTab(editor, Path(path).name)
+        dock.setCurrentWidget(editor)
+
+    def import_blend_dialog(self, path: str | None = None) -> None:
+        if path is None:
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(
+                self, "Import Blender scene", str(Path.home()), "Blender (*.blend)"
+            )
+        if not path:
+            return
+        try:
+            names = carbine.blendObjects(path)
+        except (ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.warning(self, "Enginebay", str(error))
+            return
+        choices = ["all"] + names
+        choice, accepted = QtWidgets.QInputDialog.getItem(
+            self, "Import Blender", "Object:", choices, 0, False
+        )
+        if not accepted or not choice:
+            return
+        try:
+            result = carbine.importBlend(path, object=choice)
+        except (ValueError, RuntimeError) as error:
+            QtWidgets.QMessageBox.warning(self, "Enginebay", str(error))
+            return
+        created = result if isinstance(result, list) else [result]
+        if created:
+            self.select_node(created[0])
+        for view in (getattr(self, "scene_view", None), getattr(self, "code_scene", None)):
+            if view is not None:
+                view.refresh()
+        self.log(f"Imported {len(created)} Blender object(s)", "success")
+
+    def import_file(self, path: str | None = None) -> None:
+        if path is None:
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(
+                self, "Import file", str(Path.home())
+            )
+        if not path:
+            return
+        source = Path(path)
+        destination = self.project_root / source.name
+        try:
+            shutil.copy2(source, destination)
+        except OSError as error:
+            QtWidgets.QMessageBox.warning(self, "Enginebay", str(error))
+            return
+        suffix = source.suffix.lower()
+        node = None
+        if suffix == ".glb":
+            node = carbine.new("model", name=source.stem)
+            node.model = str(destination)
+        elif suffix == ".mp4":
+            node = carbine.new("Video", name=source.stem)
+            node.source = str(destination)
+        elif suffix in (".wav", ".mp3"):
+            node = carbine.new("Sound", name=source.stem)
+            node.source = str(destination)
+        elif suffix in (".ktx2", ".png", ".jpg", ".jpeg", ".webp", ".tga", ".bmp"):
+            node = carbine.new("cube", name=source.stem)
+            node.texture = str(destination)
+        if node is not None:
+            self.select_node(node)
+        for view in (getattr(self, "scene_view", None), getattr(self, "code_scene", None)):
+            if view is not None:
+                view.refresh()
+        self.log(f"Imported {destination.name}", "success")
+
     def about(self) -> None:
         QtWidgets.QMessageBox.information(
             self, "Enginebay", "Carbine Enginebay — built with Carbine's own Python API."
@@ -1083,7 +1314,6 @@ class Enginebay(QtWidgets.QMainWindow):
             self.properties.refresh()
         self.dirty_props = False
         self.fly_step()
-        self.update_outline()
         carbine.render()
         self.viewport.set_frame(carbine.readPixels())
         self.viewport.update()
@@ -1213,86 +1443,7 @@ class Enginebay(QtWidgets.QMainWindow):
                 line.transparent = 90
                 line.anchored = True
                 line.collision = False
-        self.outline_edges = []
-        self.outline_handles = []
-        self.outline_glows = []
-        for n in range(12):
-            edge = carbine.new("cube", name=f"__EB_Outline_Edge_{n}")
-            edge.color = "#EB7A28"
-            edge.anchored = True
-            edge.collision = False
-            edge.visible = False
-            self.outline_edges.append(edge)
-            glow = carbine.new("cube", name=f"__EB_Outline_Glow_{n}")
-            glow.color = "#F58B3B"
-            glow.transparent = 60
-            glow.anchored = True
-            glow.collision = False
-            glow.visible = False
-            self.outline_glows.append(glow)
-        for n in range(8):
-            handle = carbine.new("sphere", name=f"__EB_Outline_Handle_{n}")
-            handle.color = "#FFB35C"
-            handle.anchored = True
-            handle.collision = False
-            handle.visible = False
-            self.outline_handles.append(handle)
-        self.outline_nodes = self.outline_edges + self.outline_glows + self.outline_handles
-
-    def update_outline(self) -> None:
-        if not self.outline_nodes:
-            return
-        node = self.selected
-        if node is None or not hasattr(node, "position") or node.name.startswith("__EB_"):
-            if self.outline_key != "none":
-                for part in self.outline_nodes:
-                    part.visible = False
-                self.outline_key = "none"
-            return
-        pos = vec_tuple(node.position)
-        size = vec_tuple(getattr(node, "size", (1, 1, 1)))
-        lo = [pos[i] - size[i] * 0.5 for i in range(3)]
-        hi = [pos[i] + size[i] * 0.5 for i in range(3)]
-        key = (
-            tuple(round(v, 4) for v in pos),
-            tuple(round(v, 4) for v in size),
-        )
-        if key == self.outline_key:
-            return
-        self.outline_key = key
-
-        edges = []
-        for a, b in ((0, 1), (0, 2), (1, 2)):
-            axis = next(i for i in range(3) if i not in (a, b))
-            for sa in (0, 1):
-                for sb in (0, 1):
-                    centre = [0.0, 0.0, 0.0]
-                    centre[a] = lo[a] if sa == 0 else hi[a]
-                    centre[b] = lo[b] if sb == 0 else hi[b]
-                    centre[axis] = (lo[axis] + hi[axis]) * 0.5
-                    scale = [size[i] * 0.03 + 0.05 for i in range(3)]
-                    scale[axis] = size[axis] + 0.05
-                    edges.append((centre, scale))
-
-        for index, (edge, glow) in enumerate(zip(self.outline_edges, self.outline_glows)):
-            centre, scale = edges[index]
-            edge.visible = True
-            edge.position = tuple(centre)
-            edge.scale = tuple(scale)
-            glow.visible = True
-            glow.position = tuple(centre)
-            glow.scale = tuple(v + 0.035 for v in scale)
-
-        for index, handle in enumerate(self.outline_handles):
-            corner = [
-                lo[0] if index & 1 == 0 else hi[0],
-                lo[1] if index & 2 == 0 else hi[1],
-                lo[2] if index & 4 == 0 else hi[2],
-            ]
-            handle.visible = True
-            handle.position = tuple(corner)
-            radius = max(0.12, min(size) * 0.1)
-            handle.scale = (radius, radius, radius)
+        self.outline_nodes = []
 
     def toggle_fly(self) -> None:
         self.fly_mode = not self.fly_mode
@@ -1407,6 +1558,19 @@ class Enginebay(QtWidgets.QMainWindow):
         self.aim_camera()
 
     # ---- picking and transforms ----------------------------------------
+    def project_point(self, point) -> tuple[float, float] | None:
+        position, forward, right, up = self.camera_basis()
+        relative = sub(point, position)
+        depth = dot(relative, forward)
+        if depth <= 0.0:
+            return None
+        width = max(self.viewport.width(), 1)
+        height = max(self.viewport.height(), 1)
+        half_fov = math.tan(math.radians(carbine.camera().fov) * 0.5)
+        x = width * 0.5 + dot(relative, right) / (depth * half_fov) * height * 0.5
+        y = height * 0.5 - dot(relative, up) / (depth * half_fov) * height * 0.5
+        return x, y
+
     def camera_basis(self):
         camera = carbine.camera()
         position = vec_tuple(camera.position)
@@ -1576,7 +1740,9 @@ class Enginebay(QtWidgets.QMainWindow):
         self.transform = None
         self.drag_object = None
         if not transform:
+            self.viewport.update()
             return
+        self.viewport.update()
         node = transform["node"]
         node.position = transform["position"]
         if hasattr(node, "rotationEuler"):
@@ -1588,6 +1754,7 @@ class Enginebay(QtWidgets.QMainWindow):
     def confirm_transform(self) -> None:
         if self.transform:
             self.log("Transform applied", "success")
+        self.viewport.update()
         self.transform = None
         self.drag_object = None
 
@@ -1641,6 +1808,13 @@ class Enginebay(QtWidgets.QMainWindow):
             return False
         if event.type() != QtCore.QEvent.Type.KeyPress:
             return False
+        # A popup menu or dialog owns the keyboard. Global editor shortcuts must
+        # not delete objects or start transforms while the user is choosing.
+        if any(
+            isinstance(top, (QtWidgets.QMenu, QtWidgets.QDialog)) and top.isVisible()
+            for top in QtWidgets.QApplication.topLevelWidgets()
+        ):
+            return False
         focus = self.focusWidget()
         typing = isinstance(focus, (QtWidgets.QLineEdit, QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit))
         key = event.key()
@@ -1673,7 +1847,13 @@ class Enginebay(QtWidgets.QMainWindow):
                 self.toggle_fly()
             self.cancel_transform(); self.clear_selection(); return True
         if control and key == Qt.Key.Key_S:
-            self.save_project(); return True
+            editor = self.current_code_editor()
+            if editor is not None:
+                editor.save()
+                self.log(f"Saved {editor.path.name}", "success")
+            else:
+                self.save_project()
+            return True
         if control and key == Qt.Key.Key_O:
             self.open_project(); return True
         if control and key == Qt.Key.Key_N:
@@ -1682,11 +1862,28 @@ class Enginebay(QtWidgets.QMainWindow):
             self.add_menu()
             return True
 
+        # With the viewport focused, 1..5 switch the Right Window panel.
+        focus = self.focusWidget()
+        if (
+            not self.player.enabled and self.transform is None and not self.fly_mode
+            and (focus is self.viewport or self.viewport.isAncestorOf(focus))
+        ):
+            tab = {
+                Qt.Key.Key_1: "Scene", Qt.Key.Key_2: "Object",
+                Qt.Key.Key_3: "Physics", Qt.Key.Key_4: "World",
+                Qt.Key.Key_5: "Render",
+            }.get(key)
+            if tab:
+                self.properties.select_tab(tab)
+                self.log(f"Panel: {tab}")
+                return True
+
         # Modal transforms own X/Y/Z and numeric typing while active.
         if self.transform is not None:
             if key in (Qt.Key.Key_X, Qt.Key.Key_Y, Qt.Key.Key_Z):
                 axis = chr(key)
                 self.transform["axis"] = axis.lower()
+                self.viewport.update()
                 self.log(f"Axis locked: {axis}", "warning")
                 return True
             if key in (Qt.Key.Key_Period, Qt.Key.Key_Minus) or Qt.Key.Key_0 <= key <= Qt.Key.Key_9:

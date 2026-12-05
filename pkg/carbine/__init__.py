@@ -3,6 +3,7 @@ import sys
 from types import ModuleType
 
 from . import _native
+from .blender import blend_objects as blendObjects, import_blend as importBlend
 from ._native import (
     Atmosphere,
     Action,
@@ -196,6 +197,8 @@ __all__ = [
     "fpsLimit",
     "grabMouse",
     "handlingTypes",
+    "importBlend",
+    "blendObjects",
     "init",
     "injectButton",
     "injectKey",

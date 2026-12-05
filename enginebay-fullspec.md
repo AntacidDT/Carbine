@@ -30,8 +30,8 @@ The shell is dark, crisp and low-glare: `#181A1F` outer, `#1E2128` panels,
 cards. Blender supplies the viewport/inspector organization; VS Code supplies
 the terminal/code feel; KDE/OpenChamber supplies the calm modern shell. Accent
 orange `#EB7A28` is used only for active Build-side state and selection; code
-focus uses `#38BDF8`. Sans is Inter/Segoe UI 12 px; mono is JetBrains/Cascadia
-12 px for numbers, paths and terminal text. Build workspace proportions are
+focus uses `#38BDF8`. Sans is IBM Plex Sans 12 px (Inter/Segoe UI are fallbacks); mono is IBM Plex
+Mono 12 px for numbers, paths and terminal text, with axis tags coloured X/Y/Z. Build workspace proportions are
 72% viewport / 28% right column, with hierarchy 42% / right window 58%. Code
 workspace is 22% hierarchy+file info / 46% framed viewport / 32% terminal,
 with REPL and Output beneath. Numeric fields are 24 px with axis tag, right
@@ -39,28 +39,35 @@ aligned tabular value and unit. The focused pane gets a 1.5 px accent border.
 
 ### Older spec v2 additions (superseded where they conflict)
 
-- **Scene is a real folder viewer** rooted at the project location. Symbols:
+- **Scene is a flat project view** rooted at the project location. Saved objects
+  appear directly by name/kind — no World folder to open. Real files appear as
+  files. Double-click opens a file in the Code workspace. Symbols:
   `.glb` cube, video shape, picture frame, yellow `.py`, yellow `.txt`, blue
   `.md`. A saved object folder is drawn as its **kind** (cube, video, sound),
   not as a folder; only real container folders use the folder symbol.
   `SceneView` hides the date/size columns and loads the user's SVG pack from
   `pkg/carbine/icons/`; on the dark shell the neutral SVG stroke is retinted to
   the theme foreground while accent colours are preserved.
-- **Viewport workspace** — viewport left, Scene folder viewer right-top, Right
+- **Viewport workspace** — viewport left, flat Scene viewer right-top, Right
   Window right-bottom, Output/Usage dock under the viewport.
 - **Code workspace** — Scene left, real terminal right, REPL + Output bottom.
+  Double-clicked files open as text tabs; Ctrl+S saves the active tab.
   The terminal tries to embed KDE Konsole via X11 foreign-window containers;
   where Konsole cannot be embedded, an in-process pty terminal takes over.
 - **3D grid** — actual engine cubes forming a floor grid, not a 2D overlay.
   Editor-only nodes are prefixed `__EB_` and removed before `saveProject`.
-- **Selection outline** — an orange Blender/Roblox-style bounding box: twelve
-  edge bars, twelve translucent glow bars and eight spherical corner handles
-  follow the selected object. All are editor-only `__EB_` nodes.
+- **Import** — File → Import copies a file into the project folder and creates
+  the matching node through `carbine.new` (model, video, sound or texture).
+- **Selection outline** — an orange Blender/Roblox-style bounding box drawn by
+  `Viewport` in Qt: projected edges, a soft glow pass and corner handles. It is
+  not made of scene nodes, so it cannot alter or pollute a saved project.
 - **Fly mode** — Shift + ` toggles WASD + mouse flight; click the viewport to
   lock the pointer, Esc to release. Fly rotation uses a gentler 0.12 factor than
   orbit dragging, and WASD moves at 3.5 m/s.
 - **Modal transforms** — G move, R rotate, S scale; X/Y/Z lock an axis and
-  typing a number enters an exact value. Dragging calls `carbine.step(0)` so
+  typing a number enters an exact value. The viewport shows a live mode label
+  with coloured X/Y/Z chips, highlighting the locked axis. The Transform
+  inspector separates position, rotation and size with hairline rules. Dragging calls `carbine.step(0)` so
   collidable bodies cannot be pushed through the floor.
 
 ---

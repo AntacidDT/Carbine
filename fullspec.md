@@ -91,6 +91,7 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `player()` | The `Player` controller handle. |
 | `mouse()` | The `Mouse` read-only state. |
 | `objects()` | Top-level authored nodes as their real handles; the scene tree an editor walks. The root and the sun are settings and are excluded. |
+| `importBlend` | `importBlend(path, object="all", *, into=None) -> Object \| list[Object]`. Imports a Blender object by name, or every mesh with `"all"`. Blender runs headlessly as an authoring tool; the result is GLB and normal Carbine nodes. |
 | `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, light, model, vehicle, seat, driverSeat, terrain, sound, video, world, groundplane, skyceiling, sky, spawnpoint`. |
 | `collisionTypes()` | `["box", "sphere", "mesh"]`. |
 | `lightTypes()` | `["straight", "blocky"]` (shade-edge looks). |
@@ -934,6 +935,33 @@ does the hidden `new("NickEh30")` kind — a cube with a loud [HELP] warning,
 kept out of `kinds()` and the editor's Add menu.
 
 ---
+
+## 18a. Blender import
+
+`carbine.importBlend(path, object="all")` is the only Blender bridge. Blender is
+**not** a runtime dependency and `bpy` is never imported into Carbine. The call
+runs Blender in the background with a small exporter, which writes one GLB per
+requested object and a manifest of names and transforms. Carbine then creates
+every result with the ordinary public API:
+
+```python
+node = carbine.importBlend("scene.blend", object="Crate")
+nodes = carbine.importBlend("scene.blend", object="all")
+```
+
+- `object="Crate"` returns one `Object`; `object="all"` returns a list.
+- An unknown name raises `ValueError` listing the available objects.
+- Imported nodes are `model` nodes with `collision=True` and mesh collision.
+- GLB files are written under `~/Documents/Carbine Projects/Imports/<blend>_<hash>/`
+  unless `into=` names another folder. `saveProject()` copies them into the
+  project as usual.
+- Enginebay exposes this through **File → Import Blender…**, which lists the
+  `.blend`'s mesh objects in a picker (`all` plus each name) and calls the same
+  API. Files can also be dragged onto the viewport: `.blend` opens the picker,
+  other supported files go through the normal import path.
+- `carbine.blendObjects(path) -> list[str]` provides the names for that picker
+  without creating nodes.
+- No OBJ/STL conversion, no `bpy`-style `context`/`ops`/`data` layer.
 
 ## 19. Named colors
 

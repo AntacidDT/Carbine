@@ -407,6 +407,19 @@ def mouse() -> Mouse: ...
 # "sound", which plays a `.wav` or `.mp3` without drawing anything.
 # A seat reads whatever a script feels like calling it: "chair", "passenger" and
 # "Driver's Seat" all work.
+def importBlend(
+    path: str,
+    object: str = "all",
+    *,
+    into: str | None = None,
+) -> Object | list[Object]:
+    """Import a Blender object by name, or every mesh with `object="all"`.
+
+    Blender runs headlessly as an authoring tool; the result is GLB and normal
+    Carbine nodes. No bpy-style API is added to Carbine.
+    """
+def blendObjects(path: str) -> list[str]:
+    """Mesh object names in a `.blend`, for GUI pickers. No nodes are created."""
 def objects() -> list[Object | Entity | Particle | Terrain | Sound | Video]:
     """Top-level authored nodes as their real handles; the root and sun are excluded."""
 def kinds() -> list[str]: ...

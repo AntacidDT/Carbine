@@ -22,4 +22,5 @@ features = ["extension-module"]
 include = [
     { path = "crates/carbine-render/assets/LICENSE-DejaVu.txt", format = "wheel" },
     { path = "pkg/carbine/icons/*.svg", format = "wheel" },
+    { path = "pkg/carbine/blender_exporter.py", format = "wheel" },
 ]
