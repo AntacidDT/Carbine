@@ -1,4 +1,4 @@
-# Enginebay — full specification
+# Enginebay'N3 — full specification
 
 Enginebay is Carbine's desktop editor. It is a normal Python application built
 entirely on Carbine's public API; adding a cube calls `carbine.new("cube")`,
@@ -13,10 +13,13 @@ Source layout:
 
 | File | Role |
 |---|---|
-| `pkg/carbine/editor.py` | Qt application shell, widgets, input state machine, dialogs, keybindings |
-| `pkg/carbine/fileview.py` | Scene folder viewer rooted at the project folder, with drawn file symbols |
-| `pkg/carbine/konsole.py` | Konsole embedding attempt with an in-process pty fallback |
-| `pkg/carbine/qt_theme.py` | Palette tokens, QSS stylesheet, PNG helper (no Tkinter) |
+| `pkg/carbine/editor.py` | Enginebay'N3 Qt shell, workspaces, input and APIs |
+| `pkg/carbine/enginebay_widgets.py` | N3 widgets: viewport, scene, properties, terminal, REPL, output, usage |
+| `pkg/carbine/enginebay_style.py` | N3 palette, QSS and SVG icon loader |
+| `pkg/carbine/enginebay_code.py` | VS Code-style tabs, line numbers, syntax highlighting, find bar, status strip |
+| `pkg/carbine/enginebay_gizmo.py` | Projected move / rotate / scale gizmo drawn over the viewport frame |
+| `pkg/carbine/enginebay_undo.py` | Editor-side undo commands; every command uses the public API |
+| `pkg/carbine/icons/` | The 97-file Carbine SVG pack (24px and legacy 64px generations) |
 | legacy `editors.py` / `widgets.py` / `theme.py` | Original Tk prototypes, no longer used by the editor |
 | `pkg/carbine/__main__.py` | `python -m carbine` entry into Enginebay |
 | `pyproject.toml` | `carbine-editor = "carbine.editor:main"` console script |
@@ -31,11 +34,17 @@ cards. Blender supplies the viewport/inspector organization; VS Code supplies
 the terminal/code feel; KDE/OpenChamber supplies the calm modern shell. Accent
 orange `#EB7A28` is used only for active Build-side state and selection; code
 focus uses `#38BDF8`. Sans is IBM Plex Sans 12 px (Inter/Segoe UI are fallbacks); mono is IBM Plex
-Mono 12 px for numbers, paths and terminal text, with axis tags coloured X/Y/Z. Build workspace proportions are
-72% viewport / 28% right column, with hierarchy 42% / right window 58%. Code
-workspace is 22% hierarchy+file info / 46% framed viewport / 32% terminal,
-with REPL and Output beneath. Numeric fields are 24 px with axis tag, right
-aligned tabular value and unit. The focused pane gets a 1.5 px accent border.
+Mono 12 px for numbers, paths and terminal text, with axis tags coloured X/Y/Z.
+The shell ships dark only. Build and Layout are 72% viewport / 28% right column,
+with hierarchy 42% / inspector 58%. Script is 22% hierarchy+file info / 22%
+terminal / 56% code editor, with REPL and Output beneath. Animate adds a clock
+panel above the inspector. Numeric fields are 24 px with axis tag, right
+aligned tabular value and unit, drag-scrub and wheel adjustment. The focused
+pane gets a 1.5 px accent border.
+
+Workspaces are **Layout, Build, Animate, Script** and `+` (placeholder):
+Layout browses and inspects, Build exposes the G/R/S gizmo mode buttons,
+Animate adds clock controls, Script hosts the code editor and terminal.
 
 ### Older spec v2 additions (superseded where they conflict)
 
@@ -65,9 +74,9 @@ aligned tabular value and unit. The focused pane gets a 1.5 px accent border.
   lock the pointer, Esc to release. Fly rotation uses a gentler 0.12 factor than
   orbit dragging, and WASD moves at 3.5 m/s.
 - **Modal transforms** — G move, R rotate, S scale; X/Y/Z lock an axis and
-  typing a number enters an exact value. The viewport shows a live mode label
-  with coloured X/Y/Z chips, highlighting the locked axis. The Transform
-  inspector separates position, rotation and size with hairline rules. Dragging calls `carbine.step(0)` so
+  typing a number enters an exact value. The projected gizmo highlights the
+  locked axis; no separate HUD label is drawn. The Transform inspector separates
+  position, rotation and size with hairline rules. Dragging calls `carbine.step(0)` so
   collidable bodies cannot be pushed through the floor.
 
 ---
@@ -193,6 +202,18 @@ Bottom pane is the side window. Its header contains only a compact selector
 property tab: Properties→Scene, Procedural→World, Modifiers→Physics, etc.→Render.
 No heading text.
 
+The hierarchy has a `Files` / `Scene` switch. `Files` is a flat view of the
+project folder **plus** every live authored node not yet written to disk, so
+adding or renaming an object shows up immediately; a tooltip marks the live
+rows. `Scene` walks the actual engine tree. Both views refresh on editor
+actions and every 30 frames (selection and expanded rows survive a refresh).
+Text files open in the code editor on double-click; assets (`.glb`, `.ktx2`,
+pictures, `.mp4`, `.wav`, `.mp3`, `.blend`) import into the scene on double-click
+or through **Import to scene** in the context menu. Rows can be dragged onto
+the viewport. The same happens when a file is dropped from the desktop file
+manager onto the viewport — both arrive as `text/uri-list` and travel through
+`import_file` / `importBlend`.
+
 ### 2.4 Bottom dock
 
 A `QTabWidget` with four tabs in this order:
@@ -267,12 +288,17 @@ enough for primitives and anchors, not a true raycast against model triangles.
 - `G` uses the same path, so mouse drag and keyboard grab agree.
 
 A future engine-level `viewportPick` raycast would replace the projection
-approximation without changing editor behaviour.
+approximation without changing editor behaviour. Ctrl/shift+click toggles
+objects into a multi-selection; G/R/S then transform every selected node.
 
-### 4.4 Tool rail
+### 4.4 Gizmos
 
-Removed. Blender-style tools are keyboard-driven (`G`, `R`, `S`, `Shift+A`) and
-the viewport stays clean.
+An orange selection box is drawn for each selected node. A projected 3D gizmo
+(coloured X/Y/Z axes for move, rings for rotate, square handles for scale)
+hovers and locks to an axis when clicked. Its screen-space geometry is never
+engine content, so it cannot enter a saved project. `G`, `R` and `S` open the
+same modal transform with the gizmo visible; typing a number sets an exact
+world value.
 
 ---
 
@@ -292,11 +318,13 @@ hijacked.
 | `R` | rotate selection |
 | `S` | scale selection |
 | `X` / `Delete` | delete selection |
-| `A` | select all (first authored root) |
+| `A` | select all authored roots; `Alt+A` clears |
+| `Shift+D` | duplicate selection |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | undo / redo (also `Ctrl+Y`) |
 | `F` | frame selection |
 | `N` | toggle right column |
 | `Home` | reset view |
-| `Ctrl+S` | save project |
+| `Ctrl+S` | save active code file, or the project |
 | `Ctrl+O` | open project |
 | `Ctrl+N` | new scene |
 | `1` / `3` | first / third person while playing |
@@ -307,7 +335,8 @@ hijacked.
 `G`, `R` and `S` record the selected node's original transform, camera basis,
 depth and pointer position. Mouse movement applies the change continuously.
 Click confirms and logs success; `Escape` restores the original values and logs
-a warning. No engine undo stack is involved.
+a warning. The editor records confirmed transforms on its own undo stack; the
+engine still has none.
 
 ### 5.2 Add picker
 
@@ -320,7 +349,34 @@ a warning. No engine undo stack is involved.
 
 Hidden kinds are not offered.
 
-### 5.3 Command palette
+### 5.3 Context menus
+
+Right-click a node in the scene/file tree, or right-click the viewport without
+dragging (a right-drag still orbits), opens one menu: **Rename…**, **Duplicate**,
+**Move / Rotate / Scale**, **Frame**, **Add property**, **Delete**. **Add
+property → Procedural texture** skins the node with `procedural.texture(...)`
+(brick/grass/rock/sad) and **Enable collision / gravity / Make driveable** switch
+on the matching knob when the handle has it. Rename is undoable. Right-click
+empty viewport space offers **Add…** and **Reset view**. The gizmo and its
+pointer maths follow whichever viewport is being driven, not just Layout.
+Transform keys (G/R/S/X/A/F/Home) only act while the viewport has focus, so
+typing in a panel is never hijacked; text fields keep plain characters except
+Esc/F3/F5, which stay global. Destroyed handles are pruned from an active
+transform, so a deletion mid-drag cancels quietly instead of repeating an error
+on every mouse move; unexpected UI errors are logged at most once every two
+seconds.
+
+### 5.4 Play and main.py
+
+`F5` toggles play. Starting play enables `player()`, grabs the pointer, and runs
+the project's `main.py` (the same entry a shipped build uses) in a namespace with
+`carbine` and `app`. A fresh project is written with a starter `main.py`. While
+playing, WASD/arrows and mouse motion over the viewport are fed to the player
+via `injectKey` / `injectMouse`, and `1`/`3` pick first/third person. Number
+fields change on the wheel only once they already have focus, so scrolling a
+panel never bumps a value.
+
+### 5.5 Command palette
 
 `F3` opens the same filtered-list widget over a registry of 15 commands:
 
@@ -392,8 +448,16 @@ This is system/engine usage, **not** a help page.
 
 Vertical icon tabs: Scene, Object, Physics, World, Render. Panels are
 collapsible (`Panel` widget). Numeric fields are `NumberField`: click-and-drag
-to scrub, Enter to commit. Text fields commit on Enter. Checkboxes write
-immediately.
+to scrub, wheel to adjust (shift for fine steps), Enter to commit; axis tags
+are coloured X/Y/Z and units are shown. Text fields commit on Enter.
+Checkboxes and combos write immediately. With several nodes selected, a write
+broadcasts to every selected handle that supports the property and is recorded
+as one undo step. The inspector grows extra panels for the node's real role —
+Actor, Light, Vehicle, Particles, Terrain, Media — and never offers a knob the
+handle does not have. Marker kinds (`world`, `sky`, `skyceiling`, `spawnpoint`)
+get a Scenery panel instead of physics controls; a selected `sky` points to the
+World tab for its colours, and all of them have their own tree icons.
+`touching()` is a method and is called, never shown as a raw value.
 
 | Tab | Panels / fields |
 |---|---|
@@ -457,13 +521,13 @@ cube.
 ## 11. Known limits / not yet built
 
 - Viewport picking is projection-based, not a true triangle raycast.
-- Annotate and Measure tools are icons only.
 - The `+` mode tab is a placeholder.
-- No undo/redo stack.
-- No multi-select; `A` selects the first authored root.
+- Undo is an editor command stack (property writes and whole subtrees), not a
+  continuous engine snapshot; it does not cross `loadProject`.
 - No material, modifier, or asset-browser system.
 - No editor state persistence for panel layout or open modes.
-- Modal transforms are simple 2D screen-plane operations, not 3D gizmos.
+- Free (unlocked) modal transforms move in the camera's screen plane; axis locks
+  move in world metres. The gizmo is projected geometry, not a true 3D widget.
 
 These are deliberate boundaries, not bugs.
 
@@ -474,7 +538,9 @@ These are deliberate boundaries, not bugs.
 - `cargo fmt --all`, `cargo clippy --workspace --all-targets`.
 - `cargo test --workspace`.
 - `.venv/bin/pytest -q` covers UI nodes, outline colour, hidden kind, objects,
-  projects, rendering, video and editor helpers.
+  projects, rendering, video and editor helpers; `tests/test_enginebay.py`
+  covers launch, four workspaces, G/R/S with numeric entry, undo/redo,
+  multi-select, the code editor and the icon pack.
 - Headless smoke runs under `xvfb-run -a` exercise: launching, adding an
   object, REPL commands, terminal commands, theme toggling, workspace/mode
   switching, and clean shutdown.

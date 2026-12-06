@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>gear</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #E9EDF1; stroke: #77818D; }
-    .accent-stroke { stroke: #77818D; }
-  </style>
-  <path d="m27 6 10 0 2 7 6 3 7-3 5 9-5 5v10l5 5-5 9-7-3-6 3-2 7H27l-2-7-6-3-7 3-5-9 5-5V27l-5-5 5-9 7 3 6-3 2-7Z"/><circle cx="32" cy="32" r="9"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Gear</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.5 3.8h5l.7 2.3 2 .9 2.1-1 2.5 4.3-1.7 1.6v2.2l1.7 1.6-2.5 4.3-2.1-1-2 .9-.7 2.3h-5l-.7-2.3-2-.9-2.1 1-2.5-4.3 1.7-1.6v-2.2L2.2 10.3l2.5-4.3 2.1 1 2-.9z" transform="translate(1 0) scale(.92)"/><circle cx="12" cy="12" r="3"/>
+  </g>
 </svg>

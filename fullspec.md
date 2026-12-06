@@ -987,7 +987,7 @@ gold — plus hex `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`.
 - **The engine deals mechanics, the script deals meaning**: death, revive, what a
   corpse is for, what the weather is for — all script decisions on top of fixed
   core rules.
-## 19. Enginebay (desktop editor)
+## 19. Enginebay'N3 (desktop editor)
 
 The complete editor specification lives in **`enginebay-fullspec.md`** — layout,
 style tokens, keyboard model, dock panels, properties, easter eggs,

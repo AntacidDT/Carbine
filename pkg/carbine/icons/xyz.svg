@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>xyz</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #DDF7EA; stroke: #00A86B; }
-    .accent-stroke { stroke: #00A86B; }
-  </style>
-  <circle cx="12" cy="50" r="3" class="accent-fill"/><path d="M12 50 51 50M12 50 12 10M12 50 40 20"/><path d="m45 44 6 6-6 6M6 16l6-6 6 6M32 20h8v8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Xyz</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 19 12 12 20 5M12 12V3M12 12H3M12 12l7 8"/><path d="m9.5 5.5 2.5-2.5 2.5 2.5M17 2.5 20 5l-3 2.5M5.5 9.5 3 12l2.5 2.5M16.5 18l2.5 2 2-2.5"/>
+  </g>
 </svg>

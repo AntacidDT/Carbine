@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>pyramid</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #E9EDF1; stroke: #77818D; }
-    .accent-stroke { stroke: #77818D; }
-  </style>
-  <path d="m32 7 25 45H7L32 7Z"/><path d="m32 7-8 45m8-45 8 45M7 52l25-13 25 13"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Pyramid</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m12 3 9 17H3z"/><path d="m12 3-1 17M12 3l7 17"/>
+  </g>
 </svg>

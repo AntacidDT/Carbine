@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>video</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #DDF7EA; stroke: #00A86B; }
-    .accent-stroke { stroke: #00A86B; }
-  </style>
-  <rect x="7" y="15" width="36" height="34" rx="5"/><path d="m43 26 14-8v28l-14-8V26Z"/><path d="m22 25 11 7-11 7V25Z" class="accent-fill"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Video</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="5.5" width="13" height="13" rx="2"/><path d="m16.5 10 4-2v8l-4-2zM9 9l4 3-4 3z" fill="#F08A32" stroke="#F08A32"/>
+  </g>
 </svg>

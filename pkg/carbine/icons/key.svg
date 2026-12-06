@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>key</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
-    .accent-stroke { stroke: #F28C28; }
-  </style>
-  <circle cx="22" cy="27" r="12"/><path d="m31 35 21 21 6-6-5-5 5-5-7-7-5 5-7-7"/><circle cx="22" cy="27" r="4"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Key</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8-8 2 2-2 2 2 2-2 2-2-2-3 3"/>
+  </g>
 </svg>

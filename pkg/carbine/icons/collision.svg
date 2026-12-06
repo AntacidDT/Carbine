@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>collision</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #FFF0DE; stroke: #F28C28; }
-    .accent-stroke { stroke: #F28C28; }
-  </style>
-  <rect x="7" y="17" width="26" height="30" rx="4"/><rect x="31" y="17" width="26" height="30" rx="4"/><path d="M25 25h14M25 39h14M32 10v44" stroke-dasharray="3 4"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Collision</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 4h7v7H4zM13 13h7v7h-7z"/><path d="m11 7 2 2m-2 6 2-2"/>
+  </g>
 </svg>

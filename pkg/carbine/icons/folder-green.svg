@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>folder-green</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #DDF7EA; stroke: #00A86B; }
-    .accent-stroke { stroke: #00A86B; }
-  </style>
-  <path fill="#DDF7EA" stroke="#00A86B" d="M6 19a5 5 0 0 1 5-5h15l6 7h21a5 5 0 0 1 5 5v21a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5V19Z"/><path stroke="#00A86B" d="M7 25h50"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Folder Green</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3.5 7.5h6l2 2h9v9.5h-17z"/><path d="M3.5 7.5V6A1.5 1.5 0 0 1 5 4.5h4l2 2h8A1.5 1.5 0 0 1 20.5 8v1.5" stroke="#7FB58A"/>
+  </g>
 </svg>

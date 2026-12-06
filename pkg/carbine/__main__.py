@@ -1,4 +1,4 @@
-"""``python -m carbine`` opens Enginebay, the Carbine editor."""
+"""``python -m carbine`` opens Enginebay'N3."""
 
 from .editor import main
 

@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <title>py</title>
-  <style>
-    path, rect, circle, ellipse { stroke: #34404B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .accent-fill { fill: #E2F0FF; stroke: #3987D7; }
-    .accent-stroke { stroke: #3987D7; }
-  </style>
-  <path d="M32 7c-11 0-13 5-13 12v7h20v4H13c-5 0-8 4-8 10v5c0 7 5 11 12 11h7v-9c0-6 4-10 10-10h13c7 0 10-5 10-12v-6c0-8-5-12-13-12H32Z"/><circle cx="25" cy="15" r="2" class="accent-fill"/><path d="M32 57c11 0 13-5 13-12v-7H25v-4h26c5 0 8-4 8-10v-5c0-7-5-11-12-11h-7v9c0 6-4 10-10 10H17C10 27 7 32 7 39v6c0 8 5 12 13 12h12Z" opacity=".0"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Py</title>
+  <g stroke="#C9D0D8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3.5h4a2 2 0 0 1 2 2v4h-7a2 2 0 0 0-2 2v3H7a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h5z"/><path d="M12 20.5H8a2 2 0 0 1-2-2v-4h7a2 2 0 0 0 2-2v-3h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-5z"/><circle cx="14.5" cy="6.5" r=".6" fill="#F08A32"/><circle cx="9.5" cy="17.5" r=".6" fill="#F08A32"/>
+  </g>
 </svg>

@@ -286,6 +286,13 @@ Update after every chunk. No commits unless asked.
 - [x] Right Window keeps its SVG icon rail; viewport-focused keys 1–5 switch the
   same panels and keep the rail selection in sync.
 
+- [x] Hard-deleted the old Enginebay UI layer (committed) and built Enginebay'N3
+  fresh: one style module, one widget module, one app module. Engine and public
+  API untouched.
+
+- [x] Kept one icon language: the Carbine SVG pack covers both domain objects and
+  generic editor actions. The Material Symbols subset was removed.
+
 ## Current state
 
 Map, audio and video are implemented and green. Map: core heightfield, analytic
