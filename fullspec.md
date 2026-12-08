@@ -92,7 +92,7 @@ Python package: `pkg/carbine` (`__init__.py` + `_native` + `.pyi` stubs).
 | `mouse()` | The `Mouse` read-only state. |
 | `objects()` | Top-level authored nodes as their real handles; the scene tree an editor walks. The root and the sun are settings and are excluded. |
 | `importBlend` | `importBlend(path, object="all", *, into=None) -> Object \| list[Object]`. Imports a Blender object by name, or every mesh with `"all"`. Blender runs headlessly as an authoring tool; the result is GLB and normal Carbine nodes. |
-| `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, light, model, vehicle, seat, driverSeat, terrain, sound, video, world, groundplane, skyceiling, sky, spawnpoint`. |
+| `kinds()` | What `new` accepts: `cube, plane, sphere, rectangle, square, cylinder, cone, light, model, vehicle, seat, driverSeat, terrain, sound, video, world, groundplane, skyceiling, sky, spawnpoint`. |
 | `collisionTypes()` | `["box", "sphere", "mesh"]`. |
 | `lightTypes()` | `["straight", "blocky"]` (shade-edge looks). |
 | `handlingTypes()` | `["arcade", "drift"]`. |

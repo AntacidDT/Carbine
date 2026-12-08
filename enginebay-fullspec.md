@@ -35,11 +35,11 @@ the terminal/code feel; KDE/OpenChamber supplies the calm modern shell. Accent
 orange `#EB7A28` is used only for active Build-side state and selection; code
 focus uses `#F6B27A`. Sans is IBM Plex Sans 12 px (Inter/Segoe UI are fallbacks); mono is IBM Plex
 Mono 12 px for numbers, paths and terminal text, with axis tags coloured X/Y/Z.
-The shell ships dark only, in charcoal greys with one warm orange `#E8823A`
+The inspector keeps a vertical icon rail at the side. The shell ships dark only, in charcoal greys with one warm orange `#E8823A`
 and its lighter tint `#F6B27A` for active/focus state. Build and Layout are
 72% viewport / 28% right column, with hierarchy 42% / inspector 58%. Script is
 22% hierarchy+file info / 22% terminal / 56% code editor, with REPL and Output
-beneath. The inspector's tabs are a quiet horizontal icon strip, not a rail;
+beneath. The inspector's tabs sit in a quiet side rail;
 panels scroll instead of compressing rows. Numeric fields are 26 px, right
 aligned tabular value and unit, drag-scrub; scrolling over a field only changes
 it once focused. The focused pane gets a single thin orange border. Child
@@ -325,6 +325,7 @@ hijacked.
 | `F3` | command palette |
 | `F5` | toggle play |
 | `F6` | freeze / resume simulation time |
+| `F4` | hide / show the 2D UI layer |
 | `Shift+A` | in-place Add menu: Object → kinds, Text File → Python/Markdown/Text |
 | `G` | grab/move selection |
 | `R` | rotate selection |
@@ -356,8 +357,15 @@ stack; the engine still has none.
 
 `Shift+A` pops a Blender-style `QMenu` at the pointer — no separate dialog.
 
-- **Object** → Cube, Plane, Sphere, Rectangle, Light, Model, Vehicle, Terrain,
-  Sound, Video, World. Each entry calls `carbine.new(kind)`.
+- **Object** → Cube, Plane, Sphere, Cylinder, Cone, Light, Model, Vehicle,
+  Terrain, Sound, Video, World. Each entry calls `carbine.new(kind)`.
+- **UI (2D overlay)** → Square, Rectangle, Triangle, Hexagon, Circle, Text,
+  Image, Video. Every entry calls `carbine.ui.new(kind)`: these are pixel-space
+  elements on the overlay branch, never 3D world objects. `F4` hides or shows
+  the whole UI layer; View → Show / hide UI does the same.
+- **Physics** → every `carbine.physics.kinds()` disaster. Each is created with
+  `carbine.physics.new(kind)` and immediately stopped, so nothing is running
+  until its Start button in the Physics tab is pressed.
 - **Text File** → Python (`.py`), Markdown (`.md`), Text (`.txt`), each created
   as a real file in the project folder with a drawn symbol icon.
 
@@ -367,7 +375,9 @@ Hidden kinds are not offered.
 
 Right-click a node in the scene/file tree, or right-click the viewport without
 dragging (a right-drag still orbits), opens one menu: **Rename…**, **Duplicate**,
-**Move / Rotate / Scale**, **Frame**, **Add property**, **Delete**. **Add
+**Move / Rotate / Scale**, **Frame**, **Union**, **Add property**, **Delete**. **Union** groups two or
+more selected objects under one invisible `Union` node by writing each child's
+public `parent` property; it is an editor group, not a mesh boolean. **Add
 property → Procedural texture** skins the node with `procedural.texture(...)`
 (brick/grass/rock/sad) and **Enable collision / gravity / Make driveable** switch
 on the matching knob when the handle has it. Rename is undoable. Right-click

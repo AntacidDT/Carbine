@@ -101,11 +101,11 @@ def css() -> str:
         color: {p['text']}; border-bottom-color: {p['orange']};
     }}
     QToolButton#panelTab {{
-        border: none; border-bottom: 2px solid transparent;
-        background: transparent; min-width: 38px; height: 30px;
+        border: none; border-left: 2px solid transparent;
+        background: transparent; width: 34px; height: 30px;
     }}
     QToolButton#panelTab:checked {{
-        border-bottom-color: {p['orange_light']}; background: transparent;
+        border-left-color: {p['orange_light']}; background: {p['section']};
     }}
     QToolButton#iconButton {{ padding: 4px; border: none; }}
 

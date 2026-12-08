@@ -322,21 +322,22 @@ class Properties(QtWidgets.QWidget):
         self.tab = "World"
         self.icons = {name: glyph for glyph, name in self.TABS}
         self.tabs = {}
-        rail = QtWidgets.QHBoxLayout()
-        rail.setContentsMargins(6, 4, 6, 4)
-        rail.setSpacing(2)
+        rail = QtWidgets.QVBoxLayout()
+        rail.setContentsMargins(0, 0, 0, 0)
+        rail.setSpacing(1)
         for glyph, name in self.TABS:
             button = QtWidgets.QToolButton()
             button.setIcon(style.icon(glyph))
             button.setToolTip(name)
             button.setObjectName("panelTab")
             button.setCheckable(True)
+            button.setFixedSize(34, 30)
             button.clicked.connect(lambda _c=False, n=name: self.select(n))
             rail.addWidget(button)
             self.tabs[name] = button
         rail.addStretch(1)
         self.stack = QtWidgets.QVBoxLayout()
-        self.stack.setContentsMargins(12, 6, 12, 8)
+        self.stack.setContentsMargins(8, 4, 4, 4)
         self.stack.setAlignment(Qt.AlignTop)
         holder = QtWidgets.QWidget()
         holder.setLayout(self.stack)
@@ -344,9 +345,8 @@ class Properties(QtWidgets.QWidget):
         self.scroll = QtWidgets.QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setWidget(holder)
-        layout = QtWidgets.QVBoxLayout(self)
+        layout = QtWidgets.QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
         layout.addLayout(rail)
         layout.addWidget(self.scroll)
         self.select("World")
@@ -768,6 +768,24 @@ class Properties(QtWidgets.QWidget):
             except Exception:
                 touching = []
             panel.info("touching", len(touching))
+        disasters = getattr(self.app, "disasters", [])
+        if disasters:
+            panel = self.panel("Disasters")
+            for disaster in disasters:
+                panel.info(str(disaster.name), str(disaster.kind))
+                button = QtWidgets.QPushButton(
+                    "Stop" if disaster.running else "Start")
+                button.clicked.connect(
+                    lambda _c=False, d=disaster: self.toggle_disaster(d))
+                panel.body_layout.addWidget(button)
+
+    def toggle_disaster(self, disaster) -> None:
+        with contextlib.suppress(Exception):
+            if disaster.running:
+                disaster.stop()
+            else:
+                disaster.start()
+        self.refresh()
 
     def world_panel(self) -> None:
         atmo = carbine.atmosphere

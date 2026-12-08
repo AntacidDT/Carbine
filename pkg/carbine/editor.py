@@ -27,12 +27,12 @@ from .enginebay_widgets import (
 Qt = QtCore.Qt
 
 KINDS = (
-    "cube", "plane", "sphere", "rectangle", "light", "model",
+    "cube", "plane", "sphere", "cylinder", "cone", "light", "model",
     "vehicle", "terrain", "sound", "video", "world",
 )
 KIND_ICONS = {
     "cube": "cube", "plane": "plane", "sphere": "sphere",
-    "rectangle": "rectangle", "light": "light", "model": "model",
+    "cylinder": "cylinder", "cone": "cone", "light": "light", "model": "model",
     "vehicle": "vehicle", "terrain": "terrain", "sound": "sound",
     "video": "video", "world": "world",
 }
@@ -100,12 +100,16 @@ class Enginebay(QtWidgets.QMainWindow):
         self.frame_count = 0
         self.time_frozen = False
         self.autoscale_textures = True
+        self.ui_layer_hidden = False
+        self.ui_nodes = []
+        self.disasters = []
         self.workspace = "Layout"
         self.undo_stack = UndoStack()
         self.undo_stack.listeners.append(self.undo_changed)
 
         self.build_chrome()
         self.build_grid()
+        self.collect_ui_nodes()
         self.refresh_all()
         self.aim_camera()
         QtWidgets.QApplication.instance().installEventFilter(self)
@@ -252,6 +256,7 @@ class Enginebay(QtWidgets.QMainWindow):
         self.redo_action = edit.addAction(style.icon("refresh"), "Redo", self.do_redo)
         edit.addSeparator()
         edit.addAction(style.icon("duplicate"), "Duplicate", self.copy_node)
+        edit.addAction(style.icon("link"), "Union", self.union_selection)
         edit.addAction(style.icon("trash"), "Delete", self.delete_node)
         edit.addAction(style.icon("clear"), "Clear selection", self.clear_selection)
 
@@ -261,6 +266,7 @@ class Enginebay(QtWidgets.QMainWindow):
         view.addAction(style.icon("viewport"), "Toggle side panel", self.toggle_side)
         view.addAction(style.icon("fly"), "Toggle fly", self.toggle_fly)
         view.addAction(style.icon("pause"), "Freeze time  F6", self.toggle_time)
+        view.addAction(style.icon("viewport"), "Show / hide UI  F4", self.toggle_ui_layer)
 
         select = bar.addMenu("Select")
         select.addAction("All", self.select_all)
@@ -547,6 +553,45 @@ class Enginebay(QtWidgets.QMainWindow):
         for node, _, _ in self.grid_nodes:
             node.visible = visible
         self.log(f"Grid {'on' if visible else 'off'}")
+
+    def collect_ui_nodes(self) -> None:
+        self.ui_nodes = [node for node in self.all_nodes()
+                         if supports(node, "kind") and
+                         str(node.kind).lower() in UI_KINDS and
+                         (supports(node, "corner") or supports(node, "content"))]
+
+    def toggle_ui_layer(self) -> None:
+        self.ui_layer_hidden = not self.ui_layer_hidden
+        for node in self.ui_nodes:
+            with contextlib.suppress(Exception):
+                node.visible = not self.ui_layer_hidden
+        self.log("UI layer hidden" if self.ui_layer_hidden else "UI layer shown")
+
+    def union_selection(self) -> None:
+        nodes = [node for node in self.selection
+                 if supports(node, "name") and not str(getattr(node, "name", "")).startswith("__EB_")]
+        if len(nodes) < 2:
+            self.log("Select two or more objects to join", "warning")
+            return
+        group = carbine.new("cube", name="Union")
+        with contextlib.suppress(Exception):
+            group.visible = False
+            group.anchored = True
+            group.collision = False
+        record = NodeRecord.capture(group)
+        record.handle = group
+        self.undo_stack.push(Structural([record], "Union", False))
+        commands = []
+        for node in nodes:
+            before = getattr(node, "parent", None)
+            with contextlib.suppress(Exception):
+                node.parent = group
+                commands.append(SetAttr(node, "parent", before, group, "Union"))
+        if commands:
+            self.undo_stack.push(Batch("Union", commands))
+        self.select_node(group)
+        self.refresh_all()
+        self.log(f"Joined {len(nodes)} objects into Union", "success")
 
     def all_nodes(self):
         def walk(node):
@@ -890,6 +935,7 @@ class Enginebay(QtWidgets.QMainWindow):
         menu.addAction(style.icon("scale"), "Scale  S", lambda: self.start_transform("scale"))
         menu.addSeparator()
         menu.addAction(style.icon("frame"), "Frame", self.focus_selection)
+        menu.addAction(style.icon("link"), "Union", self.union_selection)
         add = menu.addMenu(style.icon("plus"), "Add property")
         add.addAction(style.icon("material"), "Procedural material…",
                       lambda n=node: self.open_material_dialog(n))
@@ -1253,16 +1299,19 @@ class Enginebay(QtWidgets.QMainWindow):
     def add_kind(self, kind: str, *, ui: bool = False, parent=None) -> None:
         if ui:
             node = carbine.ui.new(kind, parent=parent)
+            if node not in self.ui_nodes:
+                self.ui_nodes.append(node)
         else:
             node = carbine.new(kind, parent=parent)
             if self.cursor3d is not None and supports(node, "position"):
                 with contextlib.suppress(Exception):
                     node.position = self.cursor3d
-            if kind == "rectangle" and supports(node, "size"):
-                # The engine's flat kinds are all one unit quad; a non-square
-                # default size is what makes a rectangle read as a rectangle.
+            if kind == "cylinder" and supports(node, "size"):
                 with contextlib.suppress(Exception):
-                    node.size = (2.0, 1.0, 1.0)
+                    node.size = (2.0, 2.0, 2.0)
+            elif kind == "cone" and supports(node, "size"):
+                with contextlib.suppress(Exception):
+                    node.size = (2.0, 2.0, 3.0)
         record = NodeRecord.capture(node)
         record.handle = node
         self.undo_stack.push(Structural([record], f"Add {kind}", deleting=False))
@@ -1357,6 +1406,7 @@ class Enginebay(QtWidgets.QMainWindow):
         carbine.new("World")
         self.undo_stack.clear()
         self.build_grid()
+        self.collect_ui_nodes()
         self.project = None
         self.clear_selection()
         self.refresh_all()
@@ -1399,6 +1449,7 @@ class Enginebay(QtWidgets.QMainWindow):
         self.project = folder
         self.undo_stack.clear()
         self.build_grid()
+        self.collect_ui_nodes()
         for view in self.scene_views:
             view.root = self.project_root
         self.refresh_all()
@@ -1508,10 +1559,17 @@ class Enginebay(QtWidgets.QMainWindow):
         for kind in KINDS:
             obj.addAction(style.icon(KIND_ICONS.get(kind, "cube")), kind.title(),
                           lambda k=kind: self.add_kind(k))
-        ui = menu.addMenu(style.icon("viewport"), "Overlay")
+        ui = menu.addMenu(style.icon("viewport"), "UI (2D overlay)")
         for kind in UI_KINDS:
-            ui.addAction(style.icon("square"), kind.title(),
+            glyph = {"text": "text", "image": "image", "video": "video",
+                     "circle": "circle", "hexagon": "hexagon",
+                     "triangle": "triangle"}.get(kind, "square")
+            ui.addAction(style.icon(glyph), kind.title(),
                          lambda k=kind: self.add_kind(k, ui=True))
+        phys = menu.addMenu(style.icon("physics"), "Physics")
+        for kind in carbine.physics.kinds():
+            phys.addAction(style.icon("warning"), kind.title(),
+                           lambda k=kind: self.add_disaster(k))
         proc = menu.addMenu(style.icon("procedural"), "Procedural")
         proc.addAction(style.icon("terrain"), "Map", self.add_map)
         proc.addAction(style.icon("cube"), "Building", self.add_building)
@@ -1548,6 +1606,18 @@ class Enginebay(QtWidgets.QMainWindow):
         self.select_node(node)
         self.refresh_all()
         self.log(f"Added rain: {node.name}", "success")
+
+    def add_disaster(self, kind: str) -> None:
+        try:
+            disaster = carbine.physics.new(kind)
+            with contextlib.suppress(Exception):
+                disaster.stop()
+        except Exception as error:
+            self.log(f"Disaster failed: {error}", "error")
+            return
+        self.disasters.append(disaster)
+        self.log(f"Added {kind} — stopped until started", "success")
+        self.refresh_properties()
 
     def add_text_file(self, suffix: str) -> None:
         index = 1
@@ -1735,7 +1805,8 @@ class Enginebay(QtWidgets.QMainWindow):
         # While typing in any text field, plain characters stay with the field;
         # only global shortcuts (Esc, F3, F5, Ctrl/Alt combos) pass through.
         if typing and not ctrl and not alt and key not in (
-                Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F5, Qt.Key.Key_F6):
+                Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F5, Qt.Key.Key_F6,
+                Qt.Key.Key_F4):
             return False
 
         if key == Qt.Key.Key_F3:
@@ -1744,6 +1815,8 @@ class Enginebay(QtWidgets.QMainWindow):
             self.toggle_play(); return True
         if key == Qt.Key.Key_F6:
             self.toggle_time(); return True
+        if key == Qt.Key.Key_F4:
+            self.toggle_ui_layer(); return True
         if key == Qt.Key.Key_Escape:
             if self.numeric:
                 self.numeric.hide()

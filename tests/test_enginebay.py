@@ -46,7 +46,7 @@ def test_enginebay_n3_flows(window, tmp_path):
 
     menu = win.build_add_menu()
     assert [action.text() for action in menu.actions()] == [
-        "Object", "Overlay", "Procedural", "Text File"]
+        "Object", "UI (2D overlay)", "Physics", "Procedural", "Text File"]
 
     win.add_kind("cube")
     assert win.selected is not None
@@ -175,6 +175,47 @@ def test_code_editor_features(window, tmp_path):
     tabs.find.setText("bye")
     tabs.search(False)
     assert "bye" in source.read_text(encoding="utf-8")
+
+
+def test_cylinder_and_cone_primitives():
+    import carbine
+    carbine.init(160, 120, window=False)
+    for kind in ("cylinder", "cone"):
+        node = carbine.new(kind)
+        assert node.kind == kind
+        assert node.mesh.triangleCount > 0
+        node.destroy()
+    carbine.end()
+
+
+def test_ui_overlay_f4_and_union(window):
+    win = window
+    win.add_kind("text", ui=True)
+    ui_node = win.selected
+    assert ui_node in win.ui_nodes
+    assert ui_node.corner == 0.0
+    win.toggle_ui_layer()
+    assert win.ui_layer_hidden is True
+    assert ui_node.visible is False
+    win.toggle_ui_layer()
+    assert ui_node.visible is True
+
+    first = carbine.new("cube", name="PartA")
+    second = carbine.new("cube", name="PartB")
+    win.select_nodes([first, second])
+    win.union_selection()
+    group = win.selected
+    assert group.name == "Union"
+    assert first.parent.id == group.id and second.parent.id == group.id
+    win.do_undo()
+    assert first.parent.id != group.id
+
+
+def test_physics_add_starts_stopped(window):
+    win = window
+    win.add_disaster("tornado")
+    assert len(win.disasters) == 1
+    assert win.disasters[0].running is False
 
 
 def test_freeze_time_and_folders(window, tmp_path, monkeypatch):
@@ -325,9 +366,9 @@ def test_pick_radius_rectangle_and_atmosphere_selection(window):
     assert win.pick_at(QtCore.QPointF(100, 100)) is None
     centre = win.project_point((0, 0, 0))
     assert win.pick_at(QtCore.QPointF(*centre)).name == "Groundplane"
-    win.add_kind("rectangle")
+    win.add_kind("cylinder")
     assert win.selected.size.x == pytest.approx(2.0)
-    assert win.selected.size.y == pytest.approx(1.0)
+    assert win.selected.size.y == pytest.approx(2.0)
     sky = next(node for node in win.all_nodes() if node.kind == "sky")
     win.select_node(sky)
     assert win.properties.tab == "Atmosphere"

@@ -6,7 +6,9 @@ use crate::mesh::MeshData;
 
 /// The kinds a world object can be built from. The world is z-up, so a
 /// primitive's `size` is (length, width, height) along x, y and z.
-pub const KINDS: &[&str] = &["cube", "plane", "sphere", "rectangle", "square"];
+pub const KINDS: &[&str] = &[
+    "cube", "plane", "sphere", "rectangle", "square", "cylinder", "cone",
+];
 
 /// The shapes a UI element can take. Every one of them is the same quad: the UI
 /// pass decides how it is filled, so `polygon` and `corner` turn a square into a
@@ -31,6 +33,8 @@ pub fn build(kind: &str) -> Option<MeshData> {
         "plane" => Some(plane()),
         "sphere" => Some(sphere(32, 16)),
         "rectangle" | "square" => Some(quad()),
+        "cylinder" => Some(ring(24, 0.5, 0.5, true, true)),
+        "cone" => Some(ring(24, 0.0, 0.5, false, true)),
         _ => None,
     }
 }
@@ -222,6 +226,76 @@ fn quad() -> MeshData {
     }
 }
 
+/// A round solid standing on z: radius 0.5, one metre tall, centred on the
+/// origin. `top_radius = 0` makes a cone; `bottom_radius = 0` a capless tip.
+fn ring(slices: u32, top_radius: f32, bottom_radius: f32,
+        cap_top: bool, cap_bottom: bool) -> MeshData {
+    let mut mesh = MeshData {
+        positions: Vec::new(),
+        normals: Vec::new(),
+        uvs: Vec::new(),
+        indices: Vec::new(),
+        latlong: false,
+    };
+    let slope = bottom_radius - top_radius;
+    for slice in 0..slices {
+        let a = 2.0 * PI * slice as f32 / slices as f32;
+        let b = 2.0 * PI * (slice + 1) as f32 / slices as f32;
+        let base = mesh.positions.len() as u32;
+        for (angle, radius, z, u) in [
+            (a, bottom_radius, -0.5, slice as f32 / slices as f32),
+            (b, bottom_radius, -0.5, (slice + 1) as f32 / slices as f32),
+            (b, top_radius, 0.5, (slice + 1) as f32 / slices as f32),
+            (a, top_radius, 0.5, slice as f32 / slices as f32),
+        ] {
+            mesh.positions.push(Vec3::new(angle.cos() * radius, angle.sin() * radius, z));
+            let outward = Vec3::new(
+                ((a + b) * 0.5).cos(),
+                ((a + b) * 0.5).sin(),
+                slope,
+            ).normalize();
+            mesh.normals.push(outward);
+            mesh.uvs.push(Vec2::new(u, z + 0.5));
+        }
+        mesh.indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+    // Caps fan from the centre; the top faces up, the bottom faces down.
+    if cap_top && top_radius > 0.0 {
+        let centre = mesh.positions.len() as u32;
+        mesh.positions.push(Vec3::Z * 0.5);
+        mesh.normals.push(Vec3::Z);
+        mesh.uvs.push(Vec2::new(0.5, 0.5));
+        for slice in 0..slices {
+            let a = 2.0 * PI * slice as f32 / slices as f32;
+            mesh.positions.push(Vec3::new(a.cos() * top_radius, a.sin() * top_radius, 0.5));
+            mesh.normals.push(Vec3::Z);
+            mesh.uvs.push(Vec2::new(0.5 + a.cos() * 0.5, 0.5 + a.sin() * 0.5));
+        }
+        for slice in 0..slices {
+            mesh.indices.extend_from_slice(&[centre, centre + 1 + slice,
+                                             centre + 1 + (slice + 1) % slices]);
+        }
+    }
+    if cap_bottom && bottom_radius > 0.0 {
+        let centre = mesh.positions.len() as u32;
+        mesh.positions.push(-Vec3::Z * 0.5);
+        mesh.normals.push(-Vec3::Z);
+        mesh.uvs.push(Vec2::new(0.5, 0.5));
+        for slice in 0..slices {
+            let a = 2.0 * PI * slice as f32 / slices as f32;
+            mesh.positions.push(Vec3::new(a.cos() * bottom_radius,
+                                          a.sin() * bottom_radius, -0.5));
+            mesh.normals.push(-Vec3::Z);
+            mesh.uvs.push(Vec2::new(0.5 + a.cos() * 0.5, 0.5 + a.sin() * 0.5));
+        }
+        for slice in 0..slices {
+            mesh.indices.extend_from_slice(&[centre, centre + 1 + (slice + 1) % slices,
+                                             centre + 1 + slice]);
+        }
+    }
+    mesh
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -261,6 +335,21 @@ mod tests {
         assert_eq!(mesh.normals[0], Vec3::Z);
         assert_eq!(mesh.normals[4], Vec3::NEG_Z);
         assert_eq!(mesh.normals[23], Vec3::NEG_Y);
+    }
+
+    #[test]
+    fn a_cylinder_and_a_cone_stand_one_metre_tall() {
+        for kind in ["cylinder", "cone"] {
+            let mesh = build(kind).unwrap();
+            let (min, max) = mesh.bounds().unwrap();
+            assert_eq!(min, Vec3::new(-0.5, -0.5, -0.5));
+            assert_eq!(max, Vec3::new(0.5, 0.5, 0.5));
+            assert_eq!(mesh.natural_extent(), Vec3::ONE);
+            assert!(mesh.triangle_count() >= 48, "{kind} has no round body");
+            assert!(mesh.normals.iter().all(|n| n.length() > 0.99));
+        }
+        assert!(build("cone").unwrap().triangle_count()
+                < build("cylinder").unwrap().triangle_count());
     }
 
     #[test]

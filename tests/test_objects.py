@@ -21,6 +21,8 @@ def test_kinds_are_advertised():
         "sphere",
         "rectangle",
         "square",
+        "cylinder",
+        "cone",
         "light",
         "model",
         "vehicle",
