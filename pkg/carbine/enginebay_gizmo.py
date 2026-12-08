@@ -81,10 +81,14 @@ class Gizmo:
             return
         cx, cy = centre
         length = self.length(origin)
+        active = self.active_axes()
         for axis in AXES:
             colour = style.axis_color(axis)
-            hot = axis == self.hover or axis == self.active
-            pen = QtGui.QPen(colour, 2.6 if hot else 1.8)
+            hot = axis == self.hover or axis in active
+            selected = axis in active
+            pen = QtGui.QPen(colour, 2.8 if selected else (2.4 if hot else 1.8))
+            if selected:
+                pen.setStyle(QtCore.Qt.PenStyle.SolidLine)
             painter.setPen(pen)
             if self.mode == "rotate":
                 points = [p for p in self.ring_points(origin, axis) if p is not None]
@@ -96,10 +100,12 @@ class Gizmo:
                     painter.drawLine(QtCore.QPointF(*a), QtCore.QPointF(*b))
                     self._handle(painter, b, axis, hot)
             label = axis.upper()
+            if selected:
+                label = f"[{label}]"
             tip = self.view.project(add(origin, scale(VECTORS[axis], length * 1.16)))
             if tip is not None:
                 painter.setPen(QtGui.QPen(colour, 1))
-                painter.drawText(QtCore.QRectF(tip[0] - 9, tip[1] - 9, 18, 18),
+                painter.drawText(QtCore.QRectF(tip[0] - 13, tip[1] - 9, 26, 18),
                                  Qt.AlignmentFlag.AlignCenter, label)
         painter.setBrush(QtGui.QBrush(QtGui.QColor(style.PALETTE["text"])))
         painter.setPen(QtCore.Qt.PenStyle.NoPen)
@@ -115,6 +121,14 @@ class Gizmo:
             painter.drawRect(QtCore.QRectF(x - 5, y - 5, 10, 10))
         else:
             painter.drawEllipse(QtCore.QPointF(x, y), 5, 5)
+
+    def active_axes(self) -> set[str]:
+        active = self.active
+        if active is None:
+            return set()
+        if isinstance(active, str):
+            return {active} if not active.startswith("!") else set(AXES) - {active[1:]}
+        return set(active)
 
     def hit_test(self, point, origin) -> str | None:
         px, py = point

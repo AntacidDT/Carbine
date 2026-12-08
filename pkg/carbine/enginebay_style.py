@@ -1,8 +1,8 @@
-"""Enginebay'N3 visual tokens, QSS and SVG icon loader.
+"""Enginebay'N3 visual tokens, QSS and SVG icons.
 
-One source of truth for the look: a dark KDE shell, Blender's panel rhythm and
-a VS Code code surface.  Neutral SVG strokes are re-tinted to the theme
-foreground; accent colours in the icon pack are preserved.
+A calmer dark shell: charcoal greys, one warm orange and its lighter tint,
+wide breathing room and hairline separators. Blender supplies the panel
+rhythm, VS Code the code surface, KDE the quiet shell.
 """
 
 from __future__ import annotations
@@ -11,50 +11,51 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from PySide6 import QtCore, QtGui, QtSvg
+from PySide6 import QtCore, QtGui, QtSvg, QtWidgets
 
 PALETTE = {
-    # shell
-    "outer": "#181A1F",
-    "panel": "#1E2128",
-    "section": "#262A33",
-    "input": "#14161B",
-    "border": "#2C313C",
-    "hover": "#3B4252",
-    "selection": "#354564",
-    # code surface
-    "code": "#121418",
-    "gutter": "#1A1D23",
+    # shell greys
+    "outer": "#1C1E22",
+    "panel": "#24272C",
+    "section": "#2E3238",
+    "input": "#1A1D21",
+    "border": "#393E46",
+    "hover": "#464C56",
+    "selection": "#4A3A2E",
+    # code
+    "code": "#16181C",
+    "gutter": "#1E2126",
     # text
-    "text": "#E6E9EF",
-    "secondary": "#9AA3B2",
-    "muted": "#636C7B",
-    # accents
-    "accent": "#EB7A28",
-    "accent_hover": "#F58B3B",
-    "code_accent": "#38BDF8",
-    "warning": "#EB7A28",
-    "success": "#52B765",
-    "error": "#E05252",
+    "text": "#EDEFF2",
+    "secondary": "#AAB1BB",
+    "muted": "#78808B",
+    # warm accents
+    "orange": "#E8823A",
+    "orange_light": "#F6B27A",
+    "accent": "#E8823A",
+    "accent_hover": "#F6B27A",
+    "code_accent": "#F6B27A",
+    "warning": "#F6B27A",
+    "success": "#8FBE94",
+    "error": "#D97A72",
     # axes
-    "x": "#E05252",
-    "y": "#52B765",
-    "z": "#4A90E2",
-    # syntax (VS Code Dark+ family, tuned to the shell)
-    "keyword": "#C586C0",
-    "string": "#CE9178",
-    "number": "#B5CEA8",
-    "comment": "#6A9955",
-    "function": "#DCDCAA",
-    "type": "#4EC9B0",
-    "builtin": "#569CD6",
+    "x": "#D97A72",
+    "y": "#8FBE94",
+    "z": "#E8823A",
+    # syntax (warm greys + soft orange, no neon)
+    "keyword": "#F6B27A",
+    "string": "#C9A38B",
+    "number": "#A9C0A8",
+    "comment": "#7E8A82",
+    "function": "#DED6C4",
+    "type": "#B9C7CE",
+    "builtin": "#E2C0A5",
 }
 
 ICON_DIR = Path(__file__).resolve().parent / "icons"
 SANS = '"IBM Plex Sans", "Inter", "Segoe UI", sans-serif'
 MONO = '"IBM Plex Mono", "JetBrains Mono", "DejaVu Sans Mono", monospace'
 
-# Both shipped icon generations: the original 64px pack and the N3 24px pack.
 _NEUTRALS = ("#34404B", "#34404b", "#C9D0D8", "#c9d0d8")
 
 
@@ -67,131 +68,118 @@ def css() -> str:
     }}
     QMainWindow, QDialog {{ background: {p['outer']}; }}
     QSplitter::handle {{ background: {p['border']}; width: 1px; height: 1px; }}
-    QSplitter::handle:hover {{ background: {p['accent']}; }}
 
-    QMenuBar {{ background: {p['panel']}; color: {p['text']};
-                border-bottom: 1px solid {p['border']}; }}
-    QMenuBar::item {{ padding: 6px 12px; background: transparent; }}
+    QMenuBar {{
+        background: {p['panel']}; color: {p['text']};
+        border-bottom: 1px solid {p['border']};
+    }}
+    QMenuBar::item {{ padding: 7px 14px; background: transparent; }}
     QMenuBar::item:selected {{ background: {p['section']}; }}
-    QMenu {{ background: {p['panel']}; color: {p['text']};
-             border: 1px solid {p['border']}; padding: 4px; }}
-    QMenu::item {{ padding: 6px 24px 6px 12px; }}
-    QMenu::item:selected {{ background: {p['selection']}; }}
-    QMenu::separator {{ height: 1px; background: {p['border']}; margin: 4px 8px; }}
+    QMenu {{
+        background: {p['panel']}; color: {p['text']};
+        border: 1px solid {p['border']}; padding: 6px;
+    }}
+    QMenu::item {{ padding: 7px 26px 7px 14px; }}
+    QMenu::item:selected {{ background: {p['section']}; }}
+    QMenu::separator {{ height: 1px; background: {p['border']}; margin: 5px 10px; }}
 
     QToolButton, QPushButton {{
         background: transparent; color: {p['text']};
-        border: 1px solid transparent; border-radius: 2px; padding: 4px 9px;
+        border: 1px solid transparent; border-radius: 3px; padding: 5px 11px;
     }}
     QToolButton:hover, QPushButton:hover {{
         background: {p['section']}; border-color: {p['border']};
     }}
-    QToolButton:pressed, QPushButton:pressed {{ background: {p['border']}; }}
+    QToolButton:pressed, QPushButton:pressed {{ background: {p['hover']}; }}
     QToolButton:checked, QPushButton:checked {{ background: {p['section']}; }}
 
     QToolButton#workspace {{
         border: none; border-bottom: 2px solid transparent;
-        padding: 5px 16px; color: {p['secondary']}; background: transparent;
+        padding: 6px 18px; color: {p['muted']}; background: transparent;
     }}
     QToolButton#workspace:checked {{
-        color: {p['text']}; border-bottom-color: {p['accent']};
+        color: {p['text']}; border-bottom-color: {p['orange']};
     }}
     QToolButton#panelTab {{
-        border: none; border-left: 3px solid transparent;
-        background: transparent; width: 34px;
+        border: none; border-bottom: 2px solid transparent;
+        background: transparent; min-width: 38px; height: 30px;
     }}
     QToolButton#panelTab:checked {{
-        background: {p['section']}; border-left-color: {p['accent']};
+        border-bottom-color: {p['orange_light']}; background: transparent;
     }}
-    QToolButton#iconButton {{ padding: 3px; border: none; }}
-    QToolButton#iconButton:checked {{ background: {p['selection']}; }}
+    QToolButton#iconButton {{ padding: 4px; border: none; }}
 
     QTreeWidget, QListWidget {{
         background: {p['input']}; color: {p['text']}; border: none;
-        padding: 2px 0; outline: none;
+        padding: 3px 0;
     }}
-    QTreeWidget::item {{ height: 24px; }}
+    QTreeWidget::item {{ height: 26px; }}
     QTreeWidget::item:hover {{ background: {p['section']}; }}
     QTreeWidget::item:selected {{ background: {p['selection']}; }}
-    QTreeWidget::branch {{ background: {p['input']}; }}
-    QListWidget::item {{ padding: 3px 6px; }}
-    QListWidget::item:selected {{ background: {p['selection']}; }}
 
     QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {{
         background: {p['input']}; color: {p['text']};
-        border: 1px solid {p['border']};
-        border-top-color: {p['input']}; border-bottom-color: {p['hover']};
-        border-radius: 2px; padding: 3px 6px; min-height: 24px;
+        border: 1px solid {p['border']}; border-radius: 3px;
+        padding: 4px 8px; min-height: 26px;
     }}
-    QLineEdit:focus, QComboBox:focus {{ border-color: {p['code_accent']}; }}
+    QLineEdit:focus, QComboBox:focus {{ border-color: {p['orange']}; }}
     QLineEdit#number {{ font-family: {MONO}; }}
 
-    QLabel#eyebrow {{ color: {p['text']}; font-size: 11px; font-weight: 700;
-                      letter-spacing: 1px; }}
+    QLabel#eyebrow {{
+        color: {p['secondary']}; font-size: 11px; font-weight: 700;
+        letter-spacing: 1px;
+    }}
     QPushButton#eyebrow {{
-        background: transparent; border: none; color: {p['text']};
+        background: transparent; border: none; color: {p['secondary']};
         font-size: 11px; font-weight: 700; letter-spacing: 1px;
-        text-align: left; padding: 2px 0 6px 0;
+        text-align: left; padding: 6px 0 8px 0;
     }}
     QPushButton#eyebrow:hover {{ background: transparent; }}
     QLabel#secondary {{ color: {p['secondary']}; }}
     QLabel#muted {{ color: {p['muted']}; }}
-    QLabel#axisX {{ color: {p['x']}; font-weight: 700; }}
-    QLabel#axisY {{ color: {p['y']}; font-weight: 700; }}
-    QLabel#axisZ {{ color: {p['z']}; font-weight: 700; }}
     QFrame#rule {{ color: {p['border']}; background: {p['border']};
                    max-height: 1px; }}
     QWidget#panel {{ background: {p['panel']}; }}
 
     QTabWidget::pane {{ background: {p['code']}; border: 1px solid {p['border']}; }}
     QTabBar::tab {{
-        background: {p['panel']}; color: {p['secondary']};
-        border: none; border-bottom: 2px solid transparent; padding: 6px 16px;
+        background: {p['panel']}; color: {p['muted']};
+        border: none; border-bottom: 2px solid transparent; padding: 7px 16px;
     }}
     QTabBar::tab:selected {{
         background: {p['code']}; color: {p['text']};
-        border-bottom-color: {p['code_accent']};
+        border-bottom-color: {p['orange_light']};
     }}
-    QDockWidget::title {{ background: {p['section']}; padding: 4px 8px; }}
 
     QPlainTextEdit, QTextEdit {{
         background: {p['code']}; color: {p['text']}; border: none;
         font-family: {MONO}; font-size: 12px;
         selection-background-color: {p['selection']};
     }}
-    QPlainTextEdit#code {{ padding: 0; }}
     QWidget#codeTabs {{ background: {p['input']}; }}
     QWidget#codeStatus {{ background: {p['section']}; color: {p['secondary']};
                           border-top: 1px solid {p['border']}; font-family: {MONO};
                           font-size: 11px; }}
-    QLineEdit#find {{ font-family: {MONO}; max-height: 24px; }}
 
-    QWidget#viewport {{
-        background: {p['code']}; border: 1px solid {p['border']};
-        border-top-color: rgba(235,122,40,90);
-        border-left-color: rgba(235,122,40,55);
+    QWidget#viewport {{ background: {p['code']}; border: none; }}
+    QWidget[activePane="true"] {{
+        border: 1px solid {p['orange']}; border-radius: 2px;
     }}
-    QWidget#viewport[kbFocus="true"] {{ border: 1px solid {p['accent']}; }}
-    QWidget#scene[kbFocus="true"] {{ border: 1px solid {p['accent']}; }}
-    QWidget#properties[kbFocus="true"] {{ border: 1px solid {p['accent']}; }}
-    QWidget#terminal[kbFocus="true"] {{ border: 1px solid {p['code_accent']}; }}
-    QWidget#codeArea[kbFocus="true"] {{ border: 1px solid {p['code_accent']}; }}
 
     QLabel#pill, QLabel#readout, QLabel#caption {{
-        background: rgba(20,22,27,210); color: {p['secondary']};
+        background: rgba(20,22,27,190); color: {p['secondary']};
         border: 1px solid {p['border']}; padding: 2px 6px; font-size: 11px;
     }}
-    QScrollBar:vertical {{ background: {p['input']}; width: 10px; margin: 0; }}
+    QScrollBar:vertical {{ background: {p['input']}; width: 9px; }}
     QScrollBar::handle:vertical {{ background: {p['hover']}; min-height: 24px; }}
-    QScrollBar:horizontal {{ background: {p['input']}; height: 10px; }}
+    QScrollBar:horizontal {{ background: {p['input']}; height: 9px; }}
     QScrollBar::handle:horizontal {{ background: {p['hover']}; min-width: 24px; }}
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 
     QStatusBar {{ background: {p['panel']}; color: {p['secondary']};
                   border-top: 1px solid {p['border']}; }}
-    QStatusBar QLabel {{ padding: 0 6px; }}
     QToolTip {{ background: {p['section']}; color: {p['text']};
-                border: 1px solid {p['border']}; padding: 3px 6px; }}
+                border: 1px solid {p['border']}; padding: 4px 7px; }}
     """
 
 
@@ -225,3 +213,19 @@ def hex_color(value) -> str:
     return "#{:02x}{:02x}{:02x}".format(
         *tuple(max(0, min(255, round(float(v) * 255))) for v in (r, g, b))
     )
+
+
+def centre_on_parent(dialog: QtWidgets.QDialog) -> None:
+    """Keep child windows inside the editor instead of the outer desktop."""
+    parent = dialog.parentWidget()
+    if parent is not None and parent.isVisible():
+        centre = parent.frameGeometry().center()
+        frame = dialog.frameGeometry()
+        frame.moveCenter(centre)
+        dialog.move(frame.topLeft())
+
+
+def exec_menu(menu: QtWidgets.QMenu, point: QtCore.QPoint, parent) -> None:
+    """Show a context menu from the context-menu slot, after the mouse event."""
+    parent._enginebay_menu = menu
+    menu.exec(point)

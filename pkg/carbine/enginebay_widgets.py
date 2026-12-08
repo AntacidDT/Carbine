@@ -20,6 +20,7 @@ import carbine
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import enginebay_style as style
+from .enginebay_undo import NodeRecord, Structural
 
 Qt = QtCore.Qt
 
@@ -148,6 +149,7 @@ class Panel(QtWidgets.QFrame):
         self.body = QtWidgets.QWidget()
         self.body_layout = QtWidgets.QVBoxLayout(self.body)
         self.body_layout.setContentsMargins(12, 0, 0, 4)
+        self.body_layout.setSpacing(3)
         self.header = QtWidgets.QPushButton(f"▼ {title.upper()}")
         self.header.setObjectName("eyebrow")
         self.header.clicked.connect(self.toggle)
@@ -167,17 +169,21 @@ class Panel(QtWidgets.QFrame):
         line.setFrameShape(QtWidgets.QFrame.Shape.HLine)
         self.body_layout.addWidget(line)
 
+    LABEL_WIDTH = 150
+
+    def label(self, text: str, axis: str = "") -> QtWidgets.QLabel:
+        label = QtWidgets.QLabel(text)
+        label.setObjectName("secondary")
+        label.setFixedWidth(self.LABEL_WIDTH)
+        if axis in "XYZ" and len(axis) == 1:
+            colour = style.PALETTE[axis.lower()]
+            label.setText(f"<span style='color:{colour};font-weight:700'>{axis}</span>&nbsp; {text}")
+        return label
+
     def number(self, label: str, value: float, setter, unit: str = "") -> None:
         row = QtWidgets.QHBoxLayout()
         axis = label.split(".")[-1].upper()
-        tag = QtWidgets.QLabel(axis if axis in "XYZ" else "")
-        tag.setObjectName({"X": "axisX", "Y": "axisY", "Z": "axisZ"}.get(axis, "muted"))
-        tag.setFixedWidth(16)
-        name = QtWidgets.QLabel(label)
-        name.setObjectName("secondary")
-        name.setFixedWidth(118)
-        row.addWidget(tag)
-        row.addWidget(name)
+        row.addWidget(self.label(label, axis))
         row.addWidget(NumberField(float(value), setter))
         if not unit:
             unit = "°" if "rotation" in label else (
@@ -190,13 +196,10 @@ class Panel(QtWidgets.QFrame):
 
     def text(self, label: str, value, setter) -> None:
         row = QtWidgets.QHBoxLayout()
-        name = QtWidgets.QLabel(label)
-        name.setObjectName("secondary")
-        name.setFixedWidth(134)
+        row.addWidget(self.label(label))
         entry = QtWidgets.QLineEdit(str(value))
         entry.setObjectName("number")
         entry.editingFinished.connect(lambda: setter(entry.text()))
-        row.addWidget(name)
         row.addWidget(entry)
         self.body_layout.addLayout(row)
 
@@ -208,70 +211,149 @@ class Panel(QtWidgets.QFrame):
 
     def choice(self, label: str, value, options, setter) -> None:
         row = QtWidgets.QHBoxLayout()
-        name = QtWidgets.QLabel(label)
-        name.setObjectName("secondary")
-        name.setFixedWidth(134)
+        row.addWidget(self.label(label))
         combo = QtWidgets.QComboBox()
         combo.addItems([str(option) for option in options])
         combo.setCurrentText(str(value))
         combo.currentTextChanged.connect(lambda v: setter(v))
-        row.addWidget(name)
         row.addWidget(combo)
         self.body_layout.addLayout(row)
 
     def info(self, label: str, value) -> None:
         row = QtWidgets.QHBoxLayout()
-        name = QtWidgets.QLabel(label)
-        name.setObjectName("secondary")
-        name.setFixedWidth(134)
+        row.addWidget(self.label(label))
         val = QtWidgets.QLabel(str(value))
         val.setObjectName("muted")
-        row.addWidget(name)
         row.addWidget(val)
         self.body_layout.addLayout(row)
 
 
+class MaterialDialog(QtWidgets.QDialog):
+    """A deliberate procedural-material choice; bakes only into the project."""
+
+    PRESETS = {
+        "Brick": ("brick", "dusty", "medium"),
+        "Mossy brick": ("brick", "mossy", "medium"),
+        "Grass": ("grass", "moss", "medium"),
+        "Dry lawn": ("grass", "dry", "medium"),
+        "Rock": ("rock", "cracked", "medium"),
+        "Mossy rock": ("rock", "mossy", "medium"),
+        "Sand": ("sand", "pebble", "medium"),
+        "Dune dust": ("sand", "dust", "medium"),
+    }
+
+    def __init__(self, parent, project_root: Path) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Procedural material")
+        self.root = project_root
+        self.preset = QtWidgets.QComboBox()
+        self.preset.addItems(["Custom"] + list(self.PRESETS))
+        self.surface = QtWidgets.QComboBox()
+        self.surface.addItems(carbine.procedural.textureTypes())
+        self.variation = QtWidgets.QComboBox()
+        self.quality = QtWidgets.QComboBox()
+        self.quality.addItems(carbine.procedural.textureQualities())
+        self.quality.setCurrentText("medium")
+        self.seed = QtWidgets.QLineEdit("")
+        self.seed.setPlaceholderText("seed (optional)")
+        self.colour = QtWidgets.QLineEdit("#FFFFFF")
+        self.alpha = QtWidgets.QSpinBox()
+        self.alpha.setRange(0, 255)
+        self.alpha.setValue(255)
+        form = QtWidgets.QFormLayout()
+        for label, widget in (("Preset", self.preset), ("Surface", self.surface),
+                              ("Variation", self.variation), ("Quality", self.quality),
+                              ("Seed", self.seed), ("Tint", self.colour),
+                              ("Opacity", self.alpha)):
+            form.addRow(label, widget)
+        buttons = QtWidgets.QDialogButtonBox(
+            QtWidgets.QDialogButtonBox.StandardButton.Ok |
+            QtWidgets.QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+        self.preset.currentTextChanged.connect(self.apply_preset)
+        self.surface.currentTextChanged.connect(self.update_variations)
+        self.update_variations()
+        style.centre_on_parent(self)
+
+    def update_variations(self) -> None:
+        current = self.variation.currentText()
+        self.variation.clear()
+        self.variation.addItems(carbine.procedural.textureVariations(
+            self.surface.currentText()))
+        if current in [self.variation.itemText(i) for i in range(self.variation.count())]:
+            self.variation.setCurrentText(current)
+
+    def apply_preset(self, name: str) -> None:
+        if name not in self.PRESETS:
+            return
+        surface, variation, quality = self.PRESETS[name]
+        self.surface.setCurrentText(surface)
+        self.update_variations()
+        self.variation.setCurrentText(variation)
+        self.quality.setCurrentText(quality)
+
+    def values(self) -> dict:
+        return {
+            "surface": self.surface.currentText(),
+            "variation": self.variation.currentText(),
+            "quality": self.quality.currentText(),
+            "seed": self.seed.text() or None,
+            "color": self.colour.text(),
+            "transparent": self.alpha.value(),
+        }
+
+
 class Properties(QtWidgets.QWidget):
     TABS = (
-        ("layers", "Scene"), ("cube", "Object"), ("collision", "Physics"),
-        ("atmosphere", "World"), ("material", "Render"),
+        ("world", "World"), ("cube", "Object"), ("material", "Materials"),
+        ("collision", "Physics"), ("fly", "Player"), ("camera", "Camera"),
+        ("atmosphere", "Atmosphere"), ("procedural", "Procedural"),
+        ("render", "Render"),
     )
 
     def __init__(self, app) -> None:
         super().__init__()
         self.setObjectName("properties")
         self.app = app
-        self.tab = "Scene"
+        self.tab = "World"
         self.icons = {name: glyph for glyph, name in self.TABS}
         self.tabs = {}
-        rail = QtWidgets.QVBoxLayout()
-        rail.setContentsMargins(0, 0, 0, 0)
+        rail = QtWidgets.QHBoxLayout()
+        rail.setContentsMargins(6, 4, 6, 4)
+        rail.setSpacing(2)
         for glyph, name in self.TABS:
             button = QtWidgets.QToolButton()
             button.setIcon(style.icon(glyph))
             button.setToolTip(name)
             button.setObjectName("panelTab")
             button.setCheckable(True)
-            button.setFixedSize(34, 30)
             button.clicked.connect(lambda _c=False, n=name: self.select(n))
             rail.addWidget(button)
             self.tabs[name] = button
         rail.addStretch(1)
         self.stack = QtWidgets.QVBoxLayout()
-        self.stack.setContentsMargins(8, 4, 4, 4)
+        self.stack.setContentsMargins(12, 6, 12, 8)
         self.stack.setAlignment(Qt.AlignTop)
         holder = QtWidgets.QWidget()
         holder.setLayout(self.stack)
+        self.stack.setSizeConstraint(QtWidgets.QLayout.SizeConstraint.SetMinAndMaxSize)
         self.scroll = QtWidgets.QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setWidget(holder)
-        layout = QtWidgets.QHBoxLayout(self)
+        layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
         layout.addLayout(rail)
         layout.addWidget(self.scroll)
-        self.select("Scene")
+        self.select("World")
 
     def select(self, name: str) -> None:
+        if name == "Scene":
+            name = "World"
         self.tab = name
         for key, button in self.tabs.items():
             button.setChecked(key == name)
@@ -337,17 +419,26 @@ class Properties(QtWidgets.QWidget):
             label.setObjectName("eyebrow")
             self.stack.addWidget(label)
 
-        if self.tab == "Scene":
+        if self.tab == "World":
             self.scene_panel()
             self.clock_panel()
+            self.frame_panel()
         elif self.tab == "Object":
             self.transform_panel()
             self.appearance_panel()
             self.role_panels()
+        elif self.tab == "Materials":
+            self.materials_panel()
         elif self.tab == "Physics":
             self.physics_panel()
-        elif self.tab == "World":
+        elif self.tab == "Player":
+            self.player_panel()
+        elif self.tab == "Camera":
+            self.camera_panel()
+        elif self.tab == "Atmosphere":
             self.world_panel()
+        elif self.tab == "Procedural":
+            self.procedural_panel()
         elif self.tab == "Render":
             self.render_panel()
         if self.stack.count() == 0:
@@ -357,8 +448,6 @@ class Properties(QtWidgets.QWidget):
         panel = self.panel("Scene")
         panel.number("groundHeight", carbine.groundHeight,
                      lambda v: setattr(carbine, "groundHeight", v))
-        panel.number("fpsCap", carbine.fpsCap or 0,
-                     lambda v: setattr(carbine, "fpsCap", int(v) or None))
         panel.info("nodeCount", carbine.scene.nodeCount)
         panel.info("entityCount", carbine.scene.entityCount)
 
@@ -373,6 +462,142 @@ class Properties(QtWidgets.QWidget):
                      lambda v: setattr(clock, "maxStepsPerFrame", int(v)))
         panel.info("elapsed", f"{clock.elapsed:.2f}s")
         panel.info("tickCount", clock.tickCount)
+
+    def frame_panel(self) -> None:
+        panel = self.panel("Frame pacing")
+        panel.number("fpsCap", carbine.fpsCap or 0,
+                     lambda v: setattr(carbine, "fpsCap", int(v) or None))
+        panel.boolean("monitorSync", carbine.monitorSync,
+                      lambda v: setattr(carbine, "monitorSync", bool(v)))
+        panel.info("monitorHz", carbine.monitorHz)
+        panel.info("fpsLimit", carbine.fpsLimit if carbine.fpsLimit is not None else "none")
+        panel.info("fps", f"{carbine.fps:.1f}")
+
+    def player_panel(self) -> None:
+        player = carbine.player()
+        panel = self.panel("Player")
+        panel.boolean("enabled", player.enabled,
+                      lambda v: setattr(player, "enabled", bool(v)))
+        panel.choice("mode", player.mode, ("first", "third"),
+                     lambda v: setattr(player, "mode", v))
+        panel.boolean("grabMouse", player.grabMouse,
+                      lambda v: setattr(player, "grabMouse", bool(v)))
+        for attr, default in (("yaw", 0.0), ("pitch", 0.0), ("speed", 6.0),
+                              ("sensitivity", 0.12), ("distance", 4.0),
+                              ("gravityPull", 10.0), ("jumpStrength", 5.0)):
+            panel.number(attr, float(getattr(player, attr, default) or 0),
+                         lambda v, a=attr: setattr(player, a, v))
+
+        panel = self.panel("Body")
+        body = QtWidgets.QComboBox()
+        body.addItem("none", None)
+        for node in self.app.player_body_candidates():
+            body.addItem(f"{node.name} · {node.kind}", node)
+        current = getattr(player, "body", None)
+        for index in range(body.count()):
+            if body.itemData(index) is current:
+                body.setCurrentIndex(index)
+                break
+        body.currentIndexChanged.connect(
+            lambda _index: self.app.set_player_body(body.currentData()))
+        panel.info("worn", getattr(current, "name", "none"))
+        panel.body_layout.addWidget(body)
+        use = QtWidgets.QPushButton("Use selected")
+        use.clicked.connect(lambda: self.app.set_player_body(self.app.selected))
+        panel.body_layout.addWidget(use)
+        model = QtWidgets.QPushButton("Model… (.glb)")
+        model.clicked.connect(lambda: self.app.add_player_model())
+        panel.body_layout.addWidget(model)
+        cube = QtWidgets.QPushButton("Add cube body")
+        cube.clicked.connect(self.add_cube_body)
+        panel.body_layout.addWidget(cube)
+
+        panel = self.panel("Eyes")
+        panel.number("eyeHeight", float(player.eyeHeight),
+                     lambda v: setattr(player, "eyeHeight", v))
+        feet = vec(player.position)
+        eye = (feet[0], feet[1], feet[2] + float(player.eyeHeight))
+        panel.info("eye", tuple(round(value, 2) for value in eye))
+        for axis, value in zip("xyz", eye):
+            panel.number(f"eye.{axis}", value,
+                         lambda v, a=axis: self.set_eye_axis(player, a, v))
+
+        panel = self.panel("Feet")
+        panel.info("feet", tuple(round(value, 2) for value in feet))
+        for label, where in (("At 3D cursor", "cursor"), ("At spawnpoint", "spawn"),
+                             ("At selection", "selection"), ("At origin", "origin")):
+            button = QtWidgets.QPushButton(label)
+            button.clicked.connect(lambda _c=False, w=where: self.app.place_player(w))
+            panel.body_layout.addWidget(button)
+
+        panel = self.panel("Readout")
+        panel.info("grounded", player.grounded)
+        panel.info("velocity", vec(player.velocity))
+
+    def set_eye_axis(self, player, axis: str, value: float) -> None:
+        """Set the eye in world metres, keeping eyeHeight as the feet offset."""
+        feet = list(vec(player.position))
+        index = "xyz".index(axis)
+        feet[index] = value - float(player.eyeHeight) if axis == "z" else value
+        with contextlib.suppress(Exception):
+            player.position = tuple(feet)
+
+    def add_cube_body(self) -> None:
+        player = carbine.player()
+        node = carbine.new("cube", name="PlayerBody")
+        with contextlib.suppress(Exception):
+            node.position = vec(player.position)
+        self.app.set_player_body(node)
+        self.app.select_node(node)
+        self.app.refresh_all()
+
+    def camera_panel(self) -> None:
+        camera = carbine.camera()
+        panel = self.panel("Camera")
+        panel.choice("mode", camera.mode, ("perspective", "orthographic"),
+                     lambda v: setattr(camera, "mode", v))
+        for field in ("position", "target"):
+            panel.rule()
+            for axis, value in zip("xyz", vec(getattr(camera, field))):
+                panel.number(f"{field}.{axis}", value,
+                             lambda v, f=field, a=axis: self.set_camera_axis(camera, f, a, v))
+        panel.rule()
+        for attr in ("fov", "near", "far", "viewHeight"):
+            panel.number(attr, float(getattr(camera, attr, 0) or 0),
+                         lambda v, a=attr: setattr(camera, a, v))
+
+    def set_camera_axis(self, camera, field: str, axis: str, value: float) -> None:
+        values = list(vec(getattr(camera, field)))
+        values["xyz".index(axis)] = value
+        setattr(camera, field, tuple(values))
+
+    def procedural_panel(self) -> None:
+        panel = self.panel("Generate")
+        panel.text("seed", "seed", lambda v: self.app.log(f"Seed: {v}"))
+        for title, action in (("Map", self.app.add_map),
+                              ("Building", self.app.add_building),
+                              ("Rain", self.app.add_rain)):
+            button = QtWidgets.QPushButton(title)
+            button.clicked.connect(action)
+            self.body_add(panel, button)
+        panel = self.panel("Texture")
+        seed = QtWidgets.QLineEdit("seed")
+        surface = QtWidgets.QComboBox()
+        surface.addItems(carbine.procedural.textureTypes())
+        bake = QtWidgets.QPushButton("Bake texture")
+        bake.clicked.connect(lambda: self.bake_texture(surface.currentText(), seed.text()))
+        for widget in (surface, seed, bake):
+            self.body_add(panel, widget)
+
+    def body_add(self, panel: Panel, widget) -> None:
+        panel.body_layout.addWidget(widget)
+
+    def bake_texture(self, surface: str, seed: str) -> None:
+        try:
+            path = carbine.procedural.texture(surface, seed=seed or None)
+            self.app.log(f"Baked {surface} → {path}", "success")
+        except Exception as error:
+            self.app.log(f"Texture failed: {error}", "error")
 
     def transform_panel(self) -> None:
         node = self.node()
@@ -422,6 +647,41 @@ class Properties(QtWidgets.QWidget):
                        lambda v: self.write("outlineColor", v))
         self.number(panel, "corner", 0)
         self.number(panel, "polygon", 4)
+
+    def materials_panel(self) -> None:
+        node = self.node()
+        if not supports(node, "color"):
+            self.panel("Materials").info("note", "Select a skinnable object")
+            return
+        panel = self.panel("Surface")
+        panel.text("color", hex_of(self.read("color", (1, 1, 1))),
+                   lambda v: self.write("color", v))
+        self.number(panel, "transparent", 255)
+        self.number(panel, "textureTiling", 1.0)
+        if self.has("textureFps"):
+            self.number(panel, "textureFps", 0.0)
+        if self.has("texture"):
+            panel.text("texture", str(self.read("texture") or ""),
+                       lambda v: self.write("texture", v or None))
+        button = QtWidgets.QPushButton("Procedural material…")
+        button.clicked.connect(lambda: self.app.open_material_dialog(node))
+        panel.body_layout.addWidget(button)
+        panel.rule()
+        check = QtWidgets.QCheckBox("Autoscale texture on resize")
+        check.setChecked(self.app.autoscale_textures)
+        check.stateChanged.connect(
+            lambda state: setattr(self.app, "autoscale_textures", bool(state)))
+        panel.body_layout.addWidget(check)
+        fix = QtWidgets.QPushButton("Fix textures now")
+        fix.clicked.connect(lambda: self.app.autoscale_node_textures(node))
+        panel.body_layout.addWidget(fix)
+        if self.has("textureTiling"):
+            panel.number("textureTiling", float(self.read("textureTiling", 1.0) or 0),
+                         lambda v: self.app.set_world_tiling(node, v))
+        panel = self.panel("Quality")
+        panel.info("lightQuality", carbine.atmosphere.lightQuality)
+        panel.info("LOD", "engine-managed")
+        panel.info("texture quality", "set in the material dialog")
 
     def role_panels(self) -> None:
         node = self.node()
@@ -526,6 +786,19 @@ class Properties(QtWidgets.QWidget):
         panel.text("horizon", hex_of(sky.horizon),
                    lambda v: sky.colors(hex_of(sky.zenith), v))
         panel.number("noise", sky.noise, lambda v: setattr(sky, "noise", v))
+        panel = self.panel("Skyceiling")
+        ceiling = next((node for node in self.app.all_nodes()
+                        if supports(node, "kind") and node.kind == "skyceiling"), None)
+        if ceiling is None:
+            panel.info("note", "No skyceiling in the scene")
+            return
+        pos = vec(ceiling.position)
+        panel.number("height", pos[2],
+                     lambda v: setattr(ceiling, "position", (pos[0], pos[1], v)))
+        if supports(ceiling, "warnIfLow"):
+            panel.boolean("warnIfLow", ceiling.warnIfLow,
+                          lambda v: setattr(ceiling, "warnIfLow", v))
+        panel.info("kind", ceiling.kind)
 
     def render_panel(self) -> None:
         panel = self.panel("Lighting")
@@ -550,7 +823,7 @@ class SceneView(QtWidgets.QWidget):
         self.on_pick = on_pick
         self.on_nodes = on_nodes
         self.on_import = on_import
-        self.mode = "files"
+        self.mode = "scene"
         self.filter = QtWidgets.QLineEdit()
         self.filter.setPlaceholderText("Filter")
         self.filter.textChanged.connect(self.refresh)
@@ -558,18 +831,25 @@ class SceneView(QtWidgets.QWidget):
         self.files.setText("Files")
         self.files.setObjectName("iconButton")
         self.files.setCheckable(True)
-        self.files.setChecked(True)
+        self.files.setChecked(False)
         self.files.clicked.connect(lambda: self.set_mode("files"))
         self.scene = QtWidgets.QToolButton()
         self.scene.setText("Scene")
         self.scene.setObjectName("iconButton")
         self.scene.setCheckable(True)
+        self.scene.setChecked(True)
         self.scene.clicked.connect(lambda: self.set_mode("scene"))
+        add_folder = QtWidgets.QToolButton()
+        add_folder.setText("+")
+        add_folder.setObjectName("iconButton")
+        add_folder.setToolTip("New folder (in this view)")
+        add_folder.clicked.connect(self.new_folder)
         head = QtWidgets.QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
         head.addWidget(self.filter, 1)
         head.addWidget(self.files)
         head.addWidget(self.scene)
+        head.addWidget(add_folder)
         self.tree = QtWidgets.QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -647,6 +927,11 @@ class SceneView(QtWidgets.QWidget):
     def refresh_files(self) -> None:
         needle = self.filter.text().lower().strip()
         object_dirs = set()
+        if not any(self.root.rglob("object.ron")):
+            hint = QtWidgets.QTreeWidgetItem(["Save Project to populate Files"])
+            hint.setIcon(0, style.icon("save"))
+            hint.setData(0, Qt.ItemDataRole.UserRole, ("hint", str(self.root)))
+            self.tree.addTopLevelItem(hint)
         saved_names = set()
         for doc in sorted(self.root.rglob("object.ron")):
             object_dirs.add(doc.parent)
@@ -672,25 +957,38 @@ class SceneView(QtWidgets.QWidget):
             item.setData(0, Qt.ItemDataRole.UserRole, ("path", str(path), path.stem))
             self.tree.addTopLevelItem(item)
 
-        # The project folder lags the live scene until Save. Show authored nodes
-        # that are not on disk yet, so the viewer always reflects the session.
+    def new_folder(self) -> None:
+        name, ok = QtWidgets.QInputDialog.getText(
+            self, "New folder", "Folder name:")
+        if not ok or not name.strip():
+            return
+        name = name.strip()
         parent = getattr(self, "parent_widget", None)
-        nodes = parent.all_nodes() if parent and hasattr(parent, "all_nodes") else carbine.objects()
-        seen = set(saved_names)
-        for node in nodes:
-            if not supports(node, "name"):
-                continue
-            name = str(getattr(node, "name", ""))
-            if name.startswith("__EB_") or name == "World" or name in seen:
-                continue
-            seen.add(name)
-            if needle and needle not in name.lower():
-                continue
-            item = QtWidgets.QTreeWidgetItem([name])
-            item.setIcon(0, style.icon(symbol_name(getattr(node, "kind", "cube"))))
-            item.setData(0, Qt.ItemDataRole.UserRole, ("node", node))
-            item.setToolTip(0, "In the live scene — save the project to write it to disk")
-            self.tree.addTopLevelItem(item)
+        if self.mode == "files":
+            target = self.root / name
+            try:
+                target.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                if parent:
+                    parent.log(f"Folder failed: {error}", "error")
+                return
+            if parent:
+                parent.log(f"Created folder {target}", "success")
+        else:
+            # A scene folder is an invisible group node; it becomes a real
+            # directory only when the project is saved.
+            group = carbine.new("cube", name=f"Folder {name}")
+            with contextlib.suppress(Exception):
+                group.visible = False
+                group.anchored = True
+                group.collision = False
+            if parent:
+                record = NodeRecord.capture(group)
+                record.handle = group
+                parent.undo_stack.push(Structural([record], "New folder", False))
+                parent.select_node(group)
+                parent.log(f"Scene folder {name} — save the project to write it", "success")
+        self.refresh()
 
     def clicked(self, item, _column) -> None:
         data = item.data(0, Qt.ItemDataRole.UserRole)
@@ -700,7 +998,7 @@ class SceneView(QtWidgets.QWidget):
                                for d in self.tree.selectedItems()
                                if d.data(0, Qt.ItemDataRole.UserRole) and
                                d.data(0, Qt.ItemDataRole.UserRole)[0] == "node"])
-        elif data and self.on_pick:
+        elif data and data[0] == "path" and self.on_pick:
             self.on_pick(data[1], data[2])
 
     def double_clicked(self, item, _column) -> None:
@@ -745,25 +1043,33 @@ class SceneView(QtWidgets.QWidget):
 
     def context_menu(self, position) -> None:
         item = self.tree.itemAt(position)
-        if item is None:
-            return
-        data = item.data(0, Qt.ItemDataRole.UserRole)
+        parent = getattr(self, "parent_widget", None)
         menu = QtWidgets.QMenu(self)
-        if data and data[0] == "path":
-            path = Path(data[1])
-            menu.addAction(style.icon("code"), "Open",
-                           lambda: self.on_pick(data[1], None, True))
-            if path.suffix.lower() in ASSET_SUFFIXES:
-                menu.addAction(style.icon("import"), "Import to scene",
-                               lambda: self.import_path(data[1]))
-        elif data and data[0] == "node":
-            parent = self.parent_widget
-            if parent and hasattr(parent, "object_menu"):
-                parent.object_menu(data[1], self.tree.viewport().mapToGlobal(position))
-                return
-            menu.addAction(style.icon("trash"), "Delete",
-                           lambda: self.app_delete(data[1]))
-        menu.exec(self.tree.viewport().mapToGlobal(position))
+        if item is None:
+            menu.addAction(style.icon("folder"), "New folder", self.new_folder)
+        else:
+            data = item.data(0, Qt.ItemDataRole.UserRole)
+            if data and data[0] == "path":
+                path = Path(data[1])
+                menu.addAction(style.icon("code"), "Open",
+                               lambda: self.on_pick(data[1], None, True))
+                if path.suffix.lower() in ASSET_SUFFIXES:
+                    menu.addAction(style.icon("import"), "Import to scene",
+                                   lambda: self.import_path(data[1]))
+            elif data and data[0] == "node":
+                node_menu = parent.build_object_menu(data[1]) \
+                    if parent and hasattr(parent, "build_object_menu") else None
+                if node_menu is not None:
+                    style.exec_menu(node_menu,
+                                    self.tree.viewport().mapToGlobal(position),
+                                    parent)
+                    return
+                menu.addAction(style.icon("trash"), "Delete",
+                               lambda: self.app_delete(data[1]))
+            else:
+                menu.addAction(style.icon("folder"), "New folder", self.new_folder)
+        point = self.tree.viewport().mapToGlobal(position)
+        style.exec_menu(menu, point, parent or self)
 
     def app_delete(self, node) -> None:
         parent = getattr(self, "parent_widget", None)
@@ -791,11 +1097,15 @@ class Viewport(QtWidgets.QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.image = None
         self.drag = None
+        self.right_moved = True
+        self.right_shift = False
         self.locked = False
         self.last_pointer = None
         self.warping = False
         self.setMouseTracking(True)
         self.setAcceptDrops(True)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.customContextMenuRequested.connect(self.show_context_menu)
 
     def set_frame(self, pixels: bytes, width: int, height: int) -> None:
         self.image = QtGui.QImage(
@@ -868,16 +1178,17 @@ class Viewport(QtWidgets.QWidget):
                 self.app.report_error("viewport move", error)
         super().mouseMoveEvent(event)
 
+    def show_context_menu(self, position) -> None:
+        if getattr(self, "right_moved", False):
+            return
+        if getattr(self, "right_shift", False):
+            self.app.place_cursor(position)
+            return
+        self.app.viewport_context_menu(position)
+
     def mouseReleaseEvent(self, event) -> None:
         if event.button() == Qt.MouseButton.RightButton:
-            if not getattr(self, "right_moved", True) and getattr(self, "right_start", None):
-                try:
-                    self.app.viewport_context_menu(event.position())
-                except Exception as error:
-                    self.app.report_error("context menu", error)
             self.drag = None
-            self.right_start = None
-            self.right_moved = True
         elif event.button() == Qt.MouseButton.LeftButton:
             self.app.viewport_release()
         super().mouseReleaseEvent(event)
@@ -1128,6 +1439,7 @@ class Picker(QtWidgets.QDialog):
         layout.addWidget(self.list)
         self.filter()
         self.search.setFocus()
+        style.centre_on_parent(self)
 
     def filter(self) -> None:
         needle = self.search.text().lower()

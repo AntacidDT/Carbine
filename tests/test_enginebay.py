@@ -12,6 +12,7 @@ from PySide6 import QtCore, QtGui, QtTest, QtWidgets  # noqa: E402
 
 import carbine.editor as editor  # noqa: E402
 from carbine import enginebay_code, enginebay_style, enginebay_undo  # noqa: E402
+from carbine.enginebay_widgets import supports  # noqa: E402
 
 
 @pytest.fixture
@@ -30,15 +31,18 @@ def window():
 def test_enginebay_n3_flows(window, tmp_path):
     win = window
     assert win.windowTitle() == "Enginebay'N3"
-    assert win.pages.count() == 4
+    assert win.pages.count() == 3
     assert [button.text() for button in win.workspaces.values()] == [
-        "Layout", "Build", "Animate", "Script"]
-    assert len(win.properties.findChildren(QtWidgets.QToolButton)) == 5
+        "Layout", "Build", "Script"]
+    assert len(win.properties.findChildren(QtWidgets.QToolButton)) == 9
+    assert [name for _, name in win.properties.TABS] == [
+        "World", "Object", "Materials", "Physics", "Player", "Camera",
+        "Atmosphere", "Procedural", "Render"]
 
-    names = [win.scene_view.tree.topLevelItem(i).text(0)
-             for i in range(win.scene_view.tree.topLevelItemCount())]
-    assert "World" not in names
+    names = [item.text(0) for item in win.scene_view.items()]
+    assert "World" in names
     assert "Groundplane" in names
+    assert "Sky" in names
 
     menu = win.build_add_menu()
     assert [action.text() for action in menu.actions()] == [
@@ -68,7 +72,7 @@ def test_enginebay_n3_flows(window, tmp_path):
     QtTest.QTest.keyClick(win, QtCore.Qt.Key_2)
     assert win.properties.tab == "Object"
     QtTest.QTest.keyClick(win, QtCore.Qt.Key_1)
-    assert win.properties.tab == "Scene"
+    assert win.properties.tab == "World"
 
     QtTest.QTest.keyClick(win, QtCore.Qt.Key_QuoteLeft, QtCore.Qt.ShiftModifier)
     assert win.fly_mode is True
@@ -76,7 +80,7 @@ def test_enginebay_n3_flows(window, tmp_path):
     assert win.fly_mode is False
 
     win.select_mode("Code")
-    assert win.pages.currentIndex() == 3
+    assert win.pages.currentIndex() == 2
     assert isinstance(win.terminal, QtWidgets.QPlainTextEdit)
 
     source = tmp_path / "note.py"
@@ -173,6 +177,188 @@ def test_code_editor_features(window, tmp_path):
     assert "bye" in source.read_text(encoding="utf-8")
 
 
+def test_freeze_time_and_folders(window, tmp_path, monkeypatch):
+    from carbine.enginebay_widgets import MaterialDialog
+    win = window
+    monkeypatch.setattr(win, "project_root", tmp_path)
+    for view in win.scene_views:
+        view.root = tmp_path
+    win.viewport.setFocus()
+    QtTest.QTest.keyClick(win, QtCore.Qt.Key_F6)
+    assert win.time_frozen is True
+    win.frame()
+    QtTest.QTest.keyClick(win, QtCore.Qt.Key_F6)
+    assert win.time_frozen is False
+
+    view = win.scene_view
+    view.set_mode("files")
+    monkeypatch.setattr(QtWidgets.QInputDialog, "getText",
+                       staticmethod(lambda *a, **k: ("Assets", True)))
+    view.new_folder()
+    assert (tmp_path / "Assets").is_dir()
+    view.set_mode("scene")
+    before = len(list(win.all_nodes()))
+    view.new_folder()
+    assert len(list(win.all_nodes())) > before
+
+    dialog = MaterialDialog(win, tmp_path)
+    dialog.apply_preset("Mossy rock")
+    values = dialog.values()
+    assert values["surface"] == "rock"
+    assert values["variation"] == "mossy"
+
+
+def test_accurate_picking_on_large_mesh(window):
+    win = window
+    cube = carbine.new("cube", name="BigPick")
+    cube.scale = (12, 12, 12)
+    centre = win.project_point((cube.position.x, cube.position.y, cube.position.z))
+    assert win.pick_at(QtCore.QPointF(centre[0] + 60, centre[1])).id == cube.id
+    cube.destroy()
+
+
+def test_player_body_eye_and_deliberate_placement(window):
+    win = window
+    body = carbine.new("cube", name="BodyTest")
+    win.set_player_body(body)
+    assert getattr(win.player.body, "name", None) == "BodyTest"
+
+    win.player.position = (0, 0, 0)
+    win.player.eyeHeight = 2.0
+    win.properties.select("Player")
+    win.properties.set_eye_axis(win.player, "z", 5.0)
+    assert win.player.position.z == pytest.approx(3.0)
+    assert win.player.position.z + win.player.eyeHeight == pytest.approx(5.0)
+
+    win.place_player("spawn")
+    spawn = next(node for node in win.all_nodes() if node.kind == "spawnpoint")
+    assert win.player.position.x == pytest.approx(spawn.position.x)
+    win.set_player_body(None)
+    assert win.player.body is None
+
+
+def test_shift_axis_and_adaptive_grid(window):
+    win = window
+    node = carbine.new("cube")
+    win.select_node(node)
+    win.start_transform("move")
+    win.transform["axis"] = "!x"
+    win.apply_transform(20, 0)
+    assert node.position.x == pytest.approx(0.0)
+    assert node.position.y != pytest.approx(0.0)
+    win.cancel_transform()
+
+    win.start_transform("scale")
+    win.transform["axis"] = "!y"
+    win.apply_transform(20, 0)
+    assert node.size.y == pytest.approx(1.0)
+    assert node.size.x != pytest.approx(1.0)
+    win.cancel_transform()
+    node.destroy()
+
+    before = [(supports(pair[0], "position") and
+               (pair[0].position.x, pair[0].position.y)) for pair in win.grid_nodes]
+    win.focus = (500, -500, 0)
+    win.grid_state = None
+    win.update_grid()
+    after = [(supports(pair[0], "position") and
+              (pair[0].position.x, pair[0].position.y)) for pair in win.grid_nodes]
+    assert before != after
+    assert any(abs(x - 500) < 200 for x, _ in after if isinstance(x, float))
+
+
+def test_texture_autoscale_on_resize(window, tmp_path):
+    import carbine
+    win = window
+    path = carbine.procedural.texture("grass", seed="autoscale",
+                                      out=str(tmp_path))
+    node = carbine.new("cube", name="Skinned")
+    node.texture = path
+    node.textureTiling = 0.0
+    win.select_node(node)
+    win.set_property("size", (4.0, 2.0, 2.0))
+    assert node.textureTiling == pytest.approx(1.0)
+    win.autoscale_textures = False
+    node.textureTiling = 0.0
+    win.set_property("size", (2.0, 1.0, 1.0))
+    assert node.textureTiling == pytest.approx(0.0)
+    win.autoscale_textures = True
+    node.destroy()
+
+
+def test_right_window_panels(window):
+    win = window
+    win.properties.select("World")
+    labels = [label.text() for label in win.properties.findChildren(QtWidgets.QLabel)]
+    buttons = [button.text() for button in win.properties.findChildren(QtWidgets.QPushButton)]
+    checks = [check.text() for check in win.properties.findChildren(QtWidgets.QCheckBox)]
+    assert "monitorSync" in checks
+    assert "fpsLimit" in labels
+    win.properties.select("Player")
+    labels = [label.text() for label in win.properties.findChildren(QtWidgets.QLabel)]
+    assert "jumpStrength" in labels
+    win.properties.select("Camera")
+    labels = [label.text() for label in win.properties.findChildren(QtWidgets.QLabel)]
+    assert any(label.startswith("fov") for label in labels)
+
+
+def test_mesh_outline_follows_geometry(window):
+    from carbine.enginebay_outline import outline_edges
+    win = window
+    sphere = carbine.new("sphere")
+    cube = carbine.new("cube")
+    project = win.viewport_projector()
+    cam = carbine.camera().position
+    camera_position = (cam.x, cam.y, cam.z)
+    sphere_edges = outline_edges(sphere, project, camera_position)
+    cube_edges = outline_edges(cube, project, camera_position)
+    assert len(sphere_edges) > len(cube_edges) > 0
+    before = list(sphere_edges)
+    sphere.position = (5, 0, 0)
+    assert outline_edges(sphere, project, camera_position) != before
+    sphere.destroy()
+    cube.destroy()
+
+
+def test_pick_radius_rectangle_and_atmosphere_selection(window):
+    win = window
+    assert win.pick_at(QtCore.QPointF(100, 100)) is None
+    centre = win.project_point((0, 0, 0))
+    assert win.pick_at(QtCore.QPointF(*centre)).name == "Groundplane"
+    win.add_kind("rectangle")
+    assert win.selected.size.x == pytest.approx(2.0)
+    assert win.selected.size.y == pytest.approx(1.0)
+    sky = next(node for node in win.all_nodes() if node.kind == "sky")
+    win.select_node(sky)
+    assert win.properties.tab == "Atmosphere"
+    ceiling = next(node for node in win.all_nodes()
+                   if node.kind == "skyceiling")
+    win.select_node(ceiling)
+    assert win.properties.tab == "Atmosphere"
+    labels = [label.text() for label in win.properties.findChildren(QtWidgets.QLabel)]
+    checks = [check.text() for check in
+              win.properties.findChildren(QtWidgets.QCheckBox)]
+    assert "height" in labels
+    assert any("warnIfLow" in text for text in checks)
+
+
+def test_3d_cursor_spawn_and_icons(window, tmp_path, monkeypatch):
+    from carbine import editor as editor_mod
+    win = window
+    monkeypatch.setattr(win, "project_root", tmp_path)
+    win.place_cursor(QtCore.QPointF(360, 300))
+    assert win.cursor3d is not None
+    z = win.cursor3d[2]
+    assert z == pytest.approx(carbine.groundHeight)
+    win.add_kind("sphere")
+    pos = win.selected.position
+    assert pos.x == pytest.approx(win.cursor3d[0], abs=0.01)
+    assert pos.y == pytest.approx(win.cursor3d[1], abs=0.01)
+    assert editor_mod.KIND_ICONS["sphere"] == "sphere"
+    assert editor_mod.KIND_ICONS["plane"] == "plane"
+    assert not enginebay_style.icon("sphere").isNull()
+
+
 def test_number_field_ignores_wheel_without_focus(window):
     from carbine.enginebay_widgets import NumberField
     values = []
@@ -260,7 +446,7 @@ def test_active_viewport_tracking(window):
 def test_scene_view_live_updates(window):
     win = window
     view = win.scene_view
-    assert view.mode == "files"
+    assert view.mode == "scene"
 
     def names():
         return [item.text(0) for item in view.items()]
@@ -288,6 +474,7 @@ def test_import_from_files_panel_and_drop(window, tmp_path, monkeypatch):
         view.root = tmp_path
     asset = tmp_path / "beep.wav"
     asset.write_bytes(b"RIFF\x00\x00\x00\x00WAVEfmt ")
+    win.scene_view.set_mode("files")
     win.scene_view.refresh()
     items = [win.scene_view.tree.topLevelItem(i)
              for i in range(win.scene_view.tree.topLevelItemCount())]

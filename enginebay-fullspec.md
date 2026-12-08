@@ -33,18 +33,21 @@ The shell is dark, crisp and low-glare: `#181A1F` outer, `#1E2128` panels,
 cards. Blender supplies the viewport/inspector organization; VS Code supplies
 the terminal/code feel; KDE/OpenChamber supplies the calm modern shell. Accent
 orange `#EB7A28` is used only for active Build-side state and selection; code
-focus uses `#38BDF8`. Sans is IBM Plex Sans 12 px (Inter/Segoe UI are fallbacks); mono is IBM Plex
+focus uses `#F6B27A`. Sans is IBM Plex Sans 12 px (Inter/Segoe UI are fallbacks); mono is IBM Plex
 Mono 12 px for numbers, paths and terminal text, with axis tags coloured X/Y/Z.
-The shell ships dark only. Build and Layout are 72% viewport / 28% right column,
-with hierarchy 42% / inspector 58%. Script is 22% hierarchy+file info / 22%
-terminal / 56% code editor, with REPL and Output beneath. Animate adds a clock
-panel above the inspector. Numeric fields are 24 px with axis tag, right
-aligned tabular value and unit, drag-scrub and wheel adjustment. The focused
-pane gets a 1.5 px accent border.
+The shell ships dark only, in charcoal greys with one warm orange `#E8823A`
+and its lighter tint `#F6B27A` for active/focus state. Build and Layout are
+72% viewport / 28% right column, with hierarchy 42% / inspector 58%. Script is
+22% hierarchy+file info / 22% terminal / 56% code editor, with REPL and Output
+beneath. The inspector's tabs are a quiet horizontal icon strip, not a rail;
+panels scroll instead of compressing rows. Numeric fields are 26 px, right
+aligned tabular value and unit, drag-scrub; scrolling over a field only changes
+it once focused. The focused pane gets a single thin orange border. Child
+windows (dialogs, menus) are centred inside the editor, not the desktop.
 
-Workspaces are **Layout, Build, Animate, Script** and `+` (placeholder):
-Layout browses and inspects, Build exposes the G/R/S gizmo mode buttons,
-Animate adds clock controls, Script hosts the code editor and terminal.
+Workspaces are **Layout, Build, Script** and `+` (placeholder): Layout browses
+and inspects, Build exposes the G/R/S gizmo mode buttons, Script hosts the code
+editor and terminal. There is no separate Animate workspace.
 
 ### Older spec v2 additions (superseded where they conflict)
 
@@ -64,6 +67,8 @@ Animate adds clock controls, Script hosts the code editor and terminal.
   The terminal tries to embed KDE Konsole via X11 foreign-window containers;
   where Konsole cannot be embedded, an in-process pty terminal takes over.
 - **3D grid** — actual engine cubes forming a floor grid, not a 2D overlay.
+  A fixed set of lines re-centres on the view focus and adapts its spacing to
+  zoom distance (1/2/5/10/20/50/100/200 m), so the grid reads as infinite.
   Editor-only nodes are prefixed `__EB_` and removed before `saveProject`.
 - **Import** — File → Import copies a file into the project folder and creates
   the matching node through `carbine.new` (model, video, sound or texture).
@@ -170,13 +175,12 @@ anywhere. No Play button. No decorative labels.
 
 - Menus: `File` (New, Open project, Save project, Quit), `Edit` (Duplicate,
   Delete, Clear selection), `Help` (About Enginebay).
-- Mode tabs: `Layout`, `Build`, `Animate`, `Script`, `+`. Names are
+- Mode tabs: `Layout`, `Build`, `Script`, `+`. Names are
   Carbine-flavoured, not a copy of Blender's workspace list. `+` exists as a
   placeholder.
 - Mode selection changes which *panels exist* in the dock, not which tab happens
-  to be selected: Layout/Build/Animate show Output and Usage; Script adds REPL
+  to be selected: Layout/Build show Output and Usage; Script adds REPL
   and Terminal. The terminal is Script-area only.
-- Theme toggle at the far right: a hand-drawn sun/moon on a `Canvas`.
 
 ### 2.2 Viewport header
 
@@ -202,11 +206,13 @@ Bottom pane is the side window. Its header contains only a compact selector
 property tab: Properties→Scene, Procedural→World, Modifiers→Physics, etc.→Render.
 No heading text.
 
-The hierarchy has a `Files` / `Scene` switch. `Files` is a flat view of the
-project folder **plus** every live authored node not yet written to disk, so
-adding or renaming an object shows up immediately; a tooltip marks the live
-rows. `Scene` walks the actual engine tree. Both views refresh on editor
-actions and every 30 frames (selection and expanded rows survive a refresh).
+The hierarchy has a `Files` / `Scene` switch. `Scene` is the default and walks
+the live engine tree (including state not yet saved). `Files` shows **only**
+what is on disk in the project folder; an empty project shows *Save Project to
+populate Files*. Both views have a **+** action: in Files it creates a real
+directory on disk, in Scene it adds an invisible group node that becomes a
+directory only on Save Project. Both refresh on editor actions and every 30
+frames (selection and expanded rows survive a refresh).
 Text files open in the code editor on double-click; assets (`.glb`, `.ktx2`,
 pictures, `.mp4`, `.wav`, `.mp3`, `.blend`) import into the scene on double-click
 or through **Import to scene** in the context menu. Rows can be dragged onto
@@ -293,7 +299,12 @@ objects into a multi-selection; G/R/S then transform every selected node.
 
 ### 4.4 Gizmos
 
-An orange selection box is drawn for each selected node. A projected 3D gizmo
+An orange selection outline is computed from each node's real mesh: triangles
+are transformed by the node's public position/rotation/scale (and child meshes
+are included), and closed shapes draw their silhouette where a front-facing
+triangle meets a back-facing one.  Open shapes draw their boundary.  Marker
+kinds and editor grid nodes are excluded.  The outline is still Qt painting,
+not engine content. The projected 3D gizmo
 (coloured X/Y/Z axes for move, rings for rotate, square handles for scale)
 hovers and locks to an axis when clicked. Its screen-space geometry is never
 engine content, so it cannot enter a saved project. `G`, `R` and `S` open the
@@ -313,6 +324,7 @@ hijacked.
 |---|---|
 | `F3` | command palette |
 | `F5` | toggle play |
+| `F6` | freeze / resume simulation time |
 | `Shift+A` | in-place Add menu: Object → kinds, Text File → Python/Markdown/Text |
 | `G` | grab/move selection |
 | `R` | rotate selection |
@@ -335,8 +347,10 @@ hijacked.
 `G`, `R` and `S` record the selected node's original transform, camera basis,
 depth and pointer position. Mouse movement applies the change continuously.
 Click confirms and logs success; `Escape` restores the original values and logs
-a warning. The editor records confirmed transforms on its own undo stack; the
-engine still has none.
+a warning. `X`/`Y`/`Z` lock one axis; `Shift+X`/`Y`/`Z` locks *all but* that
+axis (Blender's exclusion lock). The gizmo marks active axes with `[X]` labels
+and thicker strokes. The editor records confirmed transforms on its own undo
+stack; the engine still has none.
 
 ### 5.2 Add picker
 
@@ -361,10 +375,22 @@ empty viewport space offers **Add…** and **Reset view**. The gizmo and its
 pointer maths follow whichever viewport is being driven, not just Layout.
 Transform keys (G/R/S/X/A/F/Home) only act while the viewport has focus, so
 typing in a panel is never hijacked; text fields keep plain characters except
-Esc/F3/F5, which stay global. Destroyed handles are pruned from an active
+Esc/F3/F5, which stay global. Shift+right-click the viewport places a projected
+**3D cursor** on the ground under the pointer (right-drag still pans; plain
+right-click opens the menu). It is drawn as an orange crosshair only in the
+viewport and never during play; the next object added with Shift+A spawns there.
+Destroyed handles are pruned from an active
 transform, so a deletion mid-drag cancels quietly instead of repeating an error
 on every mouse move; unexpected UI errors are logged at most once every two
 seconds.
+
+Viewport picking casts a ray against the real transformed mesh triangles
+(Möller–Trumbore) and takes the nearest hit; markers without triangles fall
+back to a small centre radius. A right-click menu is raised from Qt's
+`customContextMenuRequested` slot, after the mouse event, so it cannot be
+dismissed by the release that opened it. `F6` freezes the
+simulation — render and stepping stop while the last frame stays on screen, so
+objects can be placed and edited without gravity moving them.
 
 ### 5.4 Play and main.py
 
@@ -375,6 +401,14 @@ playing, WASD/arrows and mouse motion over the viewport are fed to the player
 via `injectKey` / `injectMouse`, and `1`/`3` pick first/third person. Number
 fields change on the wheel only once they already have focus, so scrolling a
 panel never bumps a value.
+
+Picking caps a node's screen radius at 36 px, so the 1000 m groundplane no
+longer swallows every click and an empty click leaves nothing selected (no
+floating gizmo). Flat kinds (`plane`, `rectangle`, `square`) are all the same
+unit quad in the engine — shape comes from `size`; the editor spawns a
+rectangle at 2 × 1 × 1 m so it reads as a rectangle. Selecting a `sky` or
+`skyceiling` opens the World tab, where both the `Sky` and `Skyceiling` panels
+live (height and `warnIfLow` for the ceiling).
 
 ### 5.5 Command palette
 
@@ -446,7 +480,31 @@ This is system/engine usage, **not** a help page.
 
 ## 7. Properties editor
 
-Vertical icon tabs: Scene, Object, Physics, World, Render. Panels are
+Vertical icon tabs: **World, Object, Materials, Physics, Player, Camera,
+Atmosphere, Procedural, Render** (`1`–`9`). Fields share one column grid with
+hairline rules between groups; the inspector scrolls instead of compressing
+rows. World holds scene, clock and frame pacing
+(groundHeight, fpsCap, monitorSync, monitorHz, fpsLimit, fps); Atmosphere holds
+fog, time, Sky and Skyceiling; **Player** exposes `enabled`, `mode`, view/motion settings and the player's body:
+a combo of authored nodes, **Use selected**, **Model… (.glb)** and **Add cube
+body** all write `player.body` through the public API. **Eyes** shows eyeHeight
+plus writable world eye coordinates — setting `eye.z` solves feet from
+`eye - eyeHeight`, so the two stay consistent. **Feet** is read-only with
+explicit **At 3D cursor / spawnpoint / selection / origin** actions; the editor
+never silently chooses a player position, and Play does not place the player
+without one of these actions (or a project `main.py`).
+**Materials** edits a selected node's colour, opacity, texture and tiling, and
+has an **Autoscale texture on resize** switch (on by default): when a node's
+size is written through the editor, any skinned node in its branch whose
+`textureTiling` is `0` (authored-UV smear) is raised to `1.0`, so a tile keeps
+its metre size and does not stretch with the object. **Fix textures now** does
+the same on demand; the engine's world-space tiling is used rather than a
+second renderer trick.
+opens **Procedural material…**: a dialog with presets (brick/grass/rock/sand and
+mossy/dusty variants), surface, variation, quality, seed, tint and opacity. It
+bakes into `<project>/Materials`, never into the engine folder, and leaves the
+project file untouched until Save Project. **Render** carries light quality and
+type plus quality/LOD readouts; the engine has no LOD knob, so none is faked. Panels are
 collapsible (`Panel` widget). Numeric fields are `NumberField`: click-and-drag
 to scrub, wheel to adjust (shift for fine steps), Enter to commit; axis tags
 are coloured X/Y/Z and units are shown. Text fields commit on Enter.

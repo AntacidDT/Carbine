@@ -15,12 +15,13 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import enginebay_style as style
 from .enginebay_code import CodeTabs
 from .enginebay_gizmo import Gizmo, GizmoView
+from .enginebay_outline import outline_edges, ray_hit_mesh
 from .enginebay_undo import (
     Batch, NodeRecord, SetAttr, Structural, UndoStack, safe_set,
 )
 from .enginebay_widgets import (
-    Output, Panel, Picker, Properties, Repl, SceneView, Terminal, Usage,
-    Viewport, supports, vec,
+    MaterialDialog, Output, Picker, Properties, Repl, SceneView,
+    Terminal, Usage, Viewport, supports, vec,
 )
 
 Qt = QtCore.Qt
@@ -37,7 +38,7 @@ KIND_ICONS = {
 }
 UI_KINDS = ("square", "rectangle", "triangle", "hexagon", "circle", "text",
             "image", "video")
-WORKSPACES = ("Layout", "Build", "Animate", "Script")
+WORKSPACES = ("Layout", "Build", "Script")
 VIEW_W, VIEW_H = 800, 450
 FRAME_MS = 16
 
@@ -97,6 +98,8 @@ class Enginebay(QtWidgets.QMainWindow):
         self.numeric = None
         self.grid_nodes = []
         self.frame_count = 0
+        self.time_frozen = False
+        self.autoscale_textures = True
         self.workspace = "Layout"
         self.undo_stack = UndoStack()
         self.undo_stack.listeners.append(self.undo_changed)
@@ -125,6 +128,11 @@ class Enginebay(QtWidgets.QMainWindow):
             self._last_error = now
             self.log(f"{where}: {error}", "error")
 
+    def centre_modal(self) -> None:
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QDialog):
+            style.centre_on_parent(dialog)
+
     def select_nodes(self, nodes, additive: bool = False) -> None:
         nodes = [node for node in nodes if node is not None]
         if additive:
@@ -137,6 +145,13 @@ class Enginebay(QtWidgets.QMainWindow):
             self.selection = combined
         else:
             self.selection = nodes
+        if len(self.selection) == 1:
+            kind = str(getattr(self.selection[0], "kind", "")).lower()
+            if kind in ("sky", "skyceiling"):
+                for view in getattr(self, "property_views", []):
+                    view.select("Atmosphere")
+                self.update_status()
+                return
         self.refresh_properties()
         self.update_status()
 
@@ -161,6 +176,35 @@ class Enginebay(QtWidgets.QMainWindow):
                 commands.append(SetAttr(node, attr, before, value, label))
         if commands:
             self.undo_stack.push(Batch(label or f"Set {attr}", commands))
+        if attr in ("size", "scale"):
+            for node in list(self.selection):
+                self.autoscale_node_textures(node)
+        self.refresh_properties()
+
+    def autoscale_node_textures(self, node) -> None:
+        """Keep skins at a fixed world tile size instead of stretching on resize."""
+        if not self.autoscale_textures or not supports(node, "children"):
+            return
+        stack = [node]
+        seen = set()
+        while stack:
+            item = stack.pop()
+            if id(item) in seen or not supports(item, "name"):
+                continue
+            seen.add(id(item))
+            if supports(item, "texture") and supports(item, "textureTiling") \
+                    and item.texture and not item.textureTiling:
+                with contextlib.suppress(Exception):
+                    item.textureTiling = 1.0
+            if supports(item, "children"):
+                stack.extend(list(item.children) or [])
+
+    def set_world_tiling(self, node, meters: float) -> None:
+        if not supports(node, "textureTiling"):
+            return
+        before = node.textureTiling
+        node.textureTiling = meters
+        self.undo_stack.changed_attr(node, "textureTiling", before, meters, "Texture scale")
         self.refresh_properties()
 
     # ---- undo ------------------------------------------------------------
@@ -216,6 +260,7 @@ class Enginebay(QtWidgets.QMainWindow):
         view.addAction(style.icon("refresh"), "Reset view", self.reset_view)
         view.addAction(style.icon("viewport"), "Toggle side panel", self.toggle_side)
         view.addAction(style.icon("fly"), "Toggle fly", self.toggle_fly)
+        view.addAction(style.icon("pause"), "Freeze time  F6", self.toggle_time)
 
         select = bar.addMenu("Select")
         select.addAction("All", self.select_all)
@@ -271,7 +316,6 @@ class Enginebay(QtWidgets.QMainWindow):
         self.property_views: list[Properties] = []
         self.pages.addWidget(self.layout_page())
         self.pages.addWidget(self.build_page())
-        self.pages.addWidget(self.animate_page())
         self.pages.addWidget(self.code_page())
 
         central = QtWidgets.QWidget()
@@ -372,35 +416,6 @@ class Enginebay(QtWidgets.QMainWindow):
         layout.addWidget(self.right_column("build"), 28)
         return page
 
-    def animate_page(self) -> QtWidgets.QWidget:
-        page = QtWidgets.QWidget()
-        layout = QtWidgets.QHBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        left = QtWidgets.QSplitter(Qt.Orientation.Vertical)
-        left.addWidget(self.make_viewport())
-        self.animate_output = Output()
-        left.addWidget(self.dock([("terminal", "Output", self.animate_output),
-                                  ("usage", "Usage", Usage())]))
-        left.setStretchFactor(0, 78)
-        left.setStretchFactor(1, 22)
-        layout.addWidget(left, 70)
-        right = QtWidgets.QSplitter(Qt.Orientation.Vertical)
-        right.addWidget(self.animation_panel())
-        self.animate_properties = self.make_properties()
-        properties = QtWidgets.QWidget()
-        head, mark, title = self.side_head("Properties")
-        body = QtWidgets.QVBoxLayout(properties)
-        body.setContentsMargins(0, 0, 0, 0)
-        body.addLayout(head)
-        inspector = self.animate_properties
-        inspector.side_mark, inspector.side_title = mark, title
-        body.addWidget(inspector)
-        right.addWidget(properties)
-        right.setStretchFactor(0, 30)
-        right.setStretchFactor(1, 70)
-        layout.addWidget(right, 30)
-        return page
-
     def code_page(self) -> QtWidgets.QWidget:
         page = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(page)
@@ -463,39 +478,6 @@ class Enginebay(QtWidgets.QMainWindow):
         head.addStretch(1)
         return head, mark, label
 
-    def animation_panel(self) -> QtWidgets.QWidget:
-        widget = QtWidgets.QWidget()
-        layout = QtWidgets.QVBoxLayout(widget)
-        layout.setContentsMargins(8, 6, 8, 6)
-        clock = carbine.clock
-        play = QtWidgets.QPushButton("Play / Stop  F5")
-        play.setIcon(style.icon("play"))
-        play.clicked.connect(self.toggle_play)
-        layout.addWidget(play)
-        panel = Panel("Clock")
-        panel.choice("mode", clock.mode, ("variable", "fixed", "manual"),
-                     lambda v: setattr(clock, "mode", v))
-        panel.number("tickRate", clock.tickRate,
-                     lambda v: setattr(clock, "tickRate", int(v)))
-        panel.number("maxStepsPerFrame", clock.maxStepsPerFrame,
-                     lambda v: setattr(clock, "maxStepsPerFrame", int(v)))
-        layout.addWidget(panel)
-        buttons = QtWidgets.QHBoxLayout()
-        step = QtWidgets.QToolButton()
-        step.setText("Step")
-        step.clicked.connect(lambda: carbine.step(1.0 / 60.0))
-        reset = QtWidgets.QToolButton()
-        reset.setText("Reset")
-        reset.clicked.connect(clock.reset)
-        manual = QtWidgets.QToolButton()
-        manual.setText("Manual")
-        manual.clicked.connect(clock.manual)
-        for button in (step, reset, manual):
-            buttons.addWidget(button)
-        layout.addLayout(buttons)
-        layout.addStretch(1)
-        return widget
-
     def file_info(self) -> QtWidgets.QWidget:
         widget = QtWidgets.QWidget()
         form = QtWidgets.QFormLayout(widget)
@@ -518,26 +500,51 @@ class Enginebay(QtWidgets.QMainWindow):
         )
 
     # ---- scene furniture -------------------------------------------------
+    GRID_STEPS = (1, 2, 5, 10, 20, 50, 100, 200)
+
     def build_grid(self) -> None:
         for node in carbine.objects():
             if node.name.startswith("__EB_"):
                 node.destroy()
         self.grid_nodes = []
-        z = carbine.groundHeight + 0.02
-        for index in range(-20, 21, 2):
+        self.grid_state = None
+        for index in range(-10, 11):
             for axis in ("x", "y"):
                 line = carbine.new("cube", name=f"__EB_Grid_{axis}_{index}")
-                line.position = (index, 0, z) if axis == "x" else (0, index, z)
-                line.scale = (0.025, 40, 0.01) if axis == "x" else (40, 0.025, 0.01)
                 line.color = style.PALETTE["muted"]
                 line.transparent = 90
                 line.anchored = True
                 line.collision = False
-                self.grid_nodes.append(line)
+                line.scale = (0.025, 1, 0.01) if axis == "x" else (1, 0.025, 0.01)
+                self.grid_nodes.append((line, axis, index))
+        self.update_grid()
+
+    def update_grid(self) -> None:
+        """Re-centre a fixed set of lines on the focus, adapting spacing to zoom."""
+        distance = self.orbit["distance"]
+        spacing = min(self.GRID_STEPS,
+                      key=lambda step: abs(step - max(1.0, distance / 6.0)))
+        centre_x = round(self.focus[0] / spacing) * spacing
+        centre_y = round(self.focus[1] / spacing) * spacing
+        z = carbine.groundHeight + 0.02
+        state = (centre_x, centre_y, spacing, z)
+        if state == getattr(self, "grid_state", None):
+            return
+        self.grid_state = state
+        length = spacing * 20
+        for node, axis, index in self.grid_nodes:
+            if not supports(node, "position"):
+                continue
+            if axis == "x":
+                node.position = (centre_x + index * spacing, centre_y, z)
+                node.scale = (0.025, length, 0.01)
+            else:
+                node.position = (centre_x, centre_y + index * spacing, z)
+                node.scale = (length, 0.025, 0.01)
 
     def toggle_grid(self) -> None:
-        visible = not all(node.visible for node in self.grid_nodes)
-        for node in self.grid_nodes:
+        visible = not all(node.visible for node, _, _ in self.grid_nodes)
+        for node, _, _ in self.grid_nodes:
             node.visible = visible
         self.log(f"Grid {'on' if visible else 'off'}")
 
@@ -575,15 +582,19 @@ class Enginebay(QtWidgets.QMainWindow):
     # ---- loop ------------------------------------------------------------
     def frame(self) -> None:
         self.fly_step()
-        carbine.render()
-        pixels = carbine.readPixels()
+        self.update_grid()
+        if not self.time_frozen:
+            carbine.render()
+            pixels = carbine.readPixels()
+            for viewport in self.viewports:
+                viewport.set_frame(pixels, VIEW_W, VIEW_H)
         for viewport in self.viewports:
-            viewport.set_frame(pixels, VIEW_W, VIEW_H)
             viewport.update()
         self.layout_usage.refresh()
         self.stats.setText(f"{carbine.scene.nodeCount} nodes · {carbine.fps:.0f} fps")
         self.status_fps.setText(
-            f"{carbine.fps:.0f} fps · {carbine.clock.elapsed:.1f}s · "
+            f"{'FROZEN · ' if self.time_frozen else ''}{carbine.fps:.0f} fps · "
+            f"{carbine.clock.elapsed:.1f}s · "
             f"u{len(self.undo_stack.undo_stack)}/r{len(self.undo_stack.redo_stack)}")
         self.frame_count += 1
         if self.frame_count % 30 == 0:
@@ -597,8 +608,8 @@ class Enginebay(QtWidgets.QMainWindow):
         panes = list(self.viewports) + self.scene_views + self.property_views + [self.script_terminal]
         for pane in panes:
             active = pane is focused or pane.isAncestorOf(focused)
-            if pane.property("kbFocus") != active:
-                pane.setProperty("kbFocus", active)
+            if pane.property("activePane") != active:
+                pane.setProperty("activePane", active)
                 pane.style().polish(pane)
 
     # ---- viewport maths --------------------------------------------------
@@ -694,36 +705,39 @@ class Enginebay(QtWidgets.QMainWindow):
             return None
         return vec(node.position)
 
+    def viewport_projector(self):
+        """A cheap projector reused for every vertex of a mesh outline."""
+        position, forward, right, up = self.camera_basis()
+        h = max(self.vw().height(), 1)
+        w = max(self.vw().width(), 1)
+        half = math.tan(math.radians(carbine.camera().fov) * 0.5)
+
+        def project(point):
+            relative = self.sub(point, position)
+            depth = self.dot(relative, forward)
+            if depth <= 0:
+                return None
+            x = w * 0.5 + self.dot(relative, right) / (depth * half) * h * 0.5
+            y = h * 0.5 - self.dot(relative, up) / (depth * half) * h * 0.5
+            return x, y
+        return project
+
     def draw_viewport_overlays(self, painter: QtGui.QPainter) -> None:
         if self.fly_mode:
             return
+        projector = self.viewport_projector()
+        painter.setPen(QtGui.QPen(QtGui.QColor(style.PALETTE["accent"]), 1.4))
         for node in list(self.selection):
             if not supports(node, "name") or not supports(node, "position") \
-                    or not supports(node, "size") or node.name.startswith("__EB_"):
+                    or node.name.startswith("__EB_"):
                 continue
-            pos, size = vec(node.position), vec(node.size)
-            points = []
-            for sx in (-1, 1):
-                for sy in (-1, 1):
-                    for sz in (-1, 1):
-                        projected = self.project_point((
-                            pos[0] + sx * size[0] * 0.5,
-                            pos[1] + sy * size[1] * 0.5,
-                            pos[2] + sz * size[2] * 0.5,
-                        ))
-                        if projected:
-                            points.append(projected)
-            if len(points) == 8:
-                edges = ((0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6),
-                         (3, 7), (4, 5), (4, 6), (5, 7), (6, 7))
-                painter.setPen(QtGui.QPen(QtGui.QColor(style.PALETTE["accent"]), 1.6))
-                for a, b in edges:
-                    painter.drawLine(QtCore.QPointF(*points[a]), QtCore.QPointF(*points[b]))
-                painter.setBrush(QtGui.QBrush(QtGui.QColor(style.PALETTE["accent"])))
-                painter.setPen(QtCore.Qt.PenStyle.NoPen)
-                for x, y in points:
-                    painter.drawRect(QtCore.QRectF(x - 3, y - 3, 6, 6))
-                painter.setBrush(QtCore.Qt.BrushStyle.NoBrush)
+            try:
+                segments = outline_edges(node, projector, vec(carbine.camera().position))
+            except Exception as error:
+                self.report_error("outline", error)
+                segments = []
+            for a, b in segments:
+                painter.drawLine(QtCore.QPointF(*a), QtCore.QPointF(*b))
         origin = self.selection_origin()
         if origin is not None:
             mode = self.transform["mode"] if self.transform else self.gizmo_mode
@@ -778,26 +792,41 @@ class Enginebay(QtWidgets.QMainWindow):
         self.camera_position()
 
     def pick_at(self, point):
-        position, _forward, right, up = self.camera_basis()
-        w, h = max(self.vw().width(), 1), max(self.vw().height(), 1)
-        half = math.tan(math.radians(carbine.camera().fov) * 0.5)
-        best, best_depth = None, float("inf")
+        origin, direction = self.screen_ray(point)
+        nearest, best = None, None
         for node in self.all_nodes():
             if not supports(node, "position") or not supports(node, "name") \
                     or node.name.startswith("__EB_"):
                 continue
-            p = vec(node.position)
-            depth = self.dot(self.sub(p, position), self.camera_basis()[1])
-            if depth <= 0 or depth >= best_depth:
+            kind = str(getattr(node, "kind", "")).lower()
+            if kind in ("world", "sky", "skyceiling", "spawnpoint"):
                 continue
-            sx = w * 0.5 + self.dot(self.sub(p, position), right) / (depth * half) * h * 0.5
-            sy = h * 0.5 - self.dot(self.sub(p, position), up) / (depth * half) * h * 0.5
-            reach = 14
-            if hasattr(node, "size"):
-                reach = max(14, max(vec(node.size)) * 0.5 / (depth * half) * h * 0.5)
-            if math.hypot(point.x() - sx, point.y() - sy) <= reach:
-                best, best_depth = node, depth
-        return best
+            distance = None
+            try:
+                distance = ray_hit_mesh(origin, direction, node)
+            except Exception:
+                distance = None
+            if distance is not None and (nearest is None or distance < nearest):
+                nearest, best = distance, node
+        if best is not None:
+            return best
+        # Meshes without triangles (markers, empty groups) still get a centre hit.
+        position, forward, right, up = self.camera_basis()
+        w, h = max(self.vw().width(), 1), max(self.vw().height(), 1)
+        half = math.tan(math.radians(carbine.camera().fov) * 0.5)
+        for node in self.all_nodes():
+            if not supports(node, "position") or not supports(node, "name") \
+                    or node.name.startswith("__EB_"):
+                continue
+            relative = self.sub(vec(node.position), position)
+            depth = self.dot(relative, forward)
+            if depth <= 0:
+                continue
+            sx = w * 0.5 + self.dot(relative, right) / (depth * half) * h * 0.5
+            sy = h * 0.5 - self.dot(relative, up) / (depth * half) * h * 0.5
+            if math.hypot(point.x() - sx, point.y() - sy) <= 12:
+                return node
+        return None
 
     def viewport_press(self, point) -> None:
         if self.fly_mode:
@@ -862,10 +891,8 @@ class Enginebay(QtWidgets.QMainWindow):
         menu.addSeparator()
         menu.addAction(style.icon("frame"), "Frame", self.focus_selection)
         add = menu.addMenu(style.icon("plus"), "Add property")
-        tex = add.addMenu(style.icon("material"), "Procedural texture")
-        for surface in carbine.procedural.textureTypes():
-            tex.addAction(surface.title(),
-                          lambda s=surface, n=node: self.apply_procedural_texture(n, s))
+        add.addAction(style.icon("material"), "Procedural material…",
+                      lambda n=node: self.open_material_dialog(n))
         add.addAction(style.icon("collision"), "Enable collision",
                       lambda n=node: self.enable_flag(n, "collision"))
         add.addAction(style.icon("physics"), "Enable gravity",
@@ -878,7 +905,7 @@ class Enginebay(QtWidgets.QMainWindow):
     def object_menu(self, node, position=None) -> None:
         menu = self.build_object_menu(node)
         if menu is not None:
-            menu.exec(position or QtGui.QCursor.pos())
+            style.exec_menu(menu, position or QtGui.QCursor.pos(), self)
 
     def viewport_context_menu(self, point) -> None:
         node = self.pick_at(point)
@@ -886,7 +913,7 @@ class Enginebay(QtWidgets.QMainWindow):
             menu = QtWidgets.QMenu()
             menu.addAction(style.icon("plus"), "Add…", self.add_menu)
             menu.addAction(style.icon("refresh"), "Reset view", self.reset_view)
-            menu.exec(QtGui.QCursor.pos())
+            style.exec_menu(menu, QtGui.QCursor.pos(), self)
         else:
             self.object_menu(node)
 
@@ -894,6 +921,7 @@ class Enginebay(QtWidgets.QMainWindow):
         if not supports(node, "name"):
             return
         before = node.name
+        self.centre_modal()
         name, accepted = QtWidgets.QInputDialog.getText(
             self, "Rename", "Name:", text=before)
         if not accepted or not name.strip() or name.strip() == before:
@@ -902,6 +930,36 @@ class Enginebay(QtWidgets.QMainWindow):
         self.undo_stack.changed_attr(node, "name", before, node.name)
         self.refresh_all()
         self.log(f"Renamed {before} → {node.name}", "success")
+
+    def open_material_dialog(self, node) -> None:
+        if not supports(node, "texture"):
+            self.log(f"{node.name} cannot be skinned", "warning")
+            return
+        dialog = MaterialDialog(self, self.project_root)
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        values = dialog.values()
+        out = self.project_root / "Materials"
+        try:
+            out.mkdir(parents=True, exist_ok=True)
+            path = carbine.procedural.texture(
+                values["surface"], variation=values["variation"] or None,
+                quality=values["quality"], seed=values["seed"], out=str(out))
+        except Exception as error:
+            self.log(f"Material failed: {error}", "error")
+            return
+        before = {attr: getattr(node, attr, None)
+                  for attr in ("texture", "color", "transparent")}
+        node.texture = path
+        with contextlib.suppress(Exception):
+            node.color = values["color"]
+            node.transparent = values["transparent"]
+        commands = [SetAttr(node, attr, before[attr], getattr(node, attr, None),
+                            "Material")
+                    for attr in before]
+        self.undo_stack.push(Batch("Material", commands))
+        self.refresh_all()
+        self.log(f"Material baked to {path}", "success")
 
     def apply_procedural_texture(self, node, surface: str) -> None:
         if not supports(node, "texture"):
@@ -948,16 +1006,19 @@ class Enginebay(QtWidgets.QMainWindow):
                 self.transform = None
                 self.log("Selection was removed — transform cancelled", "warning")
                 return
-        axis = transform.get("axis")
+        spec = transform.get("axis")
+        axes = locked_axes(spec)
         mode = transform["mode"]
         origin = transform["nodes"][0][1][0]
         gizmo = Gizmo(self.gizmo_view(), mode)
-        amount = gizmo.amount(axis, dx, dy, origin) if axis else 0.0
+        amounts = {axis: gizmo.amount(axis, dx, dy, origin) for axis in axes}
         for node, before in transform["nodes"]:
             if mode == "move":
-                if axis:
+                if spec:
                     values = list(vec(node.position))
-                    values["xyz".index(axis)] = before[0]["xyz".index(axis)] + amount
+                    for axis in axes:
+                        index = "xyz".index(axis)
+                        values[index] = before[0][index] + amounts[axis]
                     node.position = tuple(values)
                 else:
                     _p, _f, right, up = transform["basis"]
@@ -966,21 +1027,30 @@ class Enginebay(QtWidgets.QMainWindow):
                     for i in range(3):
                         values[i] += right[i] * dx * scale - up[i] * dy * scale
                     node.position = tuple(values)
-            elif mode == "rotate" and hasattr(node, "rotationEuler"):
+            elif mode == "rotate" and supports(node, "rotationEuler"):
                 values = list(before[1])
-                index = "xyz".index(axis) if axis else 2
-                values[index] += amount if axis else (dx - dy) * 0.5
-                node.rotationEuler = tuple(values)
-            elif mode == "scale" and hasattr(node, "size"):
-                values = list(before[2])
-                factor = max(0.05, 1 + (amount if axis else (dx - dy) * 0.01))
-                if axis:
-                    index = "xyz".index(axis)
-                    values[index] = max(0.01, before[2][index] * factor)
+                if spec:
+                    for axis in axes:
+                        index = "xyz".index(axis)
+                        values[index] += amounts[axis]
                 else:
+                    values[2] += (dx - dy) * 0.5
+                node.rotationEuler = tuple(values)
+            elif mode == "scale" and supports(node, "size"):
+                values = list(before[2])
+                if spec:
+                    for axis in axes:
+                        index = "xyz".index(axis)
+                        values[index] = max(0.01, before[2][index] *
+                                            max(0.05, 1 + amounts[axis]))
+                else:
+                    factor = max(0.05, 1 + (dx - dy) * 0.01)
                     values = [max(0.01, v * factor) for v in values]
                 node.size = tuple(values)
         carbine.step(0)
+        if mode == "scale":
+            for node, _before in transform["nodes"]:
+                self.autoscale_node_textures(node)
         if mode == "move":
             for node, _before in transform["nodes"]:
                 self.snap_position(node)
@@ -1102,8 +1172,9 @@ class Enginebay(QtWidgets.QMainWindow):
             self.numeric.hide()
             return
         transform = self.transform
-        axis = transform.get("axis") or "x"
-        index = "xyz".index(axis)
+        spec = transform.get("axis")
+        axes = locked_axes(spec)
+        indices = ["xyz".index(axis) for axis in axes]
         mode = transform["mode"]
         field = mode_to_field(mode)
         field_index = ("position", "rotationEuler", "size").index(field)
@@ -1113,24 +1184,36 @@ class Enginebay(QtWidgets.QMainWindow):
                 continue
             old = before[field_index]
             if mode == "move":
-                values = list(vec(node.position)); values[index] = value; node.position = tuple(values)
-            elif mode == "rotate" and hasattr(node, "rotationEuler"):
-                values = list(vec(node.rotationEuler)); values[index] = value
+                values = list(vec(node.position))
+                for index in indices:
+                    values[index] = value
+                node.position = tuple(values)
+            elif mode == "rotate" and supports(node, "rotationEuler"):
+                values = list(vec(node.rotationEuler))
+                for index in indices:
+                    values[index] = value
                 node.rotationEuler = tuple(values)
-            elif mode == "scale" and hasattr(node, "size"):
-                values = list(vec(node.size)); values[index] = value; node.size = tuple(values)
+            elif mode == "scale" and supports(node, "size"):
+                values = list(vec(node.size))
+                for index in indices:
+                    values[index] = value
+                node.size = tuple(values)
             before_values.append((node, old))
         carbine.step(0)
+        if mode == "scale":
+            for node, _old in before_values:
+                self.autoscale_node_textures(node)
         self.numeric.hide()
         self.transform["skip_undo"] = True
         self.confirm_transform()
+        label = "+".join(axis.upper() for axis in axes)
         commands = [SetAttr(node, field, old, getattr(node, field, old),
-                            f"{mode.title()} {axis}")
+                            f"{mode.title()} {label}")
                     for node, old in before_values
                     if plain_value(old) != plain_value(getattr(node, field, old))]
         if commands:
-            self.undo_stack.push(Batch(f"{mode.title()} {axis}", commands))
-        self.log(f"{mode.title()} {axis} = {value}", "success")
+            self.undo_stack.push(Batch(f"{mode.title()} {label}", commands))
+        self.log(f"{mode.title()} {label} = {value}", "success")
 
     def toggle_fly(self) -> None:
         self.fly_mode = not self.fly_mode
@@ -1175,6 +1258,11 @@ class Enginebay(QtWidgets.QMainWindow):
             if self.cursor3d is not None and supports(node, "position"):
                 with contextlib.suppress(Exception):
                     node.position = self.cursor3d
+            if kind == "rectangle" and supports(node, "size"):
+                # The engine's flat kinds are all one unit quad; a non-square
+                # default size is what makes a rectangle read as a rectangle.
+                with contextlib.suppress(Exception):
+                    node.size = (2.0, 1.0, 1.0)
         record = NodeRecord.capture(node)
         record.handle = node
         self.undo_stack.push(Structural([record], f"Add {kind}", deleting=False))
@@ -1276,6 +1364,7 @@ class Enginebay(QtWidgets.QMainWindow):
 
     def save_project(self, folder: str | None = None) -> None:
         if folder is None:
+            self.centre_modal()
             folder, _ = QtWidgets.QFileDialog.getSaveFileName(self, "Save project")
         if not folder:
             return
@@ -1297,6 +1386,7 @@ class Enginebay(QtWidgets.QMainWindow):
         self.status_project.setText(f"{self.adapter} | {self.project}")
 
     def open_project(self) -> None:
+        self.centre_modal()
         folder = QtWidgets.QFileDialog.getExistingDirectory(self, "Open project")
         if not folder:
             return
@@ -1317,6 +1407,7 @@ class Enginebay(QtWidgets.QMainWindow):
 
     def import_file(self, path: str | None = None) -> None:
         if path is None:
+            self.centre_modal()
             path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Import file")
         if not path:
             return
@@ -1355,6 +1446,7 @@ class Enginebay(QtWidgets.QMainWindow):
             if supports(node, "collision"):
                 node.collision = True
                 node.collisionType = "mesh"
+            self.autoscale_node_textures(node)
             record = NodeRecord.capture(node)
             record.handle = node
             self.undo_stack.push(Structural([record], "Import", False))
@@ -1364,6 +1456,7 @@ class Enginebay(QtWidgets.QMainWindow):
 
     def import_blend_dialog(self, path: str | None = None) -> None:
         if path is None:
+            self.centre_modal()
             path, _ = QtWidgets.QFileDialog.getOpenFileName(
                 self, "Import Blender", str(Path.home()), "Blender (*.blend)")
         if not path:
@@ -1373,6 +1466,7 @@ class Enginebay(QtWidgets.QMainWindow):
         except (ValueError, RuntimeError) as error:
             QtWidgets.QMessageBox.warning(self, "Enginebay", str(error))
             return
+        self.centre_modal()
         choice, accepted = QtWidgets.QInputDialog.getItem(
             self, "Import Blender", "Object:", ["all"] + names, 0, False)
         if not accepted or not choice:
@@ -1530,6 +1624,91 @@ class Enginebay(QtWidgets.QMainWindow):
         with contextlib.suppress(Exception):
             carbine.injectMouse(dx, dy)
 
+    def player_body_candidates(self):
+        """Authored world nodes that can be worn as the player's body."""
+        candidates = []
+        for node in self.all_nodes():
+            if str(getattr(node, "name", "")).startswith("__EB_"):
+                continue
+            if not supports(node, "position") or not supports(node, "kind"):
+                continue
+            if str(node.kind).lower() in ("world", "sky", "skyceiling", "spawnpoint"):
+                continue
+            candidates.append(node)
+        return candidates
+
+    def set_player_body(self, node) -> None:
+        if node is None:
+            with contextlib.suppress(Exception):
+                self.player.body = None
+            self.log("Player body cleared")
+            return
+        try:
+            self.player.body = node
+        except Exception as error:
+            self.log(f"Cannot wear {node.name}: {error}", "error")
+            return
+        self.log(f"Player wears {node.name}", "success")
+        self.refresh_properties()
+
+    def place_player(self, where: str) -> None:
+        """Explicit placement only — nothing moves the player on its own."""
+        feet = None
+        if where == "cursor":
+            feet = self.cursor3d
+        elif where == "selection" and self.selected is not None \
+                and supports(self.selected, "position"):
+            feet = vec(self.selected.position)
+        elif where == "spawn":
+            spawn = next((node for node in self.all_nodes()
+                          if supports(node, "kind") and node.kind == "spawnpoint"), None)
+            if spawn is not None and supports(spawn, "position"):
+                feet = vec(spawn.position)
+            else:
+                self.log("No spawnpoint in the scene", "warning")
+                return
+        elif where == "origin":
+            feet = (0.0, 0.0, carbine.groundHeight)
+        if feet is None:
+            self.log("Set the 3D cursor or select a node first", "warning")
+            return
+        with contextlib.suppress(Exception):
+            self.player.position = tuple(feet)
+        self.log(f"Player placed {where}: {tuple(round(v, 2) for v in feet)}", "success")
+        self.refresh_properties()
+
+    def add_player_model(self, path: str | None = None) -> None:
+        if path is None:
+            self.centre_modal()
+            path, _ = QtWidgets.QFileDialog.getOpenFileName(
+                self, "Player body model", str(Path.home()), "GLB (*.glb)")
+        if not path:
+            return
+        source = Path(path)
+        try:
+            node = carbine.new("model", name=source.stem)
+            node.model = str(source)
+            node.position = vec(self.player.position)
+            if supports(node, "collision"):
+                node.collision = True
+                node.collisionType = "mesh"
+        except Exception as error:
+            self.log(f"Player model failed: {error}", "error")
+            return
+        record = NodeRecord.capture(node)
+        record.handle = node
+        self.undo_stack.push(Structural([record], "Player model", False))
+        self.set_player_body(node)
+        self.select_node(node)
+        self.refresh_all()
+        self.log(f"Player body model: {source.name}", "success")
+
+    def toggle_time(self) -> None:
+        self.time_frozen = not self.time_frozen
+        self.log("Time frozen — place and edit freely" if self.time_frozen
+                 else "Time running", "warning" if self.time_frozen else "success")
+        self.update_status()
+
     # ---- keyboard --------------------------------------------------------
     def eventFilter(self, obj, event) -> bool:
         if event.type() == QtCore.QEvent.Type.KeyRelease:
@@ -1556,13 +1735,15 @@ class Enginebay(QtWidgets.QMainWindow):
         # While typing in any text field, plain characters stay with the field;
         # only global shortcuts (Esc, F3, F5, Ctrl/Alt combos) pass through.
         if typing and not ctrl and not alt and key not in (
-                Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F5):
+                Qt.Key.Key_Escape, Qt.Key.Key_F3, Qt.Key.Key_F5, Qt.Key.Key_F6):
             return False
 
         if key == Qt.Key.Key_F3:
             self.command_palette(); return True
         if key == Qt.Key.Key_F5:
             self.toggle_play(); return True
+        if key == Qt.Key.Key_F6:
+            self.toggle_time(); return True
         if key == Qt.Key.Key_Escape:
             if self.numeric:
                 self.numeric.hide()
@@ -1607,9 +1788,12 @@ class Enginebay(QtWidgets.QMainWindow):
 
         if self.transform is not None:
             if key in (Qt.Key.Key_X, Qt.Key.Key_Y, Qt.Key.Key_Z):
-                self.transform["axis"] = chr(key).lower()
+                axis = chr(key).lower()
+                spec = f"!{axis}" if shift else axis
+                self.transform["axis"] = spec
                 self.vw().update()
-                self.log(f"Axis {chr(key)}", "warning")
+                label = "+".join(a.upper() for a in locked_axes(spec))
+                self.log(f"Axes {label}" + (" (excluded)" if shift else ""), "warning")
                 return True
             if key == Qt.Key.Key_Period or key == Qt.Key.Key_Minus or Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
                 if event.text():
@@ -1643,8 +1827,10 @@ class Enginebay(QtWidgets.QMainWindow):
             return True
         if not self.player.enabled and self.transform is None and not self.fly_mode \
                 and (focus is self.vw() or self.vw().isAncestorOf(focus)):
-            tab = {Qt.Key.Key_1: "Scene", Qt.Key.Key_2: "Object", Qt.Key.Key_3: "Physics",
-                   Qt.Key.Key_4: "World", Qt.Key.Key_5: "Render"}.get(key)
+            tab = {Qt.Key.Key_1: "World", Qt.Key.Key_2: "Object",
+                   Qt.Key.Key_3: "Physics", Qt.Key.Key_4: "Player",
+                   Qt.Key.Key_5: "Camera", Qt.Key.Key_6: "Atmosphere",
+                   Qt.Key.Key_7: "Procedural", Qt.Key.Key_8: "Render"}.get(key)
             if tab:
                 self.properties.select(tab)
                 self.log(f"Panel: {tab}")
@@ -1656,6 +1842,17 @@ class Enginebay(QtWidgets.QMainWindow):
         self.script_terminal.shutdown()
         carbine.end()
         super().closeEvent(event)
+
+
+def locked_axes(spec) -> tuple[str, ...]:
+    """'x' locks X; '!x' locks Y and Z (Shift+X in Blender)."""
+    if not spec:
+        return ("x", "y", "z")
+    if isinstance(spec, str):
+        if spec.startswith("!"):
+            return tuple(axis for axis in "xyz" if axis != spec[1:])
+        return (spec,)
+    return tuple(spec)
 
 
 def mode_to_field(mode: str) -> str:
